@@ -120,7 +120,7 @@ class LedgerEvents extends Table {
 
   @override
   List<String> get customConstraints => const <String>[
-        "CHECK (event_type IN ('income', 'expense', 'transfer', 'reconciliation_adjustment', 'correction_reversal'))",
+        "CHECK (event_type IN ('income', 'expense', 'transfer', 'reconciliation_adjustment', 'correction_reversal', 'debt_opening', 'debt_borrowing', 'debt_repayment', 'obligation_payment'))",
         'FOREIGN KEY (reverses_event_id) REFERENCES ledger_events(id)',
       ];
 }
@@ -139,5 +139,160 @@ class CashEffects extends Table {
   @override
   List<String> get customConstraints => const <String>[
         "CHECK (currency = 'PHP')",
+      ];
+}
+
+// =============================================================================
+// Slice 2 Tables (schemaVersion = 2): Debt, Obligations, Reservations & Rhythm
+// =============================================================================
+
+/// Liability metadata. Strictly contains NO mutable outstandingPrincipal column (I-06, I-07).
+class Liabilities extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get lenderName => text().nullable()();
+  TextColumn get archivedAtUtc => text().nullable()();
+  TextColumn get createdAtUtc => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Append-only debt principal and financing charge effects (I-06, I-07).
+class DebtEffects extends Table {
+  TextColumn get id => text()();
+  TextColumn get eventId => text().references(LedgerEvents, #id)();
+  TextColumn get liabilityId => text().references(Liabilities, #id)();
+  IntColumn get signedPrincipalCentavos => integer()();
+  IntColumn get interestCentavos => integer().withDefault(const Constant(0))();
+  IntColumn get feesCentavos => integer().withDefault(const Constant(0))();
+  TextColumn get currency => text().withDefault(const Constant('PHP'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => const <String>[
+        "CHECK (currency = 'PHP')",
+      ];
+}
+
+/// Versioned obligation templates (OD-03, Q-01).
+class ObligationTemplates extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get kind => text().withDefault(const Constant('bill'))();
+  IntColumn get amountCentavos => integer()();
+  TextColumn get currency => text().withDefault(const Constant('PHP'))();
+  TextColumn get frequency => text()();
+  TextColumn get anchorLocalDate => text()();
+  IntColumn get nominalDay1 => integer().nullable()();
+  IntColumn get nominalDay2 => integer().nullable()();
+  IntColumn get scheduleRevision => integer().withDefault(const Constant(1))();
+  TextColumn get timezone => text()();
+  TextColumn get liabilityId =>
+      text().nullable().references(Liabilities, #id)();
+  TextColumn get categoryId =>
+      text().nullable().references(SpendingCategories, #id)();
+  TextColumn get archivedAtUtc => text().nullable()();
+  TextColumn get createdAtUtc => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => const <String>[
+        "CHECK (currency = 'PHP')",
+        'CHECK (amount_centavos > 0)',
+        "CHECK (kind IN ('bill', 'rent', 'subscription', 'padala', 'debt_installment', 'other'))",
+        "CHECK (frequency IN ('one_time', 'weekly', 'fortnightly', 'monthly', 'twice_monthly'))",
+      ];
+}
+
+/// Materialized obligation occurrences with stable IDs and schedule revisions (I-08, Q-01).
+/// Strictly contains NO mutable `paid_amount` or `status` column.
+class ObligationOccurrences extends Table {
+  TextColumn get id => text()();
+  TextColumn get templateId =>
+      text().references(ObligationTemplates, #id)();
+  TextColumn get occurrenceKey => text()();
+  IntColumn get scheduleRevision => integer()();
+  TextColumn get dueLocalDate => text()();
+  IntColumn get dueAmountCentavos => integer()();
+  TextColumn get currency => text().withDefault(const Constant('PHP'))();
+  TextColumn get createdAtUtc => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => const <String>[
+        'UNIQUE (template_id, occurrence_key)',
+        "CHECK (currency = 'PHP')",
+        'CHECK (due_amount_centavos > 0)',
+      ];
+}
+
+/// Append-only signed payment applications linking payment/reversal events to occurrences (I-08).
+class PaymentApplications extends Table {
+  TextColumn get id => text()();
+  TextColumn get eventId => text().references(LedgerEvents, #id)();
+  TextColumn get occurrenceId =>
+      text().references(ObligationOccurrences, #id)();
+  IntColumn get signedAmountCentavos => integer()();
+  TextColumn get currency => text().withDefault(const Constant('PHP'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => const <String>[
+        "CHECK (currency = 'PHP')",
+      ];
+}
+
+/// Append-only obligation reservation movements (reserve `+`, release `-`) (AT-06, OD-04, Q-02).
+class ReservationMovements extends Table {
+  TextColumn get id => text()();
+  TextColumn get occurrenceId =>
+      text().references(ObligationOccurrences, #id)();
+  TextColumn get accountId => text().references(FinancialAccounts, #id)();
+  IntColumn get signedAmountCentavos => integer()();
+  TextColumn get currency => text().withDefault(const Constant('PHP'))();
+  TextColumn get eventId => text().nullable().references(LedgerEvents, #id)();
+  TextColumn get commandId => text().references(CommandReceipts, #commandId)();
+  TextColumn get effectiveLocalDate => text()();
+  TextColumn get timezone => text()();
+  TextColumn get postedAtUtc => text()();
+  TextColumn get note => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => const <String>[
+        "CHECK (currency = 'PHP')",
+      ];
+}
+
+/// Versioned financial rhythm (payday schedule) configuration (OD-03, Q-01).
+class FinancialRhythms extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  IntColumn get scheduleRevision => integer().withDefault(const Constant(1))();
+  TextColumn get frequency => text()();
+  TextColumn get anchorLocalDate => text()();
+  IntColumn get nominalDay1 => integer().nullable()();
+  IntColumn get nominalDay2 => integer().nullable()();
+  TextColumn get timezone => text()();
+  BoolColumn get isActive => boolean().withDefault(const Constant(true))();
+  TextColumn get createdAtUtc => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => const <String>[
+        "CHECK (frequency IN ('weekly', 'fortnightly', 'monthly', 'twice_monthly'))",
       ];
 }

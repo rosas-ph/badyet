@@ -3640,6 +3640,4015 @@ class CashEffectsCompanion extends UpdateCompanion<CashEffect> {
   }
 }
 
+class $LiabilitiesTable extends Liabilities
+    with TableInfo<$LiabilitiesTable, Liability> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LiabilitiesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lenderNameMeta = const VerificationMeta(
+    'lenderName',
+  );
+  @override
+  late final GeneratedColumn<String> lenderName = GeneratedColumn<String>(
+    'lender_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _archivedAtUtcMeta = const VerificationMeta(
+    'archivedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> archivedAtUtc = GeneratedColumn<String>(
+    'archived_at_utc',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> createdAtUtc = GeneratedColumn<String>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    lenderName,
+    archivedAtUtc,
+    createdAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'liabilities';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Liability> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('lender_name')) {
+      context.handle(
+        _lenderNameMeta,
+        lenderName.isAcceptableOrUnknown(data['lender_name']!, _lenderNameMeta),
+      );
+    }
+    if (data.containsKey('archived_at_utc')) {
+      context.handle(
+        _archivedAtUtcMeta,
+        archivedAtUtc.isAcceptableOrUnknown(
+          data['archived_at_utc']!,
+          _archivedAtUtcMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Liability map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Liability(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      lenderName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lender_name'],
+      ),
+      archivedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}archived_at_utc'],
+      ),
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $LiabilitiesTable createAlias(String alias) {
+    return $LiabilitiesTable(attachedDatabase, alias);
+  }
+}
+
+class Liability extends DataClass implements Insertable<Liability> {
+  final String id;
+  final String name;
+  final String? lenderName;
+  final String? archivedAtUtc;
+  final String createdAtUtc;
+  const Liability({
+    required this.id,
+    required this.name,
+    this.lenderName,
+    this.archivedAtUtc,
+    required this.createdAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || lenderName != null) {
+      map['lender_name'] = Variable<String>(lenderName);
+    }
+    if (!nullToAbsent || archivedAtUtc != null) {
+      map['archived_at_utc'] = Variable<String>(archivedAtUtc);
+    }
+    map['created_at_utc'] = Variable<String>(createdAtUtc);
+    return map;
+  }
+
+  LiabilitiesCompanion toCompanion(bool nullToAbsent) {
+    return LiabilitiesCompanion(
+      id: Value(id),
+      name: Value(name),
+      lenderName: lenderName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lenderName),
+      archivedAtUtc: archivedAtUtc == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAtUtc),
+      createdAtUtc: Value(createdAtUtc),
+    );
+  }
+
+  factory Liability.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Liability(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      lenderName: serializer.fromJson<String?>(json['lenderName']),
+      archivedAtUtc: serializer.fromJson<String?>(json['archivedAtUtc']),
+      createdAtUtc: serializer.fromJson<String>(json['createdAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'lenderName': serializer.toJson<String?>(lenderName),
+      'archivedAtUtc': serializer.toJson<String?>(archivedAtUtc),
+      'createdAtUtc': serializer.toJson<String>(createdAtUtc),
+    };
+  }
+
+  Liability copyWith({
+    String? id,
+    String? name,
+    Value<String?> lenderName = const Value.absent(),
+    Value<String?> archivedAtUtc = const Value.absent(),
+    String? createdAtUtc,
+  }) => Liability(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    lenderName: lenderName.present ? lenderName.value : this.lenderName,
+    archivedAtUtc: archivedAtUtc.present
+        ? archivedAtUtc.value
+        : this.archivedAtUtc,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+  );
+  Liability copyWithCompanion(LiabilitiesCompanion data) {
+    return Liability(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      lenderName: data.lenderName.present
+          ? data.lenderName.value
+          : this.lenderName,
+      archivedAtUtc: data.archivedAtUtc.present
+          ? data.archivedAtUtc.value
+          : this.archivedAtUtc,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Liability(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('lenderName: $lenderName, ')
+          ..write('archivedAtUtc: $archivedAtUtc, ')
+          ..write('createdAtUtc: $createdAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, lenderName, archivedAtUtc, createdAtUtc);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Liability &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.lenderName == this.lenderName &&
+          other.archivedAtUtc == this.archivedAtUtc &&
+          other.createdAtUtc == this.createdAtUtc);
+}
+
+class LiabilitiesCompanion extends UpdateCompanion<Liability> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> lenderName;
+  final Value<String?> archivedAtUtc;
+  final Value<String> createdAtUtc;
+  final Value<int> rowid;
+  const LiabilitiesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.lenderName = const Value.absent(),
+    this.archivedAtUtc = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LiabilitiesCompanion.insert({
+    required String id,
+    required String name,
+    this.lenderName = const Value.absent(),
+    this.archivedAtUtc = const Value.absent(),
+    required String createdAtUtc,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAtUtc = Value(createdAtUtc);
+  static Insertable<Liability> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? lenderName,
+    Expression<String>? archivedAtUtc,
+    Expression<String>? createdAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (lenderName != null) 'lender_name': lenderName,
+      if (archivedAtUtc != null) 'archived_at_utc': archivedAtUtc,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LiabilitiesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? lenderName,
+    Value<String?>? archivedAtUtc,
+    Value<String>? createdAtUtc,
+    Value<int>? rowid,
+  }) {
+    return LiabilitiesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      lenderName: lenderName ?? this.lenderName,
+      archivedAtUtc: archivedAtUtc ?? this.archivedAtUtc,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (lenderName.present) {
+      map['lender_name'] = Variable<String>(lenderName.value);
+    }
+    if (archivedAtUtc.present) {
+      map['archived_at_utc'] = Variable<String>(archivedAtUtc.value);
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<String>(createdAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LiabilitiesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('lenderName: $lenderName, ')
+          ..write('archivedAtUtc: $archivedAtUtc, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DebtEffectsTable extends DebtEffects
+    with TableInfo<$DebtEffectsTable, DebtEffect> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DebtEffectsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _eventIdMeta = const VerificationMeta(
+    'eventId',
+  );
+  @override
+  late final GeneratedColumn<String> eventId = GeneratedColumn<String>(
+    'event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES ledger_events (id)',
+    ),
+  );
+  static const VerificationMeta _liabilityIdMeta = const VerificationMeta(
+    'liabilityId',
+  );
+  @override
+  late final GeneratedColumn<String> liabilityId = GeneratedColumn<String>(
+    'liability_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES liabilities (id)',
+    ),
+  );
+  static const VerificationMeta _signedPrincipalCentavosMeta =
+      const VerificationMeta('signedPrincipalCentavos');
+  @override
+  late final GeneratedColumn<int> signedPrincipalCentavos =
+      GeneratedColumn<int>(
+        'signed_principal_centavos',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _interestCentavosMeta = const VerificationMeta(
+    'interestCentavos',
+  );
+  @override
+  late final GeneratedColumn<int> interestCentavos = GeneratedColumn<int>(
+    'interest_centavos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _feesCentavosMeta = const VerificationMeta(
+    'feesCentavos',
+  );
+  @override
+  late final GeneratedColumn<int> feesCentavos = GeneratedColumn<int>(
+    'fees_centavos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PHP'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    eventId,
+    liabilityId,
+    signedPrincipalCentavos,
+    interestCentavos,
+    feesCentavos,
+    currency,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'debt_effects';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<DebtEffect> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('event_id')) {
+      context.handle(
+        _eventIdMeta,
+        eventId.isAcceptableOrUnknown(data['event_id']!, _eventIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventIdMeta);
+    }
+    if (data.containsKey('liability_id')) {
+      context.handle(
+        _liabilityIdMeta,
+        liabilityId.isAcceptableOrUnknown(
+          data['liability_id']!,
+          _liabilityIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_liabilityIdMeta);
+    }
+    if (data.containsKey('signed_principal_centavos')) {
+      context.handle(
+        _signedPrincipalCentavosMeta,
+        signedPrincipalCentavos.isAcceptableOrUnknown(
+          data['signed_principal_centavos']!,
+          _signedPrincipalCentavosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_signedPrincipalCentavosMeta);
+    }
+    if (data.containsKey('interest_centavos')) {
+      context.handle(
+        _interestCentavosMeta,
+        interestCentavos.isAcceptableOrUnknown(
+          data['interest_centavos']!,
+          _interestCentavosMeta,
+        ),
+      );
+    }
+    if (data.containsKey('fees_centavos')) {
+      context.handle(
+        _feesCentavosMeta,
+        feesCentavos.isAcceptableOrUnknown(
+          data['fees_centavos']!,
+          _feesCentavosMeta,
+        ),
+      );
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  DebtEffect map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return DebtEffect(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      eventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_id'],
+      )!,
+      liabilityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}liability_id'],
+      )!,
+      signedPrincipalCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}signed_principal_centavos'],
+      )!,
+      interestCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interest_centavos'],
+      )!,
+      feesCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fees_centavos'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+    );
+  }
+
+  @override
+  $DebtEffectsTable createAlias(String alias) {
+    return $DebtEffectsTable(attachedDatabase, alias);
+  }
+}
+
+class DebtEffect extends DataClass implements Insertable<DebtEffect> {
+  final String id;
+  final String eventId;
+  final String liabilityId;
+  final int signedPrincipalCentavos;
+  final int interestCentavos;
+  final int feesCentavos;
+  final String currency;
+  const DebtEffect({
+    required this.id,
+    required this.eventId,
+    required this.liabilityId,
+    required this.signedPrincipalCentavos,
+    required this.interestCentavos,
+    required this.feesCentavos,
+    required this.currency,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['event_id'] = Variable<String>(eventId);
+    map['liability_id'] = Variable<String>(liabilityId);
+    map['signed_principal_centavos'] = Variable<int>(signedPrincipalCentavos);
+    map['interest_centavos'] = Variable<int>(interestCentavos);
+    map['fees_centavos'] = Variable<int>(feesCentavos);
+    map['currency'] = Variable<String>(currency);
+    return map;
+  }
+
+  DebtEffectsCompanion toCompanion(bool nullToAbsent) {
+    return DebtEffectsCompanion(
+      id: Value(id),
+      eventId: Value(eventId),
+      liabilityId: Value(liabilityId),
+      signedPrincipalCentavos: Value(signedPrincipalCentavos),
+      interestCentavos: Value(interestCentavos),
+      feesCentavos: Value(feesCentavos),
+      currency: Value(currency),
+    );
+  }
+
+  factory DebtEffect.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return DebtEffect(
+      id: serializer.fromJson<String>(json['id']),
+      eventId: serializer.fromJson<String>(json['eventId']),
+      liabilityId: serializer.fromJson<String>(json['liabilityId']),
+      signedPrincipalCentavos: serializer.fromJson<int>(
+        json['signedPrincipalCentavos'],
+      ),
+      interestCentavos: serializer.fromJson<int>(json['interestCentavos']),
+      feesCentavos: serializer.fromJson<int>(json['feesCentavos']),
+      currency: serializer.fromJson<String>(json['currency']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'eventId': serializer.toJson<String>(eventId),
+      'liabilityId': serializer.toJson<String>(liabilityId),
+      'signedPrincipalCentavos': serializer.toJson<int>(
+        signedPrincipalCentavos,
+      ),
+      'interestCentavos': serializer.toJson<int>(interestCentavos),
+      'feesCentavos': serializer.toJson<int>(feesCentavos),
+      'currency': serializer.toJson<String>(currency),
+    };
+  }
+
+  DebtEffect copyWith({
+    String? id,
+    String? eventId,
+    String? liabilityId,
+    int? signedPrincipalCentavos,
+    int? interestCentavos,
+    int? feesCentavos,
+    String? currency,
+  }) => DebtEffect(
+    id: id ?? this.id,
+    eventId: eventId ?? this.eventId,
+    liabilityId: liabilityId ?? this.liabilityId,
+    signedPrincipalCentavos:
+        signedPrincipalCentavos ?? this.signedPrincipalCentavos,
+    interestCentavos: interestCentavos ?? this.interestCentavos,
+    feesCentavos: feesCentavos ?? this.feesCentavos,
+    currency: currency ?? this.currency,
+  );
+  DebtEffect copyWithCompanion(DebtEffectsCompanion data) {
+    return DebtEffect(
+      id: data.id.present ? data.id.value : this.id,
+      eventId: data.eventId.present ? data.eventId.value : this.eventId,
+      liabilityId: data.liabilityId.present
+          ? data.liabilityId.value
+          : this.liabilityId,
+      signedPrincipalCentavos: data.signedPrincipalCentavos.present
+          ? data.signedPrincipalCentavos.value
+          : this.signedPrincipalCentavos,
+      interestCentavos: data.interestCentavos.present
+          ? data.interestCentavos.value
+          : this.interestCentavos,
+      feesCentavos: data.feesCentavos.present
+          ? data.feesCentavos.value
+          : this.feesCentavos,
+      currency: data.currency.present ? data.currency.value : this.currency,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DebtEffect(')
+          ..write('id: $id, ')
+          ..write('eventId: $eventId, ')
+          ..write('liabilityId: $liabilityId, ')
+          ..write('signedPrincipalCentavos: $signedPrincipalCentavos, ')
+          ..write('interestCentavos: $interestCentavos, ')
+          ..write('feesCentavos: $feesCentavos, ')
+          ..write('currency: $currency')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    eventId,
+    liabilityId,
+    signedPrincipalCentavos,
+    interestCentavos,
+    feesCentavos,
+    currency,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is DebtEffect &&
+          other.id == this.id &&
+          other.eventId == this.eventId &&
+          other.liabilityId == this.liabilityId &&
+          other.signedPrincipalCentavos == this.signedPrincipalCentavos &&
+          other.interestCentavos == this.interestCentavos &&
+          other.feesCentavos == this.feesCentavos &&
+          other.currency == this.currency);
+}
+
+class DebtEffectsCompanion extends UpdateCompanion<DebtEffect> {
+  final Value<String> id;
+  final Value<String> eventId;
+  final Value<String> liabilityId;
+  final Value<int> signedPrincipalCentavos;
+  final Value<int> interestCentavos;
+  final Value<int> feesCentavos;
+  final Value<String> currency;
+  final Value<int> rowid;
+  const DebtEffectsCompanion({
+    this.id = const Value.absent(),
+    this.eventId = const Value.absent(),
+    this.liabilityId = const Value.absent(),
+    this.signedPrincipalCentavos = const Value.absent(),
+    this.interestCentavos = const Value.absent(),
+    this.feesCentavos = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  DebtEffectsCompanion.insert({
+    required String id,
+    required String eventId,
+    required String liabilityId,
+    required int signedPrincipalCentavos,
+    this.interestCentavos = const Value.absent(),
+    this.feesCentavos = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       eventId = Value(eventId),
+       liabilityId = Value(liabilityId),
+       signedPrincipalCentavos = Value(signedPrincipalCentavos);
+  static Insertable<DebtEffect> custom({
+    Expression<String>? id,
+    Expression<String>? eventId,
+    Expression<String>? liabilityId,
+    Expression<int>? signedPrincipalCentavos,
+    Expression<int>? interestCentavos,
+    Expression<int>? feesCentavos,
+    Expression<String>? currency,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (eventId != null) 'event_id': eventId,
+      if (liabilityId != null) 'liability_id': liabilityId,
+      if (signedPrincipalCentavos != null)
+        'signed_principal_centavos': signedPrincipalCentavos,
+      if (interestCentavos != null) 'interest_centavos': interestCentavos,
+      if (feesCentavos != null) 'fees_centavos': feesCentavos,
+      if (currency != null) 'currency': currency,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  DebtEffectsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? eventId,
+    Value<String>? liabilityId,
+    Value<int>? signedPrincipalCentavos,
+    Value<int>? interestCentavos,
+    Value<int>? feesCentavos,
+    Value<String>? currency,
+    Value<int>? rowid,
+  }) {
+    return DebtEffectsCompanion(
+      id: id ?? this.id,
+      eventId: eventId ?? this.eventId,
+      liabilityId: liabilityId ?? this.liabilityId,
+      signedPrincipalCentavos:
+          signedPrincipalCentavos ?? this.signedPrincipalCentavos,
+      interestCentavos: interestCentavos ?? this.interestCentavos,
+      feesCentavos: feesCentavos ?? this.feesCentavos,
+      currency: currency ?? this.currency,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (eventId.present) {
+      map['event_id'] = Variable<String>(eventId.value);
+    }
+    if (liabilityId.present) {
+      map['liability_id'] = Variable<String>(liabilityId.value);
+    }
+    if (signedPrincipalCentavos.present) {
+      map['signed_principal_centavos'] = Variable<int>(
+        signedPrincipalCentavos.value,
+      );
+    }
+    if (interestCentavos.present) {
+      map['interest_centavos'] = Variable<int>(interestCentavos.value);
+    }
+    if (feesCentavos.present) {
+      map['fees_centavos'] = Variable<int>(feesCentavos.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DebtEffectsCompanion(')
+          ..write('id: $id, ')
+          ..write('eventId: $eventId, ')
+          ..write('liabilityId: $liabilityId, ')
+          ..write('signedPrincipalCentavos: $signedPrincipalCentavos, ')
+          ..write('interestCentavos: $interestCentavos, ')
+          ..write('feesCentavos: $feesCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ObligationTemplatesTable extends ObligationTemplates
+    with TableInfo<$ObligationTemplatesTable, ObligationTemplate> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ObligationTemplatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('bill'),
+  );
+  static const VerificationMeta _amountCentavosMeta = const VerificationMeta(
+    'amountCentavos',
+  );
+  @override
+  late final GeneratedColumn<int> amountCentavos = GeneratedColumn<int>(
+    'amount_centavos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PHP'),
+  );
+  static const VerificationMeta _frequencyMeta = const VerificationMeta(
+    'frequency',
+  );
+  @override
+  late final GeneratedColumn<String> frequency = GeneratedColumn<String>(
+    'frequency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _anchorLocalDateMeta = const VerificationMeta(
+    'anchorLocalDate',
+  );
+  @override
+  late final GeneratedColumn<String> anchorLocalDate = GeneratedColumn<String>(
+    'anchor_local_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nominalDay1Meta = const VerificationMeta(
+    'nominalDay1',
+  );
+  @override
+  late final GeneratedColumn<int> nominalDay1 = GeneratedColumn<int>(
+    'nominal_day1',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nominalDay2Meta = const VerificationMeta(
+    'nominalDay2',
+  );
+  @override
+  late final GeneratedColumn<int> nominalDay2 = GeneratedColumn<int>(
+    'nominal_day2',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _scheduleRevisionMeta = const VerificationMeta(
+    'scheduleRevision',
+  );
+  @override
+  late final GeneratedColumn<int> scheduleRevision = GeneratedColumn<int>(
+    'schedule_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _timezoneMeta = const VerificationMeta(
+    'timezone',
+  );
+  @override
+  late final GeneratedColumn<String> timezone = GeneratedColumn<String>(
+    'timezone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _liabilityIdMeta = const VerificationMeta(
+    'liabilityId',
+  );
+  @override
+  late final GeneratedColumn<String> liabilityId = GeneratedColumn<String>(
+    'liability_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES liabilities (id)',
+    ),
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES spending_categories (id)',
+    ),
+  );
+  static const VerificationMeta _archivedAtUtcMeta = const VerificationMeta(
+    'archivedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> archivedAtUtc = GeneratedColumn<String>(
+    'archived_at_utc',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> createdAtUtc = GeneratedColumn<String>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    kind,
+    amountCentavos,
+    currency,
+    frequency,
+    anchorLocalDate,
+    nominalDay1,
+    nominalDay2,
+    scheduleRevision,
+    timezone,
+    liabilityId,
+    categoryId,
+    archivedAtUtc,
+    createdAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'obligation_templates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ObligationTemplate> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('amount_centavos')) {
+      context.handle(
+        _amountCentavosMeta,
+        amountCentavos.isAcceptableOrUnknown(
+          data['amount_centavos']!,
+          _amountCentavosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_amountCentavosMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('frequency')) {
+      context.handle(
+        _frequencyMeta,
+        frequency.isAcceptableOrUnknown(data['frequency']!, _frequencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_frequencyMeta);
+    }
+    if (data.containsKey('anchor_local_date')) {
+      context.handle(
+        _anchorLocalDateMeta,
+        anchorLocalDate.isAcceptableOrUnknown(
+          data['anchor_local_date']!,
+          _anchorLocalDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_anchorLocalDateMeta);
+    }
+    if (data.containsKey('nominal_day1')) {
+      context.handle(
+        _nominalDay1Meta,
+        nominalDay1.isAcceptableOrUnknown(
+          data['nominal_day1']!,
+          _nominalDay1Meta,
+        ),
+      );
+    }
+    if (data.containsKey('nominal_day2')) {
+      context.handle(
+        _nominalDay2Meta,
+        nominalDay2.isAcceptableOrUnknown(
+          data['nominal_day2']!,
+          _nominalDay2Meta,
+        ),
+      );
+    }
+    if (data.containsKey('schedule_revision')) {
+      context.handle(
+        _scheduleRevisionMeta,
+        scheduleRevision.isAcceptableOrUnknown(
+          data['schedule_revision']!,
+          _scheduleRevisionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('timezone')) {
+      context.handle(
+        _timezoneMeta,
+        timezone.isAcceptableOrUnknown(data['timezone']!, _timezoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timezoneMeta);
+    }
+    if (data.containsKey('liability_id')) {
+      context.handle(
+        _liabilityIdMeta,
+        liabilityId.isAcceptableOrUnknown(
+          data['liability_id']!,
+          _liabilityIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('archived_at_utc')) {
+      context.handle(
+        _archivedAtUtcMeta,
+        archivedAtUtc.isAcceptableOrUnknown(
+          data['archived_at_utc']!,
+          _archivedAtUtcMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ObligationTemplate map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ObligationTemplate(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      amountCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_centavos'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      frequency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}frequency'],
+      )!,
+      anchorLocalDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}anchor_local_date'],
+      )!,
+      nominalDay1: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}nominal_day1'],
+      ),
+      nominalDay2: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}nominal_day2'],
+      ),
+      scheduleRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}schedule_revision'],
+      )!,
+      timezone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}timezone'],
+      )!,
+      liabilityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}liability_id'],
+      ),
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      ),
+      archivedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}archived_at_utc'],
+      ),
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $ObligationTemplatesTable createAlias(String alias) {
+    return $ObligationTemplatesTable(attachedDatabase, alias);
+  }
+}
+
+class ObligationTemplate extends DataClass
+    implements Insertable<ObligationTemplate> {
+  final String id;
+  final String name;
+  final String kind;
+  final int amountCentavos;
+  final String currency;
+  final String frequency;
+  final String anchorLocalDate;
+  final int? nominalDay1;
+  final int? nominalDay2;
+  final int scheduleRevision;
+  final String timezone;
+  final String? liabilityId;
+  final String? categoryId;
+  final String? archivedAtUtc;
+  final String createdAtUtc;
+  const ObligationTemplate({
+    required this.id,
+    required this.name,
+    required this.kind,
+    required this.amountCentavos,
+    required this.currency,
+    required this.frequency,
+    required this.anchorLocalDate,
+    this.nominalDay1,
+    this.nominalDay2,
+    required this.scheduleRevision,
+    required this.timezone,
+    this.liabilityId,
+    this.categoryId,
+    this.archivedAtUtc,
+    required this.createdAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['kind'] = Variable<String>(kind);
+    map['amount_centavos'] = Variable<int>(amountCentavos);
+    map['currency'] = Variable<String>(currency);
+    map['frequency'] = Variable<String>(frequency);
+    map['anchor_local_date'] = Variable<String>(anchorLocalDate);
+    if (!nullToAbsent || nominalDay1 != null) {
+      map['nominal_day1'] = Variable<int>(nominalDay1);
+    }
+    if (!nullToAbsent || nominalDay2 != null) {
+      map['nominal_day2'] = Variable<int>(nominalDay2);
+    }
+    map['schedule_revision'] = Variable<int>(scheduleRevision);
+    map['timezone'] = Variable<String>(timezone);
+    if (!nullToAbsent || liabilityId != null) {
+      map['liability_id'] = Variable<String>(liabilityId);
+    }
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<String>(categoryId);
+    }
+    if (!nullToAbsent || archivedAtUtc != null) {
+      map['archived_at_utc'] = Variable<String>(archivedAtUtc);
+    }
+    map['created_at_utc'] = Variable<String>(createdAtUtc);
+    return map;
+  }
+
+  ObligationTemplatesCompanion toCompanion(bool nullToAbsent) {
+    return ObligationTemplatesCompanion(
+      id: Value(id),
+      name: Value(name),
+      kind: Value(kind),
+      amountCentavos: Value(amountCentavos),
+      currency: Value(currency),
+      frequency: Value(frequency),
+      anchorLocalDate: Value(anchorLocalDate),
+      nominalDay1: nominalDay1 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nominalDay1),
+      nominalDay2: nominalDay2 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nominalDay2),
+      scheduleRevision: Value(scheduleRevision),
+      timezone: Value(timezone),
+      liabilityId: liabilityId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(liabilityId),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      archivedAtUtc: archivedAtUtc == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAtUtc),
+      createdAtUtc: Value(createdAtUtc),
+    );
+  }
+
+  factory ObligationTemplate.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ObligationTemplate(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      kind: serializer.fromJson<String>(json['kind']),
+      amountCentavos: serializer.fromJson<int>(json['amountCentavos']),
+      currency: serializer.fromJson<String>(json['currency']),
+      frequency: serializer.fromJson<String>(json['frequency']),
+      anchorLocalDate: serializer.fromJson<String>(json['anchorLocalDate']),
+      nominalDay1: serializer.fromJson<int?>(json['nominalDay1']),
+      nominalDay2: serializer.fromJson<int?>(json['nominalDay2']),
+      scheduleRevision: serializer.fromJson<int>(json['scheduleRevision']),
+      timezone: serializer.fromJson<String>(json['timezone']),
+      liabilityId: serializer.fromJson<String?>(json['liabilityId']),
+      categoryId: serializer.fromJson<String?>(json['categoryId']),
+      archivedAtUtc: serializer.fromJson<String?>(json['archivedAtUtc']),
+      createdAtUtc: serializer.fromJson<String>(json['createdAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'kind': serializer.toJson<String>(kind),
+      'amountCentavos': serializer.toJson<int>(amountCentavos),
+      'currency': serializer.toJson<String>(currency),
+      'frequency': serializer.toJson<String>(frequency),
+      'anchorLocalDate': serializer.toJson<String>(anchorLocalDate),
+      'nominalDay1': serializer.toJson<int?>(nominalDay1),
+      'nominalDay2': serializer.toJson<int?>(nominalDay2),
+      'scheduleRevision': serializer.toJson<int>(scheduleRevision),
+      'timezone': serializer.toJson<String>(timezone),
+      'liabilityId': serializer.toJson<String?>(liabilityId),
+      'categoryId': serializer.toJson<String?>(categoryId),
+      'archivedAtUtc': serializer.toJson<String?>(archivedAtUtc),
+      'createdAtUtc': serializer.toJson<String>(createdAtUtc),
+    };
+  }
+
+  ObligationTemplate copyWith({
+    String? id,
+    String? name,
+    String? kind,
+    int? amountCentavos,
+    String? currency,
+    String? frequency,
+    String? anchorLocalDate,
+    Value<int?> nominalDay1 = const Value.absent(),
+    Value<int?> nominalDay2 = const Value.absent(),
+    int? scheduleRevision,
+    String? timezone,
+    Value<String?> liabilityId = const Value.absent(),
+    Value<String?> categoryId = const Value.absent(),
+    Value<String?> archivedAtUtc = const Value.absent(),
+    String? createdAtUtc,
+  }) => ObligationTemplate(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    kind: kind ?? this.kind,
+    amountCentavos: amountCentavos ?? this.amountCentavos,
+    currency: currency ?? this.currency,
+    frequency: frequency ?? this.frequency,
+    anchorLocalDate: anchorLocalDate ?? this.anchorLocalDate,
+    nominalDay1: nominalDay1.present ? nominalDay1.value : this.nominalDay1,
+    nominalDay2: nominalDay2.present ? nominalDay2.value : this.nominalDay2,
+    scheduleRevision: scheduleRevision ?? this.scheduleRevision,
+    timezone: timezone ?? this.timezone,
+    liabilityId: liabilityId.present ? liabilityId.value : this.liabilityId,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    archivedAtUtc: archivedAtUtc.present
+        ? archivedAtUtc.value
+        : this.archivedAtUtc,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+  );
+  ObligationTemplate copyWithCompanion(ObligationTemplatesCompanion data) {
+    return ObligationTemplate(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      amountCentavos: data.amountCentavos.present
+          ? data.amountCentavos.value
+          : this.amountCentavos,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      frequency: data.frequency.present ? data.frequency.value : this.frequency,
+      anchorLocalDate: data.anchorLocalDate.present
+          ? data.anchorLocalDate.value
+          : this.anchorLocalDate,
+      nominalDay1: data.nominalDay1.present
+          ? data.nominalDay1.value
+          : this.nominalDay1,
+      nominalDay2: data.nominalDay2.present
+          ? data.nominalDay2.value
+          : this.nominalDay2,
+      scheduleRevision: data.scheduleRevision.present
+          ? data.scheduleRevision.value
+          : this.scheduleRevision,
+      timezone: data.timezone.present ? data.timezone.value : this.timezone,
+      liabilityId: data.liabilityId.present
+          ? data.liabilityId.value
+          : this.liabilityId,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      archivedAtUtc: data.archivedAtUtc.present
+          ? data.archivedAtUtc.value
+          : this.archivedAtUtc,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ObligationTemplate(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('amountCentavos: $amountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('frequency: $frequency, ')
+          ..write('anchorLocalDate: $anchorLocalDate, ')
+          ..write('nominalDay1: $nominalDay1, ')
+          ..write('nominalDay2: $nominalDay2, ')
+          ..write('scheduleRevision: $scheduleRevision, ')
+          ..write('timezone: $timezone, ')
+          ..write('liabilityId: $liabilityId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('archivedAtUtc: $archivedAtUtc, ')
+          ..write('createdAtUtc: $createdAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    kind,
+    amountCentavos,
+    currency,
+    frequency,
+    anchorLocalDate,
+    nominalDay1,
+    nominalDay2,
+    scheduleRevision,
+    timezone,
+    liabilityId,
+    categoryId,
+    archivedAtUtc,
+    createdAtUtc,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ObligationTemplate &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.kind == this.kind &&
+          other.amountCentavos == this.amountCentavos &&
+          other.currency == this.currency &&
+          other.frequency == this.frequency &&
+          other.anchorLocalDate == this.anchorLocalDate &&
+          other.nominalDay1 == this.nominalDay1 &&
+          other.nominalDay2 == this.nominalDay2 &&
+          other.scheduleRevision == this.scheduleRevision &&
+          other.timezone == this.timezone &&
+          other.liabilityId == this.liabilityId &&
+          other.categoryId == this.categoryId &&
+          other.archivedAtUtc == this.archivedAtUtc &&
+          other.createdAtUtc == this.createdAtUtc);
+}
+
+class ObligationTemplatesCompanion extends UpdateCompanion<ObligationTemplate> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> kind;
+  final Value<int> amountCentavos;
+  final Value<String> currency;
+  final Value<String> frequency;
+  final Value<String> anchorLocalDate;
+  final Value<int?> nominalDay1;
+  final Value<int?> nominalDay2;
+  final Value<int> scheduleRevision;
+  final Value<String> timezone;
+  final Value<String?> liabilityId;
+  final Value<String?> categoryId;
+  final Value<String?> archivedAtUtc;
+  final Value<String> createdAtUtc;
+  final Value<int> rowid;
+  const ObligationTemplatesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.amountCentavos = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.frequency = const Value.absent(),
+    this.anchorLocalDate = const Value.absent(),
+    this.nominalDay1 = const Value.absent(),
+    this.nominalDay2 = const Value.absent(),
+    this.scheduleRevision = const Value.absent(),
+    this.timezone = const Value.absent(),
+    this.liabilityId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.archivedAtUtc = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ObligationTemplatesCompanion.insert({
+    required String id,
+    required String name,
+    this.kind = const Value.absent(),
+    required int amountCentavos,
+    this.currency = const Value.absent(),
+    required String frequency,
+    required String anchorLocalDate,
+    this.nominalDay1 = const Value.absent(),
+    this.nominalDay2 = const Value.absent(),
+    this.scheduleRevision = const Value.absent(),
+    required String timezone,
+    this.liabilityId = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.archivedAtUtc = const Value.absent(),
+    required String createdAtUtc,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       amountCentavos = Value(amountCentavos),
+       frequency = Value(frequency),
+       anchorLocalDate = Value(anchorLocalDate),
+       timezone = Value(timezone),
+       createdAtUtc = Value(createdAtUtc);
+  static Insertable<ObligationTemplate> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? kind,
+    Expression<int>? amountCentavos,
+    Expression<String>? currency,
+    Expression<String>? frequency,
+    Expression<String>? anchorLocalDate,
+    Expression<int>? nominalDay1,
+    Expression<int>? nominalDay2,
+    Expression<int>? scheduleRevision,
+    Expression<String>? timezone,
+    Expression<String>? liabilityId,
+    Expression<String>? categoryId,
+    Expression<String>? archivedAtUtc,
+    Expression<String>? createdAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (kind != null) 'kind': kind,
+      if (amountCentavos != null) 'amount_centavos': amountCentavos,
+      if (currency != null) 'currency': currency,
+      if (frequency != null) 'frequency': frequency,
+      if (anchorLocalDate != null) 'anchor_local_date': anchorLocalDate,
+      if (nominalDay1 != null) 'nominal_day1': nominalDay1,
+      if (nominalDay2 != null) 'nominal_day2': nominalDay2,
+      if (scheduleRevision != null) 'schedule_revision': scheduleRevision,
+      if (timezone != null) 'timezone': timezone,
+      if (liabilityId != null) 'liability_id': liabilityId,
+      if (categoryId != null) 'category_id': categoryId,
+      if (archivedAtUtc != null) 'archived_at_utc': archivedAtUtc,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ObligationTemplatesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? kind,
+    Value<int>? amountCentavos,
+    Value<String>? currency,
+    Value<String>? frequency,
+    Value<String>? anchorLocalDate,
+    Value<int?>? nominalDay1,
+    Value<int?>? nominalDay2,
+    Value<int>? scheduleRevision,
+    Value<String>? timezone,
+    Value<String?>? liabilityId,
+    Value<String?>? categoryId,
+    Value<String?>? archivedAtUtc,
+    Value<String>? createdAtUtc,
+    Value<int>? rowid,
+  }) {
+    return ObligationTemplatesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      kind: kind ?? this.kind,
+      amountCentavos: amountCentavos ?? this.amountCentavos,
+      currency: currency ?? this.currency,
+      frequency: frequency ?? this.frequency,
+      anchorLocalDate: anchorLocalDate ?? this.anchorLocalDate,
+      nominalDay1: nominalDay1 ?? this.nominalDay1,
+      nominalDay2: nominalDay2 ?? this.nominalDay2,
+      scheduleRevision: scheduleRevision ?? this.scheduleRevision,
+      timezone: timezone ?? this.timezone,
+      liabilityId: liabilityId ?? this.liabilityId,
+      categoryId: categoryId ?? this.categoryId,
+      archivedAtUtc: archivedAtUtc ?? this.archivedAtUtc,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (amountCentavos.present) {
+      map['amount_centavos'] = Variable<int>(amountCentavos.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (frequency.present) {
+      map['frequency'] = Variable<String>(frequency.value);
+    }
+    if (anchorLocalDate.present) {
+      map['anchor_local_date'] = Variable<String>(anchorLocalDate.value);
+    }
+    if (nominalDay1.present) {
+      map['nominal_day1'] = Variable<int>(nominalDay1.value);
+    }
+    if (nominalDay2.present) {
+      map['nominal_day2'] = Variable<int>(nominalDay2.value);
+    }
+    if (scheduleRevision.present) {
+      map['schedule_revision'] = Variable<int>(scheduleRevision.value);
+    }
+    if (timezone.present) {
+      map['timezone'] = Variable<String>(timezone.value);
+    }
+    if (liabilityId.present) {
+      map['liability_id'] = Variable<String>(liabilityId.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (archivedAtUtc.present) {
+      map['archived_at_utc'] = Variable<String>(archivedAtUtc.value);
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<String>(createdAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ObligationTemplatesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('kind: $kind, ')
+          ..write('amountCentavos: $amountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('frequency: $frequency, ')
+          ..write('anchorLocalDate: $anchorLocalDate, ')
+          ..write('nominalDay1: $nominalDay1, ')
+          ..write('nominalDay2: $nominalDay2, ')
+          ..write('scheduleRevision: $scheduleRevision, ')
+          ..write('timezone: $timezone, ')
+          ..write('liabilityId: $liabilityId, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('archivedAtUtc: $archivedAtUtc, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ObligationOccurrencesTable extends ObligationOccurrences
+    with TableInfo<$ObligationOccurrencesTable, ObligationOccurrence> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ObligationOccurrencesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _templateIdMeta = const VerificationMeta(
+    'templateId',
+  );
+  @override
+  late final GeneratedColumn<String> templateId = GeneratedColumn<String>(
+    'template_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES obligation_templates (id)',
+    ),
+  );
+  static const VerificationMeta _occurrenceKeyMeta = const VerificationMeta(
+    'occurrenceKey',
+  );
+  @override
+  late final GeneratedColumn<String> occurrenceKey = GeneratedColumn<String>(
+    'occurrence_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scheduleRevisionMeta = const VerificationMeta(
+    'scheduleRevision',
+  );
+  @override
+  late final GeneratedColumn<int> scheduleRevision = GeneratedColumn<int>(
+    'schedule_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueLocalDateMeta = const VerificationMeta(
+    'dueLocalDate',
+  );
+  @override
+  late final GeneratedColumn<String> dueLocalDate = GeneratedColumn<String>(
+    'due_local_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueAmountCentavosMeta = const VerificationMeta(
+    'dueAmountCentavos',
+  );
+  @override
+  late final GeneratedColumn<int> dueAmountCentavos = GeneratedColumn<int>(
+    'due_amount_centavos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PHP'),
+  );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> createdAtUtc = GeneratedColumn<String>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    templateId,
+    occurrenceKey,
+    scheduleRevision,
+    dueLocalDate,
+    dueAmountCentavos,
+    currency,
+    createdAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'obligation_occurrences';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ObligationOccurrence> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('template_id')) {
+      context.handle(
+        _templateIdMeta,
+        templateId.isAcceptableOrUnknown(data['template_id']!, _templateIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_templateIdMeta);
+    }
+    if (data.containsKey('occurrence_key')) {
+      context.handle(
+        _occurrenceKeyMeta,
+        occurrenceKey.isAcceptableOrUnknown(
+          data['occurrence_key']!,
+          _occurrenceKeyMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_occurrenceKeyMeta);
+    }
+    if (data.containsKey('schedule_revision')) {
+      context.handle(
+        _scheduleRevisionMeta,
+        scheduleRevision.isAcceptableOrUnknown(
+          data['schedule_revision']!,
+          _scheduleRevisionMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_scheduleRevisionMeta);
+    }
+    if (data.containsKey('due_local_date')) {
+      context.handle(
+        _dueLocalDateMeta,
+        dueLocalDate.isAcceptableOrUnknown(
+          data['due_local_date']!,
+          _dueLocalDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dueLocalDateMeta);
+    }
+    if (data.containsKey('due_amount_centavos')) {
+      context.handle(
+        _dueAmountCentavosMeta,
+        dueAmountCentavos.isAcceptableOrUnknown(
+          data['due_amount_centavos']!,
+          _dueAmountCentavosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_dueAmountCentavosMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ObligationOccurrence map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ObligationOccurrence(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      templateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}template_id'],
+      )!,
+      occurrenceKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}occurrence_key'],
+      )!,
+      scheduleRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}schedule_revision'],
+      )!,
+      dueLocalDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_local_date'],
+      )!,
+      dueAmountCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}due_amount_centavos'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $ObligationOccurrencesTable createAlias(String alias) {
+    return $ObligationOccurrencesTable(attachedDatabase, alias);
+  }
+}
+
+class ObligationOccurrence extends DataClass
+    implements Insertable<ObligationOccurrence> {
+  final String id;
+  final String templateId;
+  final String occurrenceKey;
+  final int scheduleRevision;
+  final String dueLocalDate;
+  final int dueAmountCentavos;
+  final String currency;
+  final String createdAtUtc;
+  const ObligationOccurrence({
+    required this.id,
+    required this.templateId,
+    required this.occurrenceKey,
+    required this.scheduleRevision,
+    required this.dueLocalDate,
+    required this.dueAmountCentavos,
+    required this.currency,
+    required this.createdAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['template_id'] = Variable<String>(templateId);
+    map['occurrence_key'] = Variable<String>(occurrenceKey);
+    map['schedule_revision'] = Variable<int>(scheduleRevision);
+    map['due_local_date'] = Variable<String>(dueLocalDate);
+    map['due_amount_centavos'] = Variable<int>(dueAmountCentavos);
+    map['currency'] = Variable<String>(currency);
+    map['created_at_utc'] = Variable<String>(createdAtUtc);
+    return map;
+  }
+
+  ObligationOccurrencesCompanion toCompanion(bool nullToAbsent) {
+    return ObligationOccurrencesCompanion(
+      id: Value(id),
+      templateId: Value(templateId),
+      occurrenceKey: Value(occurrenceKey),
+      scheduleRevision: Value(scheduleRevision),
+      dueLocalDate: Value(dueLocalDate),
+      dueAmountCentavos: Value(dueAmountCentavos),
+      currency: Value(currency),
+      createdAtUtc: Value(createdAtUtc),
+    );
+  }
+
+  factory ObligationOccurrence.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ObligationOccurrence(
+      id: serializer.fromJson<String>(json['id']),
+      templateId: serializer.fromJson<String>(json['templateId']),
+      occurrenceKey: serializer.fromJson<String>(json['occurrenceKey']),
+      scheduleRevision: serializer.fromJson<int>(json['scheduleRevision']),
+      dueLocalDate: serializer.fromJson<String>(json['dueLocalDate']),
+      dueAmountCentavos: serializer.fromJson<int>(json['dueAmountCentavos']),
+      currency: serializer.fromJson<String>(json['currency']),
+      createdAtUtc: serializer.fromJson<String>(json['createdAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'templateId': serializer.toJson<String>(templateId),
+      'occurrenceKey': serializer.toJson<String>(occurrenceKey),
+      'scheduleRevision': serializer.toJson<int>(scheduleRevision),
+      'dueLocalDate': serializer.toJson<String>(dueLocalDate),
+      'dueAmountCentavos': serializer.toJson<int>(dueAmountCentavos),
+      'currency': serializer.toJson<String>(currency),
+      'createdAtUtc': serializer.toJson<String>(createdAtUtc),
+    };
+  }
+
+  ObligationOccurrence copyWith({
+    String? id,
+    String? templateId,
+    String? occurrenceKey,
+    int? scheduleRevision,
+    String? dueLocalDate,
+    int? dueAmountCentavos,
+    String? currency,
+    String? createdAtUtc,
+  }) => ObligationOccurrence(
+    id: id ?? this.id,
+    templateId: templateId ?? this.templateId,
+    occurrenceKey: occurrenceKey ?? this.occurrenceKey,
+    scheduleRevision: scheduleRevision ?? this.scheduleRevision,
+    dueLocalDate: dueLocalDate ?? this.dueLocalDate,
+    dueAmountCentavos: dueAmountCentavos ?? this.dueAmountCentavos,
+    currency: currency ?? this.currency,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+  );
+  ObligationOccurrence copyWithCompanion(ObligationOccurrencesCompanion data) {
+    return ObligationOccurrence(
+      id: data.id.present ? data.id.value : this.id,
+      templateId: data.templateId.present
+          ? data.templateId.value
+          : this.templateId,
+      occurrenceKey: data.occurrenceKey.present
+          ? data.occurrenceKey.value
+          : this.occurrenceKey,
+      scheduleRevision: data.scheduleRevision.present
+          ? data.scheduleRevision.value
+          : this.scheduleRevision,
+      dueLocalDate: data.dueLocalDate.present
+          ? data.dueLocalDate.value
+          : this.dueLocalDate,
+      dueAmountCentavos: data.dueAmountCentavos.present
+          ? data.dueAmountCentavos.value
+          : this.dueAmountCentavos,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ObligationOccurrence(')
+          ..write('id: $id, ')
+          ..write('templateId: $templateId, ')
+          ..write('occurrenceKey: $occurrenceKey, ')
+          ..write('scheduleRevision: $scheduleRevision, ')
+          ..write('dueLocalDate: $dueLocalDate, ')
+          ..write('dueAmountCentavos: $dueAmountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('createdAtUtc: $createdAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    templateId,
+    occurrenceKey,
+    scheduleRevision,
+    dueLocalDate,
+    dueAmountCentavos,
+    currency,
+    createdAtUtc,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ObligationOccurrence &&
+          other.id == this.id &&
+          other.templateId == this.templateId &&
+          other.occurrenceKey == this.occurrenceKey &&
+          other.scheduleRevision == this.scheduleRevision &&
+          other.dueLocalDate == this.dueLocalDate &&
+          other.dueAmountCentavos == this.dueAmountCentavos &&
+          other.currency == this.currency &&
+          other.createdAtUtc == this.createdAtUtc);
+}
+
+class ObligationOccurrencesCompanion
+    extends UpdateCompanion<ObligationOccurrence> {
+  final Value<String> id;
+  final Value<String> templateId;
+  final Value<String> occurrenceKey;
+  final Value<int> scheduleRevision;
+  final Value<String> dueLocalDate;
+  final Value<int> dueAmountCentavos;
+  final Value<String> currency;
+  final Value<String> createdAtUtc;
+  final Value<int> rowid;
+  const ObligationOccurrencesCompanion({
+    this.id = const Value.absent(),
+    this.templateId = const Value.absent(),
+    this.occurrenceKey = const Value.absent(),
+    this.scheduleRevision = const Value.absent(),
+    this.dueLocalDate = const Value.absent(),
+    this.dueAmountCentavos = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ObligationOccurrencesCompanion.insert({
+    required String id,
+    required String templateId,
+    required String occurrenceKey,
+    required int scheduleRevision,
+    required String dueLocalDate,
+    required int dueAmountCentavos,
+    this.currency = const Value.absent(),
+    required String createdAtUtc,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       templateId = Value(templateId),
+       occurrenceKey = Value(occurrenceKey),
+       scheduleRevision = Value(scheduleRevision),
+       dueLocalDate = Value(dueLocalDate),
+       dueAmountCentavos = Value(dueAmountCentavos),
+       createdAtUtc = Value(createdAtUtc);
+  static Insertable<ObligationOccurrence> custom({
+    Expression<String>? id,
+    Expression<String>? templateId,
+    Expression<String>? occurrenceKey,
+    Expression<int>? scheduleRevision,
+    Expression<String>? dueLocalDate,
+    Expression<int>? dueAmountCentavos,
+    Expression<String>? currency,
+    Expression<String>? createdAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (templateId != null) 'template_id': templateId,
+      if (occurrenceKey != null) 'occurrence_key': occurrenceKey,
+      if (scheduleRevision != null) 'schedule_revision': scheduleRevision,
+      if (dueLocalDate != null) 'due_local_date': dueLocalDate,
+      if (dueAmountCentavos != null) 'due_amount_centavos': dueAmountCentavos,
+      if (currency != null) 'currency': currency,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ObligationOccurrencesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? templateId,
+    Value<String>? occurrenceKey,
+    Value<int>? scheduleRevision,
+    Value<String>? dueLocalDate,
+    Value<int>? dueAmountCentavos,
+    Value<String>? currency,
+    Value<String>? createdAtUtc,
+    Value<int>? rowid,
+  }) {
+    return ObligationOccurrencesCompanion(
+      id: id ?? this.id,
+      templateId: templateId ?? this.templateId,
+      occurrenceKey: occurrenceKey ?? this.occurrenceKey,
+      scheduleRevision: scheduleRevision ?? this.scheduleRevision,
+      dueLocalDate: dueLocalDate ?? this.dueLocalDate,
+      dueAmountCentavos: dueAmountCentavos ?? this.dueAmountCentavos,
+      currency: currency ?? this.currency,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (templateId.present) {
+      map['template_id'] = Variable<String>(templateId.value);
+    }
+    if (occurrenceKey.present) {
+      map['occurrence_key'] = Variable<String>(occurrenceKey.value);
+    }
+    if (scheduleRevision.present) {
+      map['schedule_revision'] = Variable<int>(scheduleRevision.value);
+    }
+    if (dueLocalDate.present) {
+      map['due_local_date'] = Variable<String>(dueLocalDate.value);
+    }
+    if (dueAmountCentavos.present) {
+      map['due_amount_centavos'] = Variable<int>(dueAmountCentavos.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<String>(createdAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ObligationOccurrencesCompanion(')
+          ..write('id: $id, ')
+          ..write('templateId: $templateId, ')
+          ..write('occurrenceKey: $occurrenceKey, ')
+          ..write('scheduleRevision: $scheduleRevision, ')
+          ..write('dueLocalDate: $dueLocalDate, ')
+          ..write('dueAmountCentavos: $dueAmountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PaymentApplicationsTable extends PaymentApplications
+    with TableInfo<$PaymentApplicationsTable, PaymentApplication> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PaymentApplicationsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _eventIdMeta = const VerificationMeta(
+    'eventId',
+  );
+  @override
+  late final GeneratedColumn<String> eventId = GeneratedColumn<String>(
+    'event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES ledger_events (id)',
+    ),
+  );
+  static const VerificationMeta _occurrenceIdMeta = const VerificationMeta(
+    'occurrenceId',
+  );
+  @override
+  late final GeneratedColumn<String> occurrenceId = GeneratedColumn<String>(
+    'occurrence_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES obligation_occurrences (id)',
+    ),
+  );
+  static const VerificationMeta _signedAmountCentavosMeta =
+      const VerificationMeta('signedAmountCentavos');
+  @override
+  late final GeneratedColumn<int> signedAmountCentavos = GeneratedColumn<int>(
+    'signed_amount_centavos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PHP'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    eventId,
+    occurrenceId,
+    signedAmountCentavos,
+    currency,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'payment_applications';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PaymentApplication> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('event_id')) {
+      context.handle(
+        _eventIdMeta,
+        eventId.isAcceptableOrUnknown(data['event_id']!, _eventIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_eventIdMeta);
+    }
+    if (data.containsKey('occurrence_id')) {
+      context.handle(
+        _occurrenceIdMeta,
+        occurrenceId.isAcceptableOrUnknown(
+          data['occurrence_id']!,
+          _occurrenceIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_occurrenceIdMeta);
+    }
+    if (data.containsKey('signed_amount_centavos')) {
+      context.handle(
+        _signedAmountCentavosMeta,
+        signedAmountCentavos.isAcceptableOrUnknown(
+          data['signed_amount_centavos']!,
+          _signedAmountCentavosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_signedAmountCentavosMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PaymentApplication map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PaymentApplication(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      eventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_id'],
+      )!,
+      occurrenceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}occurrence_id'],
+      )!,
+      signedAmountCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}signed_amount_centavos'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+    );
+  }
+
+  @override
+  $PaymentApplicationsTable createAlias(String alias) {
+    return $PaymentApplicationsTable(attachedDatabase, alias);
+  }
+}
+
+class PaymentApplication extends DataClass
+    implements Insertable<PaymentApplication> {
+  final String id;
+  final String eventId;
+  final String occurrenceId;
+  final int signedAmountCentavos;
+  final String currency;
+  const PaymentApplication({
+    required this.id,
+    required this.eventId,
+    required this.occurrenceId,
+    required this.signedAmountCentavos,
+    required this.currency,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['event_id'] = Variable<String>(eventId);
+    map['occurrence_id'] = Variable<String>(occurrenceId);
+    map['signed_amount_centavos'] = Variable<int>(signedAmountCentavos);
+    map['currency'] = Variable<String>(currency);
+    return map;
+  }
+
+  PaymentApplicationsCompanion toCompanion(bool nullToAbsent) {
+    return PaymentApplicationsCompanion(
+      id: Value(id),
+      eventId: Value(eventId),
+      occurrenceId: Value(occurrenceId),
+      signedAmountCentavos: Value(signedAmountCentavos),
+      currency: Value(currency),
+    );
+  }
+
+  factory PaymentApplication.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PaymentApplication(
+      id: serializer.fromJson<String>(json['id']),
+      eventId: serializer.fromJson<String>(json['eventId']),
+      occurrenceId: serializer.fromJson<String>(json['occurrenceId']),
+      signedAmountCentavos: serializer.fromJson<int>(
+        json['signedAmountCentavos'],
+      ),
+      currency: serializer.fromJson<String>(json['currency']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'eventId': serializer.toJson<String>(eventId),
+      'occurrenceId': serializer.toJson<String>(occurrenceId),
+      'signedAmountCentavos': serializer.toJson<int>(signedAmountCentavos),
+      'currency': serializer.toJson<String>(currency),
+    };
+  }
+
+  PaymentApplication copyWith({
+    String? id,
+    String? eventId,
+    String? occurrenceId,
+    int? signedAmountCentavos,
+    String? currency,
+  }) => PaymentApplication(
+    id: id ?? this.id,
+    eventId: eventId ?? this.eventId,
+    occurrenceId: occurrenceId ?? this.occurrenceId,
+    signedAmountCentavos: signedAmountCentavos ?? this.signedAmountCentavos,
+    currency: currency ?? this.currency,
+  );
+  PaymentApplication copyWithCompanion(PaymentApplicationsCompanion data) {
+    return PaymentApplication(
+      id: data.id.present ? data.id.value : this.id,
+      eventId: data.eventId.present ? data.eventId.value : this.eventId,
+      occurrenceId: data.occurrenceId.present
+          ? data.occurrenceId.value
+          : this.occurrenceId,
+      signedAmountCentavos: data.signedAmountCentavos.present
+          ? data.signedAmountCentavos.value
+          : this.signedAmountCentavos,
+      currency: data.currency.present ? data.currency.value : this.currency,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentApplication(')
+          ..write('id: $id, ')
+          ..write('eventId: $eventId, ')
+          ..write('occurrenceId: $occurrenceId, ')
+          ..write('signedAmountCentavos: $signedAmountCentavos, ')
+          ..write('currency: $currency')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, eventId, occurrenceId, signedAmountCentavos, currency);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PaymentApplication &&
+          other.id == this.id &&
+          other.eventId == this.eventId &&
+          other.occurrenceId == this.occurrenceId &&
+          other.signedAmountCentavos == this.signedAmountCentavos &&
+          other.currency == this.currency);
+}
+
+class PaymentApplicationsCompanion extends UpdateCompanion<PaymentApplication> {
+  final Value<String> id;
+  final Value<String> eventId;
+  final Value<String> occurrenceId;
+  final Value<int> signedAmountCentavos;
+  final Value<String> currency;
+  final Value<int> rowid;
+  const PaymentApplicationsCompanion({
+    this.id = const Value.absent(),
+    this.eventId = const Value.absent(),
+    this.occurrenceId = const Value.absent(),
+    this.signedAmountCentavos = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PaymentApplicationsCompanion.insert({
+    required String id,
+    required String eventId,
+    required String occurrenceId,
+    required int signedAmountCentavos,
+    this.currency = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       eventId = Value(eventId),
+       occurrenceId = Value(occurrenceId),
+       signedAmountCentavos = Value(signedAmountCentavos);
+  static Insertable<PaymentApplication> custom({
+    Expression<String>? id,
+    Expression<String>? eventId,
+    Expression<String>? occurrenceId,
+    Expression<int>? signedAmountCentavos,
+    Expression<String>? currency,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (eventId != null) 'event_id': eventId,
+      if (occurrenceId != null) 'occurrence_id': occurrenceId,
+      if (signedAmountCentavos != null)
+        'signed_amount_centavos': signedAmountCentavos,
+      if (currency != null) 'currency': currency,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PaymentApplicationsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? eventId,
+    Value<String>? occurrenceId,
+    Value<int>? signedAmountCentavos,
+    Value<String>? currency,
+    Value<int>? rowid,
+  }) {
+    return PaymentApplicationsCompanion(
+      id: id ?? this.id,
+      eventId: eventId ?? this.eventId,
+      occurrenceId: occurrenceId ?? this.occurrenceId,
+      signedAmountCentavos: signedAmountCentavos ?? this.signedAmountCentavos,
+      currency: currency ?? this.currency,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (eventId.present) {
+      map['event_id'] = Variable<String>(eventId.value);
+    }
+    if (occurrenceId.present) {
+      map['occurrence_id'] = Variable<String>(occurrenceId.value);
+    }
+    if (signedAmountCentavos.present) {
+      map['signed_amount_centavos'] = Variable<int>(signedAmountCentavos.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PaymentApplicationsCompanion(')
+          ..write('id: $id, ')
+          ..write('eventId: $eventId, ')
+          ..write('occurrenceId: $occurrenceId, ')
+          ..write('signedAmountCentavos: $signedAmountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReservationMovementsTable extends ReservationMovements
+    with TableInfo<$ReservationMovementsTable, ReservationMovement> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReservationMovementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _occurrenceIdMeta = const VerificationMeta(
+    'occurrenceId',
+  );
+  @override
+  late final GeneratedColumn<String> occurrenceId = GeneratedColumn<String>(
+    'occurrence_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES obligation_occurrences (id)',
+    ),
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES financial_accounts (id)',
+    ),
+  );
+  static const VerificationMeta _signedAmountCentavosMeta =
+      const VerificationMeta('signedAmountCentavos');
+  @override
+  late final GeneratedColumn<int> signedAmountCentavos = GeneratedColumn<int>(
+    'signed_amount_centavos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PHP'),
+  );
+  static const VerificationMeta _eventIdMeta = const VerificationMeta(
+    'eventId',
+  );
+  @override
+  late final GeneratedColumn<String> eventId = GeneratedColumn<String>(
+    'event_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES ledger_events (id)',
+    ),
+  );
+  static const VerificationMeta _commandIdMeta = const VerificationMeta(
+    'commandId',
+  );
+  @override
+  late final GeneratedColumn<String> commandId = GeneratedColumn<String>(
+    'command_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES command_receipts (command_id)',
+    ),
+  );
+  static const VerificationMeta _effectiveLocalDateMeta =
+      const VerificationMeta('effectiveLocalDate');
+  @override
+  late final GeneratedColumn<String> effectiveLocalDate =
+      GeneratedColumn<String>(
+        'effective_local_date',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _timezoneMeta = const VerificationMeta(
+    'timezone',
+  );
+  @override
+  late final GeneratedColumn<String> timezone = GeneratedColumn<String>(
+    'timezone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _postedAtUtcMeta = const VerificationMeta(
+    'postedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> postedAtUtc = GeneratedColumn<String>(
+    'posted_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    occurrenceId,
+    accountId,
+    signedAmountCentavos,
+    currency,
+    eventId,
+    commandId,
+    effectiveLocalDate,
+    timezone,
+    postedAtUtc,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reservation_movements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReservationMovement> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('occurrence_id')) {
+      context.handle(
+        _occurrenceIdMeta,
+        occurrenceId.isAcceptableOrUnknown(
+          data['occurrence_id']!,
+          _occurrenceIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_occurrenceIdMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('signed_amount_centavos')) {
+      context.handle(
+        _signedAmountCentavosMeta,
+        signedAmountCentavos.isAcceptableOrUnknown(
+          data['signed_amount_centavos']!,
+          _signedAmountCentavosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_signedAmountCentavosMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('event_id')) {
+      context.handle(
+        _eventIdMeta,
+        eventId.isAcceptableOrUnknown(data['event_id']!, _eventIdMeta),
+      );
+    }
+    if (data.containsKey('command_id')) {
+      context.handle(
+        _commandIdMeta,
+        commandId.isAcceptableOrUnknown(data['command_id']!, _commandIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_commandIdMeta);
+    }
+    if (data.containsKey('effective_local_date')) {
+      context.handle(
+        _effectiveLocalDateMeta,
+        effectiveLocalDate.isAcceptableOrUnknown(
+          data['effective_local_date']!,
+          _effectiveLocalDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_effectiveLocalDateMeta);
+    }
+    if (data.containsKey('timezone')) {
+      context.handle(
+        _timezoneMeta,
+        timezone.isAcceptableOrUnknown(data['timezone']!, _timezoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timezoneMeta);
+    }
+    if (data.containsKey('posted_at_utc')) {
+      context.handle(
+        _postedAtUtcMeta,
+        postedAtUtc.isAcceptableOrUnknown(
+          data['posted_at_utc']!,
+          _postedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_postedAtUtcMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ReservationMovement map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReservationMovement(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      occurrenceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}occurrence_id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      signedAmountCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}signed_amount_centavos'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      eventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}event_id'],
+      ),
+      commandId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}command_id'],
+      )!,
+      effectiveLocalDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effective_local_date'],
+      )!,
+      timezone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}timezone'],
+      )!,
+      postedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}posted_at_utc'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $ReservationMovementsTable createAlias(String alias) {
+    return $ReservationMovementsTable(attachedDatabase, alias);
+  }
+}
+
+class ReservationMovement extends DataClass
+    implements Insertable<ReservationMovement> {
+  final String id;
+  final String occurrenceId;
+  final String accountId;
+  final int signedAmountCentavos;
+  final String currency;
+  final String? eventId;
+  final String commandId;
+  final String effectiveLocalDate;
+  final String timezone;
+  final String postedAtUtc;
+  final String? note;
+  const ReservationMovement({
+    required this.id,
+    required this.occurrenceId,
+    required this.accountId,
+    required this.signedAmountCentavos,
+    required this.currency,
+    this.eventId,
+    required this.commandId,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    required this.postedAtUtc,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['occurrence_id'] = Variable<String>(occurrenceId);
+    map['account_id'] = Variable<String>(accountId);
+    map['signed_amount_centavos'] = Variable<int>(signedAmountCentavos);
+    map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || eventId != null) {
+      map['event_id'] = Variable<String>(eventId);
+    }
+    map['command_id'] = Variable<String>(commandId);
+    map['effective_local_date'] = Variable<String>(effectiveLocalDate);
+    map['timezone'] = Variable<String>(timezone);
+    map['posted_at_utc'] = Variable<String>(postedAtUtc);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  ReservationMovementsCompanion toCompanion(bool nullToAbsent) {
+    return ReservationMovementsCompanion(
+      id: Value(id),
+      occurrenceId: Value(occurrenceId),
+      accountId: Value(accountId),
+      signedAmountCentavos: Value(signedAmountCentavos),
+      currency: Value(currency),
+      eventId: eventId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(eventId),
+      commandId: Value(commandId),
+      effectiveLocalDate: Value(effectiveLocalDate),
+      timezone: Value(timezone),
+      postedAtUtc: Value(postedAtUtc),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory ReservationMovement.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReservationMovement(
+      id: serializer.fromJson<String>(json['id']),
+      occurrenceId: serializer.fromJson<String>(json['occurrenceId']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      signedAmountCentavos: serializer.fromJson<int>(
+        json['signedAmountCentavos'],
+      ),
+      currency: serializer.fromJson<String>(json['currency']),
+      eventId: serializer.fromJson<String?>(json['eventId']),
+      commandId: serializer.fromJson<String>(json['commandId']),
+      effectiveLocalDate: serializer.fromJson<String>(
+        json['effectiveLocalDate'],
+      ),
+      timezone: serializer.fromJson<String>(json['timezone']),
+      postedAtUtc: serializer.fromJson<String>(json['postedAtUtc']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'occurrenceId': serializer.toJson<String>(occurrenceId),
+      'accountId': serializer.toJson<String>(accountId),
+      'signedAmountCentavos': serializer.toJson<int>(signedAmountCentavos),
+      'currency': serializer.toJson<String>(currency),
+      'eventId': serializer.toJson<String?>(eventId),
+      'commandId': serializer.toJson<String>(commandId),
+      'effectiveLocalDate': serializer.toJson<String>(effectiveLocalDate),
+      'timezone': serializer.toJson<String>(timezone),
+      'postedAtUtc': serializer.toJson<String>(postedAtUtc),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  ReservationMovement copyWith({
+    String? id,
+    String? occurrenceId,
+    String? accountId,
+    int? signedAmountCentavos,
+    String? currency,
+    Value<String?> eventId = const Value.absent(),
+    String? commandId,
+    String? effectiveLocalDate,
+    String? timezone,
+    String? postedAtUtc,
+    Value<String?> note = const Value.absent(),
+  }) => ReservationMovement(
+    id: id ?? this.id,
+    occurrenceId: occurrenceId ?? this.occurrenceId,
+    accountId: accountId ?? this.accountId,
+    signedAmountCentavos: signedAmountCentavos ?? this.signedAmountCentavos,
+    currency: currency ?? this.currency,
+    eventId: eventId.present ? eventId.value : this.eventId,
+    commandId: commandId ?? this.commandId,
+    effectiveLocalDate: effectiveLocalDate ?? this.effectiveLocalDate,
+    timezone: timezone ?? this.timezone,
+    postedAtUtc: postedAtUtc ?? this.postedAtUtc,
+    note: note.present ? note.value : this.note,
+  );
+  ReservationMovement copyWithCompanion(ReservationMovementsCompanion data) {
+    return ReservationMovement(
+      id: data.id.present ? data.id.value : this.id,
+      occurrenceId: data.occurrenceId.present
+          ? data.occurrenceId.value
+          : this.occurrenceId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      signedAmountCentavos: data.signedAmountCentavos.present
+          ? data.signedAmountCentavos.value
+          : this.signedAmountCentavos,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      eventId: data.eventId.present ? data.eventId.value : this.eventId,
+      commandId: data.commandId.present ? data.commandId.value : this.commandId,
+      effectiveLocalDate: data.effectiveLocalDate.present
+          ? data.effectiveLocalDate.value
+          : this.effectiveLocalDate,
+      timezone: data.timezone.present ? data.timezone.value : this.timezone,
+      postedAtUtc: data.postedAtUtc.present
+          ? data.postedAtUtc.value
+          : this.postedAtUtc,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReservationMovement(')
+          ..write('id: $id, ')
+          ..write('occurrenceId: $occurrenceId, ')
+          ..write('accountId: $accountId, ')
+          ..write('signedAmountCentavos: $signedAmountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('eventId: $eventId, ')
+          ..write('commandId: $commandId, ')
+          ..write('effectiveLocalDate: $effectiveLocalDate, ')
+          ..write('timezone: $timezone, ')
+          ..write('postedAtUtc: $postedAtUtc, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    occurrenceId,
+    accountId,
+    signedAmountCentavos,
+    currency,
+    eventId,
+    commandId,
+    effectiveLocalDate,
+    timezone,
+    postedAtUtc,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReservationMovement &&
+          other.id == this.id &&
+          other.occurrenceId == this.occurrenceId &&
+          other.accountId == this.accountId &&
+          other.signedAmountCentavos == this.signedAmountCentavos &&
+          other.currency == this.currency &&
+          other.eventId == this.eventId &&
+          other.commandId == this.commandId &&
+          other.effectiveLocalDate == this.effectiveLocalDate &&
+          other.timezone == this.timezone &&
+          other.postedAtUtc == this.postedAtUtc &&
+          other.note == this.note);
+}
+
+class ReservationMovementsCompanion
+    extends UpdateCompanion<ReservationMovement> {
+  final Value<String> id;
+  final Value<String> occurrenceId;
+  final Value<String> accountId;
+  final Value<int> signedAmountCentavos;
+  final Value<String> currency;
+  final Value<String?> eventId;
+  final Value<String> commandId;
+  final Value<String> effectiveLocalDate;
+  final Value<String> timezone;
+  final Value<String> postedAtUtc;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const ReservationMovementsCompanion({
+    this.id = const Value.absent(),
+    this.occurrenceId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.signedAmountCentavos = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.eventId = const Value.absent(),
+    this.commandId = const Value.absent(),
+    this.effectiveLocalDate = const Value.absent(),
+    this.timezone = const Value.absent(),
+    this.postedAtUtc = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ReservationMovementsCompanion.insert({
+    required String id,
+    required String occurrenceId,
+    required String accountId,
+    required int signedAmountCentavos,
+    this.currency = const Value.absent(),
+    this.eventId = const Value.absent(),
+    required String commandId,
+    required String effectiveLocalDate,
+    required String timezone,
+    required String postedAtUtc,
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       occurrenceId = Value(occurrenceId),
+       accountId = Value(accountId),
+       signedAmountCentavos = Value(signedAmountCentavos),
+       commandId = Value(commandId),
+       effectiveLocalDate = Value(effectiveLocalDate),
+       timezone = Value(timezone),
+       postedAtUtc = Value(postedAtUtc);
+  static Insertable<ReservationMovement> custom({
+    Expression<String>? id,
+    Expression<String>? occurrenceId,
+    Expression<String>? accountId,
+    Expression<int>? signedAmountCentavos,
+    Expression<String>? currency,
+    Expression<String>? eventId,
+    Expression<String>? commandId,
+    Expression<String>? effectiveLocalDate,
+    Expression<String>? timezone,
+    Expression<String>? postedAtUtc,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (occurrenceId != null) 'occurrence_id': occurrenceId,
+      if (accountId != null) 'account_id': accountId,
+      if (signedAmountCentavos != null)
+        'signed_amount_centavos': signedAmountCentavos,
+      if (currency != null) 'currency': currency,
+      if (eventId != null) 'event_id': eventId,
+      if (commandId != null) 'command_id': commandId,
+      if (effectiveLocalDate != null)
+        'effective_local_date': effectiveLocalDate,
+      if (timezone != null) 'timezone': timezone,
+      if (postedAtUtc != null) 'posted_at_utc': postedAtUtc,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ReservationMovementsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? occurrenceId,
+    Value<String>? accountId,
+    Value<int>? signedAmountCentavos,
+    Value<String>? currency,
+    Value<String?>? eventId,
+    Value<String>? commandId,
+    Value<String>? effectiveLocalDate,
+    Value<String>? timezone,
+    Value<String>? postedAtUtc,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return ReservationMovementsCompanion(
+      id: id ?? this.id,
+      occurrenceId: occurrenceId ?? this.occurrenceId,
+      accountId: accountId ?? this.accountId,
+      signedAmountCentavos: signedAmountCentavos ?? this.signedAmountCentavos,
+      currency: currency ?? this.currency,
+      eventId: eventId ?? this.eventId,
+      commandId: commandId ?? this.commandId,
+      effectiveLocalDate: effectiveLocalDate ?? this.effectiveLocalDate,
+      timezone: timezone ?? this.timezone,
+      postedAtUtc: postedAtUtc ?? this.postedAtUtc,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (occurrenceId.present) {
+      map['occurrence_id'] = Variable<String>(occurrenceId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (signedAmountCentavos.present) {
+      map['signed_amount_centavos'] = Variable<int>(signedAmountCentavos.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (eventId.present) {
+      map['event_id'] = Variable<String>(eventId.value);
+    }
+    if (commandId.present) {
+      map['command_id'] = Variable<String>(commandId.value);
+    }
+    if (effectiveLocalDate.present) {
+      map['effective_local_date'] = Variable<String>(effectiveLocalDate.value);
+    }
+    if (timezone.present) {
+      map['timezone'] = Variable<String>(timezone.value);
+    }
+    if (postedAtUtc.present) {
+      map['posted_at_utc'] = Variable<String>(postedAtUtc.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReservationMovementsCompanion(')
+          ..write('id: $id, ')
+          ..write('occurrenceId: $occurrenceId, ')
+          ..write('accountId: $accountId, ')
+          ..write('signedAmountCentavos: $signedAmountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('eventId: $eventId, ')
+          ..write('commandId: $commandId, ')
+          ..write('effectiveLocalDate: $effectiveLocalDate, ')
+          ..write('timezone: $timezone, ')
+          ..write('postedAtUtc: $postedAtUtc, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FinancialRhythmsTable extends FinancialRhythms
+    with TableInfo<$FinancialRhythmsTable, FinancialRhythm> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FinancialRhythmsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _scheduleRevisionMeta = const VerificationMeta(
+    'scheduleRevision',
+  );
+  @override
+  late final GeneratedColumn<int> scheduleRevision = GeneratedColumn<int>(
+    'schedule_revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _frequencyMeta = const VerificationMeta(
+    'frequency',
+  );
+  @override
+  late final GeneratedColumn<String> frequency = GeneratedColumn<String>(
+    'frequency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _anchorLocalDateMeta = const VerificationMeta(
+    'anchorLocalDate',
+  );
+  @override
+  late final GeneratedColumn<String> anchorLocalDate = GeneratedColumn<String>(
+    'anchor_local_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nominalDay1Meta = const VerificationMeta(
+    'nominalDay1',
+  );
+  @override
+  late final GeneratedColumn<int> nominalDay1 = GeneratedColumn<int>(
+    'nominal_day1',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nominalDay2Meta = const VerificationMeta(
+    'nominalDay2',
+  );
+  @override
+  late final GeneratedColumn<int> nominalDay2 = GeneratedColumn<int>(
+    'nominal_day2',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _timezoneMeta = const VerificationMeta(
+    'timezone',
+  );
+  @override
+  late final GeneratedColumn<String> timezone = GeneratedColumn<String>(
+    'timezone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> createdAtUtc = GeneratedColumn<String>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    scheduleRevision,
+    frequency,
+    anchorLocalDate,
+    nominalDay1,
+    nominalDay2,
+    timezone,
+    isActive,
+    createdAtUtc,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'financial_rhythms';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FinancialRhythm> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('schedule_revision')) {
+      context.handle(
+        _scheduleRevisionMeta,
+        scheduleRevision.isAcceptableOrUnknown(
+          data['schedule_revision']!,
+          _scheduleRevisionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('frequency')) {
+      context.handle(
+        _frequencyMeta,
+        frequency.isAcceptableOrUnknown(data['frequency']!, _frequencyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_frequencyMeta);
+    }
+    if (data.containsKey('anchor_local_date')) {
+      context.handle(
+        _anchorLocalDateMeta,
+        anchorLocalDate.isAcceptableOrUnknown(
+          data['anchor_local_date']!,
+          _anchorLocalDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_anchorLocalDateMeta);
+    }
+    if (data.containsKey('nominal_day1')) {
+      context.handle(
+        _nominalDay1Meta,
+        nominalDay1.isAcceptableOrUnknown(
+          data['nominal_day1']!,
+          _nominalDay1Meta,
+        ),
+      );
+    }
+    if (data.containsKey('nominal_day2')) {
+      context.handle(
+        _nominalDay2Meta,
+        nominalDay2.isAcceptableOrUnknown(
+          data['nominal_day2']!,
+          _nominalDay2Meta,
+        ),
+      );
+    }
+    if (data.containsKey('timezone')) {
+      context.handle(
+        _timezoneMeta,
+        timezone.isAcceptableOrUnknown(data['timezone']!, _timezoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timezoneMeta);
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FinancialRhythm map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FinancialRhythm(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      scheduleRevision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}schedule_revision'],
+      )!,
+      frequency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}frequency'],
+      )!,
+      anchorLocalDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}anchor_local_date'],
+      )!,
+      nominalDay1: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}nominal_day1'],
+      ),
+      nominalDay2: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}nominal_day2'],
+      ),
+      timezone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}timezone'],
+      )!,
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $FinancialRhythmsTable createAlias(String alias) {
+    return $FinancialRhythmsTable(attachedDatabase, alias);
+  }
+}
+
+class FinancialRhythm extends DataClass implements Insertable<FinancialRhythm> {
+  final String id;
+  final String name;
+  final int scheduleRevision;
+  final String frequency;
+  final String anchorLocalDate;
+  final int? nominalDay1;
+  final int? nominalDay2;
+  final String timezone;
+  final bool isActive;
+  final String createdAtUtc;
+  const FinancialRhythm({
+    required this.id,
+    required this.name,
+    required this.scheduleRevision,
+    required this.frequency,
+    required this.anchorLocalDate,
+    this.nominalDay1,
+    this.nominalDay2,
+    required this.timezone,
+    required this.isActive,
+    required this.createdAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['schedule_revision'] = Variable<int>(scheduleRevision);
+    map['frequency'] = Variable<String>(frequency);
+    map['anchor_local_date'] = Variable<String>(anchorLocalDate);
+    if (!nullToAbsent || nominalDay1 != null) {
+      map['nominal_day1'] = Variable<int>(nominalDay1);
+    }
+    if (!nullToAbsent || nominalDay2 != null) {
+      map['nominal_day2'] = Variable<int>(nominalDay2);
+    }
+    map['timezone'] = Variable<String>(timezone);
+    map['is_active'] = Variable<bool>(isActive);
+    map['created_at_utc'] = Variable<String>(createdAtUtc);
+    return map;
+  }
+
+  FinancialRhythmsCompanion toCompanion(bool nullToAbsent) {
+    return FinancialRhythmsCompanion(
+      id: Value(id),
+      name: Value(name),
+      scheduleRevision: Value(scheduleRevision),
+      frequency: Value(frequency),
+      anchorLocalDate: Value(anchorLocalDate),
+      nominalDay1: nominalDay1 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nominalDay1),
+      nominalDay2: nominalDay2 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nominalDay2),
+      timezone: Value(timezone),
+      isActive: Value(isActive),
+      createdAtUtc: Value(createdAtUtc),
+    );
+  }
+
+  factory FinancialRhythm.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FinancialRhythm(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      scheduleRevision: serializer.fromJson<int>(json['scheduleRevision']),
+      frequency: serializer.fromJson<String>(json['frequency']),
+      anchorLocalDate: serializer.fromJson<String>(json['anchorLocalDate']),
+      nominalDay1: serializer.fromJson<int?>(json['nominalDay1']),
+      nominalDay2: serializer.fromJson<int?>(json['nominalDay2']),
+      timezone: serializer.fromJson<String>(json['timezone']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      createdAtUtc: serializer.fromJson<String>(json['createdAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'scheduleRevision': serializer.toJson<int>(scheduleRevision),
+      'frequency': serializer.toJson<String>(frequency),
+      'anchorLocalDate': serializer.toJson<String>(anchorLocalDate),
+      'nominalDay1': serializer.toJson<int?>(nominalDay1),
+      'nominalDay2': serializer.toJson<int?>(nominalDay2),
+      'timezone': serializer.toJson<String>(timezone),
+      'isActive': serializer.toJson<bool>(isActive),
+      'createdAtUtc': serializer.toJson<String>(createdAtUtc),
+    };
+  }
+
+  FinancialRhythm copyWith({
+    String? id,
+    String? name,
+    int? scheduleRevision,
+    String? frequency,
+    String? anchorLocalDate,
+    Value<int?> nominalDay1 = const Value.absent(),
+    Value<int?> nominalDay2 = const Value.absent(),
+    String? timezone,
+    bool? isActive,
+    String? createdAtUtc,
+  }) => FinancialRhythm(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    scheduleRevision: scheduleRevision ?? this.scheduleRevision,
+    frequency: frequency ?? this.frequency,
+    anchorLocalDate: anchorLocalDate ?? this.anchorLocalDate,
+    nominalDay1: nominalDay1.present ? nominalDay1.value : this.nominalDay1,
+    nominalDay2: nominalDay2.present ? nominalDay2.value : this.nominalDay2,
+    timezone: timezone ?? this.timezone,
+    isActive: isActive ?? this.isActive,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+  );
+  FinancialRhythm copyWithCompanion(FinancialRhythmsCompanion data) {
+    return FinancialRhythm(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      scheduleRevision: data.scheduleRevision.present
+          ? data.scheduleRevision.value
+          : this.scheduleRevision,
+      frequency: data.frequency.present ? data.frequency.value : this.frequency,
+      anchorLocalDate: data.anchorLocalDate.present
+          ? data.anchorLocalDate.value
+          : this.anchorLocalDate,
+      nominalDay1: data.nominalDay1.present
+          ? data.nominalDay1.value
+          : this.nominalDay1,
+      nominalDay2: data.nominalDay2.present
+          ? data.nominalDay2.value
+          : this.nominalDay2,
+      timezone: data.timezone.present ? data.timezone.value : this.timezone,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinancialRhythm(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('scheduleRevision: $scheduleRevision, ')
+          ..write('frequency: $frequency, ')
+          ..write('anchorLocalDate: $anchorLocalDate, ')
+          ..write('nominalDay1: $nominalDay1, ')
+          ..write('nominalDay2: $nominalDay2, ')
+          ..write('timezone: $timezone, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAtUtc: $createdAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    scheduleRevision,
+    frequency,
+    anchorLocalDate,
+    nominalDay1,
+    nominalDay2,
+    timezone,
+    isActive,
+    createdAtUtc,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FinancialRhythm &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.scheduleRevision == this.scheduleRevision &&
+          other.frequency == this.frequency &&
+          other.anchorLocalDate == this.anchorLocalDate &&
+          other.nominalDay1 == this.nominalDay1 &&
+          other.nominalDay2 == this.nominalDay2 &&
+          other.timezone == this.timezone &&
+          other.isActive == this.isActive &&
+          other.createdAtUtc == this.createdAtUtc);
+}
+
+class FinancialRhythmsCompanion extends UpdateCompanion<FinancialRhythm> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> scheduleRevision;
+  final Value<String> frequency;
+  final Value<String> anchorLocalDate;
+  final Value<int?> nominalDay1;
+  final Value<int?> nominalDay2;
+  final Value<String> timezone;
+  final Value<bool> isActive;
+  final Value<String> createdAtUtc;
+  final Value<int> rowid;
+  const FinancialRhythmsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.scheduleRevision = const Value.absent(),
+    this.frequency = const Value.absent(),
+    this.anchorLocalDate = const Value.absent(),
+    this.nominalDay1 = const Value.absent(),
+    this.nominalDay2 = const Value.absent(),
+    this.timezone = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FinancialRhythmsCompanion.insert({
+    required String id,
+    required String name,
+    this.scheduleRevision = const Value.absent(),
+    required String frequency,
+    required String anchorLocalDate,
+    this.nominalDay1 = const Value.absent(),
+    this.nominalDay2 = const Value.absent(),
+    required String timezone,
+    this.isActive = const Value.absent(),
+    required String createdAtUtc,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       frequency = Value(frequency),
+       anchorLocalDate = Value(anchorLocalDate),
+       timezone = Value(timezone),
+       createdAtUtc = Value(createdAtUtc);
+  static Insertable<FinancialRhythm> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? scheduleRevision,
+    Expression<String>? frequency,
+    Expression<String>? anchorLocalDate,
+    Expression<int>? nominalDay1,
+    Expression<int>? nominalDay2,
+    Expression<String>? timezone,
+    Expression<bool>? isActive,
+    Expression<String>? createdAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (scheduleRevision != null) 'schedule_revision': scheduleRevision,
+      if (frequency != null) 'frequency': frequency,
+      if (anchorLocalDate != null) 'anchor_local_date': anchorLocalDate,
+      if (nominalDay1 != null) 'nominal_day1': nominalDay1,
+      if (nominalDay2 != null) 'nominal_day2': nominalDay2,
+      if (timezone != null) 'timezone': timezone,
+      if (isActive != null) 'is_active': isActive,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FinancialRhythmsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<int>? scheduleRevision,
+    Value<String>? frequency,
+    Value<String>? anchorLocalDate,
+    Value<int?>? nominalDay1,
+    Value<int?>? nominalDay2,
+    Value<String>? timezone,
+    Value<bool>? isActive,
+    Value<String>? createdAtUtc,
+    Value<int>? rowid,
+  }) {
+    return FinancialRhythmsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      scheduleRevision: scheduleRevision ?? this.scheduleRevision,
+      frequency: frequency ?? this.frequency,
+      anchorLocalDate: anchorLocalDate ?? this.anchorLocalDate,
+      nominalDay1: nominalDay1 ?? this.nominalDay1,
+      nominalDay2: nominalDay2 ?? this.nominalDay2,
+      timezone: timezone ?? this.timezone,
+      isActive: isActive ?? this.isActive,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (scheduleRevision.present) {
+      map['schedule_revision'] = Variable<int>(scheduleRevision.value);
+    }
+    if (frequency.present) {
+      map['frequency'] = Variable<String>(frequency.value);
+    }
+    if (anchorLocalDate.present) {
+      map['anchor_local_date'] = Variable<String>(anchorLocalDate.value);
+    }
+    if (nominalDay1.present) {
+      map['nominal_day1'] = Variable<int>(nominalDay1.value);
+    }
+    if (nominalDay2.present) {
+      map['nominal_day2'] = Variable<int>(nominalDay2.value);
+    }
+    if (timezone.present) {
+      map['timezone'] = Variable<String>(timezone.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<String>(createdAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FinancialRhythmsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('scheduleRevision: $scheduleRevision, ')
+          ..write('frequency: $frequency, ')
+          ..write('anchorLocalDate: $anchorLocalDate, ')
+          ..write('nominalDay1: $nominalDay1, ')
+          ..write('nominalDay2: $nominalDay2, ')
+          ..write('timezone: $timezone, ')
+          ..write('isActive: $isActive, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$BadyetDatabase extends GeneratedDatabase {
   _$BadyetDatabase(QueryExecutor e) : super(e);
   $BadyetDatabaseManager get managers => $BadyetDatabaseManager(this);
@@ -3658,6 +7667,19 @@ abstract class _$BadyetDatabase extends GeneratedDatabase {
   late final $IncomeSourcesTable incomeSources = $IncomeSourcesTable(this);
   late final $LedgerEventsTable ledgerEvents = $LedgerEventsTable(this);
   late final $CashEffectsTable cashEffects = $CashEffectsTable(this);
+  late final $LiabilitiesTable liabilities = $LiabilitiesTable(this);
+  late final $DebtEffectsTable debtEffects = $DebtEffectsTable(this);
+  late final $ObligationTemplatesTable obligationTemplates =
+      $ObligationTemplatesTable(this);
+  late final $ObligationOccurrencesTable obligationOccurrences =
+      $ObligationOccurrencesTable(this);
+  late final $PaymentApplicationsTable paymentApplications =
+      $PaymentApplicationsTable(this);
+  late final $ReservationMovementsTable reservationMovements =
+      $ReservationMovementsTable(this);
+  late final $FinancialRhythmsTable financialRhythms = $FinancialRhythmsTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3671,6 +7693,13 @@ abstract class _$BadyetDatabase extends GeneratedDatabase {
     incomeSources,
     ledgerEvents,
     cashEffects,
+    liabilities,
+    debtEffects,
+    obligationTemplates,
+    obligationOccurrences,
+    paymentApplications,
+    reservationMovements,
+    financialRhythms,
   ];
 }
 
@@ -3929,6 +7958,37 @@ final class $$CommandReceiptsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $ReservationMovementsTable,
+    List<ReservationMovement>
+  >
+  _reservationMovementsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.reservationMovements,
+        aliasName:
+            'command_receipts__command_id__reservation_movements__command_id',
+      );
+
+  $$ReservationMovementsTableProcessedTableManager
+  get reservationMovementsRefs {
+    final manager =
+        $$ReservationMovementsTableTableManager(
+          $_db,
+          $_db.reservationMovements,
+        ).filter(
+          (f) => f.commandId.commandId.sqlEquals(
+            $_itemColumn<String>('command_id')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _reservationMovementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CommandReceiptsTableFilterComposer
@@ -4011,6 +8071,31 @@ class $$CommandReceiptsTableFilterComposer
           }) => $$LedgerEventsTableFilterComposer(
             $db: $db,
             $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> reservationMovementsRefs(
+    Expression<bool> Function($$ReservationMovementsTableFilterComposer f) f,
+  ) {
+    final $$ReservationMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.reservationMovements,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReservationMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.reservationMovements,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4148,6 +8233,32 @@ class $$CommandReceiptsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> reservationMovementsRefs<T extends Object>(
+    Expression<T> Function($$ReservationMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$ReservationMovementsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.commandId,
+          referencedTable: $db.reservationMovements,
+          getReferencedColumn: (t) => t.commandId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReservationMovementsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.reservationMovements,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$CommandReceiptsTableTableManager
@@ -4166,6 +8277,7 @@ class $$CommandReceiptsTableTableManager
           PrefetchHooks Function({
             bool openingCheckpointsRefs,
             bool ledgerEventsRefs,
+            bool reservationMovementsRefs,
           })
         > {
   $$CommandReceiptsTableTableManager(
@@ -4226,12 +8338,17 @@ class $$CommandReceiptsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({openingCheckpointsRefs = false, ledgerEventsRefs = false}) {
+              ({
+                openingCheckpointsRefs = false,
+                ledgerEventsRefs = false,
+                reservationMovementsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (openingCheckpointsRefs) db.openingCheckpoints,
                     if (ledgerEventsRefs) db.ledgerEvents,
+                    if (reservationMovementsRefs) db.reservationMovements,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -4276,6 +8393,26 @@ class $$CommandReceiptsTableTableManager
                           referencedColumn: 'command_id',
                           typedResults: items,
                         ),
+                      if (reservationMovementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CommandReceipt,
+                          $CommandReceiptsTable,
+                          ReservationMovement,
+                          $ReservationMovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CommandReceiptsTableReferences
+                              ._reservationMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CommandReceiptsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reservationMovementsRefs,
+                          currentColumn: 'command_id',
+                          referencedColumn: 'command_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4299,6 +8436,7 @@ typedef $$CommandReceiptsTableProcessedTableManager =
       PrefetchHooks Function({
         bool openingCheckpointsRefs,
         bool ledgerEventsRefs,
+        bool reservationMovementsRefs,
       })
     >;
 typedef $$FinancialAccountsTableCreateCompanionBuilder =
@@ -4369,6 +8507,31 @@ final class $$FinancialAccountsTableReferences
     ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_cashEffectsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ReservationMovementsTable,
+    List<ReservationMovement>
+  >
+  _reservationMovementsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.reservationMovements,
+        aliasName: 'financial_accounts__id__reservation_movements__account_id',
+      );
+
+  $$ReservationMovementsTableProcessedTableManager
+  get reservationMovementsRefs {
+    final manager = $$ReservationMovementsTableTableManager(
+      $_db,
+      $_db.reservationMovements,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _reservationMovementsRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4455,6 +8618,31 @@ class $$FinancialAccountsTableFilterComposer
           }) => $$CashEffectsTableFilterComposer(
             $db: $db,
             $table: $db.cashEffects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> reservationMovementsRefs(
+    Expression<bool> Function($$ReservationMovementsTableFilterComposer f) f,
+  ) {
+    final $$ReservationMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reservationMovements,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReservationMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.reservationMovements,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4590,6 +8778,32 @@ class $$FinancialAccountsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> reservationMovementsRefs<T extends Object>(
+    Expression<T> Function($$ReservationMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$ReservationMovementsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reservationMovements,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReservationMovementsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.reservationMovements,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$FinancialAccountsTableTableManager
@@ -4608,6 +8822,7 @@ class $$FinancialAccountsTableTableManager
           PrefetchHooks Function({
             bool openingCheckpointsRefs,
             bool cashEffectsRefs,
+            bool reservationMovementsRefs,
           })
         > {
   $$FinancialAccountsTableTableManager(
@@ -4671,12 +8886,17 @@ class $$FinancialAccountsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({openingCheckpointsRefs = false, cashEffectsRefs = false}) {
+              ({
+                openingCheckpointsRefs = false,
+                cashEffectsRefs = false,
+                reservationMovementsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (openingCheckpointsRefs) db.openingCheckpoints,
                     if (cashEffectsRefs) db.cashEffects,
+                    if (reservationMovementsRefs) db.reservationMovements,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -4721,6 +8941,26 @@ class $$FinancialAccountsTableTableManager
                           referencedColumn: 'account_id',
                           typedResults: items,
                         ),
+                      if (reservationMovementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FinancialAccount,
+                          $FinancialAccountsTable,
+                          ReservationMovement,
+                          $ReservationMovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FinancialAccountsTableReferences
+                              ._reservationMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinancialAccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reservationMovementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -4744,6 +8984,7 @@ typedef $$FinancialAccountsTableProcessedTableManager =
       PrefetchHooks Function({
         bool openingCheckpointsRefs,
         bool cashEffectsRefs,
+        bool reservationMovementsRefs,
       })
     >;
 typedef $$OpeningCheckpointsTableCreateCompanionBuilder =
@@ -5277,6 +9518,30 @@ final class $$SpendingCategoriesTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $ObligationTemplatesTable,
+    List<ObligationTemplate>
+  >
+  _obligationTemplatesRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.obligationTemplates,
+        aliasName: 'spending_categories__id__obligation_templates__category_id',
+      );
+
+  $$ObligationTemplatesTableProcessedTableManager get obligationTemplatesRefs {
+    final manager = $$ObligationTemplatesTableTableManager(
+      $_db,
+      $_db.obligationTemplates,
+    ).filter((f) => f.categoryId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _obligationTemplatesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$SpendingCategoriesTableFilterComposer
@@ -5329,6 +9594,31 @@ class $$SpendingCategoriesTableFilterComposer
           }) => $$LedgerEventsTableFilterComposer(
             $db: $db,
             $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> obligationTemplatesRefs(
+    Expression<bool> Function($$ObligationTemplatesTableFilterComposer f) f,
+  ) {
+    final $$ObligationTemplatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.obligationTemplates,
+      getReferencedColumn: (t) => t.categoryId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ObligationTemplatesTableFilterComposer(
+            $db: $db,
+            $table: $db.obligationTemplates,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5428,6 +9718,32 @@ class $$SpendingCategoriesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> obligationTemplatesRefs<T extends Object>(
+    Expression<T> Function($$ObligationTemplatesTableAnnotationComposer a) f,
+  ) {
+    final $$ObligationTemplatesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.obligationTemplates,
+          getReferencedColumn: (t) => t.categoryId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationTemplatesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.obligationTemplates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$SpendingCategoriesTableTableManager
@@ -5443,7 +9759,10 @@ class $$SpendingCategoriesTableTableManager
           $$SpendingCategoriesTableUpdateCompanionBuilder,
           (SpendingCategory, $$SpendingCategoriesTableReferences),
           SpendingCategory,
-          PrefetchHooks Function({bool ledgerEventsRefs})
+          PrefetchHooks Function({
+            bool ledgerEventsRefs,
+            bool obligationTemplatesRefs,
+          })
         > {
   $$SpendingCategoriesTableTableManager(
     _$BadyetDatabase db,
@@ -5503,37 +9822,61 @@ class $$SpendingCategoriesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({ledgerEventsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (ledgerEventsRefs) db.ledgerEvents],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (ledgerEventsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      SpendingCategory,
-                      $SpendingCategoriesTable,
-                      LedgerEvent,
-                      $LedgerEventsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$SpendingCategoriesTableReferences
-                          ._ledgerEventsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$SpendingCategoriesTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).ledgerEventsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'category_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({ledgerEventsRefs = false, obligationTemplatesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (ledgerEventsRefs) db.ledgerEvents,
+                    if (obligationTemplatesRefs) db.obligationTemplates,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (ledgerEventsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SpendingCategory,
+                          $SpendingCategoriesTable,
+                          LedgerEvent,
+                          $LedgerEventsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SpendingCategoriesTableReferences
+                              ._ledgerEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SpendingCategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).ledgerEventsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
+                      if (obligationTemplatesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SpendingCategory,
+                          $SpendingCategoriesTable,
+                          ObligationTemplate,
+                          $ObligationTemplatesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SpendingCategoriesTableReferences
+                              ._obligationTemplatesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SpendingCategoriesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).obligationTemplatesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'category_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -5550,7 +9893,10 @@ typedef $$SpendingCategoriesTableProcessedTableManager =
       $$SpendingCategoriesTableUpdateCompanionBuilder,
       (SpendingCategory, $$SpendingCategoriesTableReferences),
       SpendingCategory,
-      PrefetchHooks Function({bool ledgerEventsRefs})
+      PrefetchHooks Function({
+        bool ledgerEventsRefs,
+        bool obligationTemplatesRefs,
+      })
     >;
 typedef $$IncomeSourcesTableCreateCompanionBuilder =
     IncomeSourcesCompanion Function({
@@ -6015,6 +10361,73 @@ final class $$LedgerEventsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$DebtEffectsTable, List<DebtEffect>>
+  _debtEffectsRefsTable(_$BadyetDatabase db) => MultiTypedResultKey.fromTable(
+    db.debtEffects,
+    aliasName: 'ledger_events__id__debt_effects__event_id',
+  );
+
+  $$DebtEffectsTableProcessedTableManager get debtEffectsRefs {
+    final manager = $$DebtEffectsTableTableManager(
+      $_db,
+      $_db.debtEffects,
+    ).filter((f) => f.eventId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_debtEffectsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $PaymentApplicationsTable,
+    List<PaymentApplication>
+  >
+  _paymentApplicationsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.paymentApplications,
+        aliasName: 'ledger_events__id__payment_applications__event_id',
+      );
+
+  $$PaymentApplicationsTableProcessedTableManager get paymentApplicationsRefs {
+    final manager = $$PaymentApplicationsTableTableManager(
+      $_db,
+      $_db.paymentApplications,
+    ).filter((f) => f.eventId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _paymentApplicationsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ReservationMovementsTable,
+    List<ReservationMovement>
+  >
+  _reservationMovementsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.reservationMovements,
+        aliasName: 'ledger_events__id__reservation_movements__event_id',
+      );
+
+  $$ReservationMovementsTableProcessedTableManager
+  get reservationMovementsRefs {
+    final manager = $$ReservationMovementsTableTableManager(
+      $_db,
+      $_db.reservationMovements,
+    ).filter((f) => f.eventId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _reservationMovementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$LedgerEventsTableFilterComposer
@@ -6151,6 +10564,81 @@ class $$LedgerEventsTableFilterComposer
           }) => $$CashEffectsTableFilterComposer(
             $db: $db,
             $table: $db.cashEffects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> debtEffectsRefs(
+    Expression<bool> Function($$DebtEffectsTableFilterComposer f) f,
+  ) {
+    final $$DebtEffectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.debtEffects,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtEffectsTableFilterComposer(
+            $db: $db,
+            $table: $db.debtEffects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> paymentApplicationsRefs(
+    Expression<bool> Function($$PaymentApplicationsTableFilterComposer f) f,
+  ) {
+    final $$PaymentApplicationsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paymentApplications,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentApplicationsTableFilterComposer(
+            $db: $db,
+            $table: $db.paymentApplications,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> reservationMovementsRefs(
+    Expression<bool> Function($$ReservationMovementsTableFilterComposer f) f,
+  ) {
+    final $$ReservationMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reservationMovements,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReservationMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.reservationMovements,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6415,6 +10903,83 @@ class $$LedgerEventsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> debtEffectsRefs<T extends Object>(
+    Expression<T> Function($$DebtEffectsTableAnnotationComposer a) f,
+  ) {
+    final $$DebtEffectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.debtEffects,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtEffectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.debtEffects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> paymentApplicationsRefs<T extends Object>(
+    Expression<T> Function($$PaymentApplicationsTableAnnotationComposer a) f,
+  ) {
+    final $$PaymentApplicationsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.paymentApplications,
+          getReferencedColumn: (t) => t.eventId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PaymentApplicationsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.paymentApplications,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> reservationMovementsRefs<T extends Object>(
+    Expression<T> Function($$ReservationMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$ReservationMovementsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reservationMovements,
+          getReferencedColumn: (t) => t.eventId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReservationMovementsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.reservationMovements,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$LedgerEventsTableTableManager
@@ -6435,6 +11000,9 @@ class $$LedgerEventsTableTableManager
             bool categoryId,
             bool incomeSourceId,
             bool cashEffectsRefs,
+            bool debtEffectsRefs,
+            bool paymentApplicationsRefs,
+            bool reservationMovementsRefs,
           })
         > {
   $$LedgerEventsTableTableManager(_$BadyetDatabase db, $LedgerEventsTable table)
@@ -6518,11 +11086,17 @@ class $$LedgerEventsTableTableManager
                 categoryId = false,
                 incomeSourceId = false,
                 cashEffectsRefs = false,
+                debtEffectsRefs = false,
+                paymentApplicationsRefs = false,
+                reservationMovementsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (cashEffectsRefs) db.cashEffects,
+                    if (debtEffectsRefs) db.debtEffects,
+                    if (paymentApplicationsRefs) db.paymentApplications,
+                    if (reservationMovementsRefs) db.reservationMovements,
                   ],
                   addJoins:
                       <
@@ -6598,6 +11172,66 @@ class $$LedgerEventsTableTableManager
                           referencedColumn: 'event_id',
                           typedResults: items,
                         ),
+                      if (debtEffectsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          LedgerEvent,
+                          $LedgerEventsTable,
+                          DebtEffect,
+                          $DebtEffectsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LedgerEventsTableReferences
+                              ._debtEffectsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LedgerEventsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).debtEffectsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'event_id',
+                          typedResults: items,
+                        ),
+                      if (paymentApplicationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          LedgerEvent,
+                          $LedgerEventsTable,
+                          PaymentApplication,
+                          $PaymentApplicationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LedgerEventsTableReferences
+                              ._paymentApplicationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LedgerEventsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paymentApplicationsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'event_id',
+                          typedResults: items,
+                        ),
+                      if (reservationMovementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          LedgerEvent,
+                          $LedgerEventsTable,
+                          ReservationMovement,
+                          $ReservationMovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LedgerEventsTableReferences
+                              ._reservationMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LedgerEventsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reservationMovementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'event_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -6623,6 +11257,9 @@ typedef $$LedgerEventsTableProcessedTableManager =
         bool categoryId,
         bool incomeSourceId,
         bool cashEffectsRefs,
+        bool debtEffectsRefs,
+        bool paymentApplicationsRefs,
+        bool reservationMovementsRefs,
       })
     >;
 typedef $$CashEffectsTableCreateCompanionBuilder =
@@ -7028,6 +11665,3719 @@ typedef $$CashEffectsTableProcessedTableManager =
       CashEffect,
       PrefetchHooks Function({bool eventId, bool accountId})
     >;
+typedef $$LiabilitiesTableCreateCompanionBuilder =
+    LiabilitiesCompanion Function({
+      required String id,
+      required String name,
+      Value<String?> lenderName,
+      Value<String?> archivedAtUtc,
+      required String createdAtUtc,
+      Value<int> rowid,
+    });
+typedef $$LiabilitiesTableUpdateCompanionBuilder =
+    LiabilitiesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String?> lenderName,
+      Value<String?> archivedAtUtc,
+      Value<String> createdAtUtc,
+      Value<int> rowid,
+    });
+
+final class $$LiabilitiesTableReferences
+    extends BaseReferences<_$BadyetDatabase, $LiabilitiesTable, Liability> {
+  $$LiabilitiesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$DebtEffectsTable, List<DebtEffect>>
+  _debtEffectsRefsTable(_$BadyetDatabase db) => MultiTypedResultKey.fromTable(
+    db.debtEffects,
+    aliasName: 'liabilities__id__debt_effects__liability_id',
+  );
+
+  $$DebtEffectsTableProcessedTableManager get debtEffectsRefs {
+    final manager = $$DebtEffectsTableTableManager(
+      $_db,
+      $_db.debtEffects,
+    ).filter((f) => f.liabilityId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_debtEffectsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ObligationTemplatesTable,
+    List<ObligationTemplate>
+  >
+  _obligationTemplatesRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.obligationTemplates,
+        aliasName: 'liabilities__id__obligation_templates__liability_id',
+      );
+
+  $$ObligationTemplatesTableProcessedTableManager get obligationTemplatesRefs {
+    final manager = $$ObligationTemplatesTableTableManager(
+      $_db,
+      $_db.obligationTemplates,
+    ).filter((f) => f.liabilityId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _obligationTemplatesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$LiabilitiesTableFilterComposer
+    extends Composer<_$BadyetDatabase, $LiabilitiesTable> {
+  $$LiabilitiesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lenderName => $composableBuilder(
+    column: $table.lenderName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get archivedAtUtc => $composableBuilder(
+    column: $table.archivedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> debtEffectsRefs(
+    Expression<bool> Function($$DebtEffectsTableFilterComposer f) f,
+  ) {
+    final $$DebtEffectsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.debtEffects,
+      getReferencedColumn: (t) => t.liabilityId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtEffectsTableFilterComposer(
+            $db: $db,
+            $table: $db.debtEffects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> obligationTemplatesRefs(
+    Expression<bool> Function($$ObligationTemplatesTableFilterComposer f) f,
+  ) {
+    final $$ObligationTemplatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.obligationTemplates,
+      getReferencedColumn: (t) => t.liabilityId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ObligationTemplatesTableFilterComposer(
+            $db: $db,
+            $table: $db.obligationTemplates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$LiabilitiesTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $LiabilitiesTable> {
+  $$LiabilitiesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lenderName => $composableBuilder(
+    column: $table.lenderName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get archivedAtUtc => $composableBuilder(
+    column: $table.archivedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LiabilitiesTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $LiabilitiesTable> {
+  $$LiabilitiesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get lenderName => $composableBuilder(
+    column: $table.lenderName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get archivedAtUtc => $composableBuilder(
+    column: $table.archivedAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+
+  Expression<T> debtEffectsRefs<T extends Object>(
+    Expression<T> Function($$DebtEffectsTableAnnotationComposer a) f,
+  ) {
+    final $$DebtEffectsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.debtEffects,
+      getReferencedColumn: (t) => t.liabilityId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DebtEffectsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.debtEffects,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> obligationTemplatesRefs<T extends Object>(
+    Expression<T> Function($$ObligationTemplatesTableAnnotationComposer a) f,
+  ) {
+    final $$ObligationTemplatesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.obligationTemplates,
+          getReferencedColumn: (t) => t.liabilityId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationTemplatesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.obligationTemplates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$LiabilitiesTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $LiabilitiesTable,
+          Liability,
+          $$LiabilitiesTableFilterComposer,
+          $$LiabilitiesTableOrderingComposer,
+          $$LiabilitiesTableAnnotationComposer,
+          $$LiabilitiesTableCreateCompanionBuilder,
+          $$LiabilitiesTableUpdateCompanionBuilder,
+          (Liability, $$LiabilitiesTableReferences),
+          Liability,
+          PrefetchHooks Function({
+            bool debtEffectsRefs,
+            bool obligationTemplatesRefs,
+          })
+        > {
+  $$LiabilitiesTableTableManager(_$BadyetDatabase db, $LiabilitiesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LiabilitiesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LiabilitiesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LiabilitiesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> lenderName = const Value.absent(),
+                Value<String?> archivedAtUtc = const Value.absent(),
+                Value<String> createdAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LiabilitiesCompanion(
+                id: id,
+                name: name,
+                lenderName: lenderName,
+                archivedAtUtc: archivedAtUtc,
+                createdAtUtc: createdAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> lenderName = const Value.absent(),
+                Value<String?> archivedAtUtc = const Value.absent(),
+                required String createdAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => LiabilitiesCompanion.insert(
+                id: id,
+                name: name,
+                lenderName: lenderName,
+                archivedAtUtc: archivedAtUtc,
+                createdAtUtc: createdAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LiabilitiesTable, Liability>(table),
+                  $$LiabilitiesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({debtEffectsRefs = false, obligationTemplatesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (debtEffectsRefs) db.debtEffects,
+                    if (obligationTemplatesRefs) db.obligationTemplates,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (debtEffectsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Liability,
+                          $LiabilitiesTable,
+                          DebtEffect,
+                          $DebtEffectsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LiabilitiesTableReferences
+                              ._debtEffectsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LiabilitiesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).debtEffectsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'liability_id',
+                          typedResults: items,
+                        ),
+                      if (obligationTemplatesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Liability,
+                          $LiabilitiesTable,
+                          ObligationTemplate,
+                          $ObligationTemplatesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$LiabilitiesTableReferences
+                              ._obligationTemplatesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$LiabilitiesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).obligationTemplatesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'liability_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$LiabilitiesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $LiabilitiesTable,
+      Liability,
+      $$LiabilitiesTableFilterComposer,
+      $$LiabilitiesTableOrderingComposer,
+      $$LiabilitiesTableAnnotationComposer,
+      $$LiabilitiesTableCreateCompanionBuilder,
+      $$LiabilitiesTableUpdateCompanionBuilder,
+      (Liability, $$LiabilitiesTableReferences),
+      Liability,
+      PrefetchHooks Function({
+        bool debtEffectsRefs,
+        bool obligationTemplatesRefs,
+      })
+    >;
+typedef $$DebtEffectsTableCreateCompanionBuilder =
+    DebtEffectsCompanion Function({
+      required String id,
+      required String eventId,
+      required String liabilityId,
+      required int signedPrincipalCentavos,
+      Value<int> interestCentavos,
+      Value<int> feesCentavos,
+      Value<String> currency,
+      Value<int> rowid,
+    });
+typedef $$DebtEffectsTableUpdateCompanionBuilder =
+    DebtEffectsCompanion Function({
+      Value<String> id,
+      Value<String> eventId,
+      Value<String> liabilityId,
+      Value<int> signedPrincipalCentavos,
+      Value<int> interestCentavos,
+      Value<int> feesCentavos,
+      Value<String> currency,
+      Value<int> rowid,
+    });
+
+final class $$DebtEffectsTableReferences
+    extends BaseReferences<_$BadyetDatabase, $DebtEffectsTable, DebtEffect> {
+  $$DebtEffectsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $LedgerEventsTable _eventIdTable(_$BadyetDatabase db) =>
+      db.ledgerEvents.createAlias('debt_effects__event_id__ledger_events__id');
+
+  $$LedgerEventsTableProcessedTableManager get eventId {
+    final $_column = $_itemColumn<String>('event_id')!;
+
+    final manager = $$LedgerEventsTableTableManager(
+      $_db,
+      $_db.ledgerEvents,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_eventIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $LiabilitiesTable _liabilityIdTable(_$BadyetDatabase db) =>
+      db.liabilities.createAlias('debt_effects__liability_id__liabilities__id');
+
+  $$LiabilitiesTableProcessedTableManager get liabilityId {
+    final $_column = $_itemColumn<String>('liability_id')!;
+
+    final manager = $$LiabilitiesTableTableManager(
+      $_db,
+      $_db.liabilities,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_liabilityIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DebtEffectsTableFilterComposer
+    extends Composer<_$BadyetDatabase, $DebtEffectsTable> {
+  $$DebtEffectsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get signedPrincipalCentavos => $composableBuilder(
+    column: $table.signedPrincipalCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get interestCentavos => $composableBuilder(
+    column: $table.interestCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get feesCentavos => $composableBuilder(
+    column: $table.feesCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LedgerEventsTableFilterComposer get eventId {
+    final $$LedgerEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.ledgerEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LedgerEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$LiabilitiesTableFilterComposer get liabilityId {
+    final $$LiabilitiesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.liabilityId,
+      referencedTable: $db.liabilities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LiabilitiesTableFilterComposer(
+            $db: $db,
+            $table: $db.liabilities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DebtEffectsTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $DebtEffectsTable> {
+  $$DebtEffectsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get signedPrincipalCentavos => $composableBuilder(
+    column: $table.signedPrincipalCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get interestCentavos => $composableBuilder(
+    column: $table.interestCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get feesCentavos => $composableBuilder(
+    column: $table.feesCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LedgerEventsTableOrderingComposer get eventId {
+    final $$LedgerEventsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.ledgerEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LedgerEventsTableOrderingComposer(
+            $db: $db,
+            $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$LiabilitiesTableOrderingComposer get liabilityId {
+    final $$LiabilitiesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.liabilityId,
+      referencedTable: $db.liabilities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LiabilitiesTableOrderingComposer(
+            $db: $db,
+            $table: $db.liabilities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DebtEffectsTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $DebtEffectsTable> {
+  $$DebtEffectsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get signedPrincipalCentavos => $composableBuilder(
+    column: $table.signedPrincipalCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get interestCentavos => $composableBuilder(
+    column: $table.interestCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get feesCentavos => $composableBuilder(
+    column: $table.feesCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  $$LedgerEventsTableAnnotationComposer get eventId {
+    final $$LedgerEventsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.ledgerEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LedgerEventsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$LiabilitiesTableAnnotationComposer get liabilityId {
+    final $$LiabilitiesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.liabilityId,
+      referencedTable: $db.liabilities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LiabilitiesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.liabilities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DebtEffectsTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $DebtEffectsTable,
+          DebtEffect,
+          $$DebtEffectsTableFilterComposer,
+          $$DebtEffectsTableOrderingComposer,
+          $$DebtEffectsTableAnnotationComposer,
+          $$DebtEffectsTableCreateCompanionBuilder,
+          $$DebtEffectsTableUpdateCompanionBuilder,
+          (DebtEffect, $$DebtEffectsTableReferences),
+          DebtEffect,
+          PrefetchHooks Function({bool eventId, bool liabilityId})
+        > {
+  $$DebtEffectsTableTableManager(_$BadyetDatabase db, $DebtEffectsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DebtEffectsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DebtEffectsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DebtEffectsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> eventId = const Value.absent(),
+                Value<String> liabilityId = const Value.absent(),
+                Value<int> signedPrincipalCentavos = const Value.absent(),
+                Value<int> interestCentavos = const Value.absent(),
+                Value<int> feesCentavos = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DebtEffectsCompanion(
+                id: id,
+                eventId: eventId,
+                liabilityId: liabilityId,
+                signedPrincipalCentavos: signedPrincipalCentavos,
+                interestCentavos: interestCentavos,
+                feesCentavos: feesCentavos,
+                currency: currency,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String eventId,
+                required String liabilityId,
+                required int signedPrincipalCentavos,
+                Value<int> interestCentavos = const Value.absent(),
+                Value<int> feesCentavos = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DebtEffectsCompanion.insert(
+                id: id,
+                eventId: eventId,
+                liabilityId: liabilityId,
+                signedPrincipalCentavos: signedPrincipalCentavos,
+                interestCentavos: interestCentavos,
+                feesCentavos: feesCentavos,
+                currency: currency,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DebtEffectsTable, DebtEffect>(table),
+                  $$DebtEffectsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({eventId = false, liabilityId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (eventId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.eventId,
+                        referencedTable: $$DebtEffectsTableReferences
+                            ._eventIdTable(db),
+                        referencedColumn: $$DebtEffectsTableReferences
+                            ._eventIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (liabilityId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.liabilityId,
+                        referencedTable: $$DebtEffectsTableReferences
+                            ._liabilityIdTable(db),
+                        referencedColumn: $$DebtEffectsTableReferences
+                            ._liabilityIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DebtEffectsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $DebtEffectsTable,
+      DebtEffect,
+      $$DebtEffectsTableFilterComposer,
+      $$DebtEffectsTableOrderingComposer,
+      $$DebtEffectsTableAnnotationComposer,
+      $$DebtEffectsTableCreateCompanionBuilder,
+      $$DebtEffectsTableUpdateCompanionBuilder,
+      (DebtEffect, $$DebtEffectsTableReferences),
+      DebtEffect,
+      PrefetchHooks Function({bool eventId, bool liabilityId})
+    >;
+typedef $$ObligationTemplatesTableCreateCompanionBuilder =
+    ObligationTemplatesCompanion Function({
+      required String id,
+      required String name,
+      Value<String> kind,
+      required int amountCentavos,
+      Value<String> currency,
+      required String frequency,
+      required String anchorLocalDate,
+      Value<int?> nominalDay1,
+      Value<int?> nominalDay2,
+      Value<int> scheduleRevision,
+      required String timezone,
+      Value<String?> liabilityId,
+      Value<String?> categoryId,
+      Value<String?> archivedAtUtc,
+      required String createdAtUtc,
+      Value<int> rowid,
+    });
+typedef $$ObligationTemplatesTableUpdateCompanionBuilder =
+    ObligationTemplatesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> kind,
+      Value<int> amountCentavos,
+      Value<String> currency,
+      Value<String> frequency,
+      Value<String> anchorLocalDate,
+      Value<int?> nominalDay1,
+      Value<int?> nominalDay2,
+      Value<int> scheduleRevision,
+      Value<String> timezone,
+      Value<String?> liabilityId,
+      Value<String?> categoryId,
+      Value<String?> archivedAtUtc,
+      Value<String> createdAtUtc,
+      Value<int> rowid,
+    });
+
+final class $$ObligationTemplatesTableReferences
+    extends
+        BaseReferences<
+          _$BadyetDatabase,
+          $ObligationTemplatesTable,
+          ObligationTemplate
+        > {
+  $$ObligationTemplatesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LiabilitiesTable _liabilityIdTable(_$BadyetDatabase db) => db
+      .liabilities
+      .createAlias('obligation_templates__liability_id__liabilities__id');
+
+  $$LiabilitiesTableProcessedTableManager? get liabilityId {
+    final $_column = $_itemColumn<String>('liability_id');
+    if ($_column == null) return null;
+    final manager = $$LiabilitiesTableTableManager(
+      $_db,
+      $_db.liabilities,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_liabilityIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SpendingCategoriesTable _categoryIdTable(_$BadyetDatabase db) =>
+      db.spendingCategories.createAlias(
+        'obligation_templates__category_id__spending_categories__id',
+      );
+
+  $$SpendingCategoriesTableProcessedTableManager? get categoryId {
+    final $_column = $_itemColumn<String>('category_id');
+    if ($_column == null) return null;
+    final manager = $$SpendingCategoriesTableTableManager(
+      $_db,
+      $_db.spendingCategories,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_categoryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ObligationOccurrencesTable,
+    List<ObligationOccurrence>
+  >
+  _obligationOccurrencesRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.obligationOccurrences,
+        aliasName:
+            'obligation_templates__id__obligation_occurrences__template_id',
+      );
+
+  $$ObligationOccurrencesTableProcessedTableManager
+  get obligationOccurrencesRefs {
+    final manager = $$ObligationOccurrencesTableTableManager(
+      $_db,
+      $_db.obligationOccurrences,
+    ).filter((f) => f.templateId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _obligationOccurrencesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ObligationTemplatesTableFilterComposer
+    extends Composer<_$BadyetDatabase, $ObligationTemplatesTable> {
+  $$ObligationTemplatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountCentavos => $composableBuilder(
+    column: $table.amountCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get frequency => $composableBuilder(
+    column: $table.frequency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get anchorLocalDate => $composableBuilder(
+    column: $table.anchorLocalDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nominalDay1 => $composableBuilder(
+    column: $table.nominalDay1,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nominalDay2 => $composableBuilder(
+    column: $table.nominalDay2,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get archivedAtUtc => $composableBuilder(
+    column: $table.archivedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LiabilitiesTableFilterComposer get liabilityId {
+    final $$LiabilitiesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.liabilityId,
+      referencedTable: $db.liabilities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LiabilitiesTableFilterComposer(
+            $db: $db,
+            $table: $db.liabilities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SpendingCategoriesTableFilterComposer get categoryId {
+    final $$SpendingCategoriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.spendingCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpendingCategoriesTableFilterComposer(
+            $db: $db,
+            $table: $db.spendingCategories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> obligationOccurrencesRefs(
+    Expression<bool> Function($$ObligationOccurrencesTableFilterComposer f) f,
+  ) {
+    final $$ObligationOccurrencesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.obligationOccurrences,
+          getReferencedColumn: (t) => t.templateId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationOccurrencesTableFilterComposer(
+                $db: $db,
+                $table: $db.obligationOccurrences,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ObligationTemplatesTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $ObligationTemplatesTable> {
+  $$ObligationTemplatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountCentavos => $composableBuilder(
+    column: $table.amountCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get frequency => $composableBuilder(
+    column: $table.frequency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get anchorLocalDate => $composableBuilder(
+    column: $table.anchorLocalDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nominalDay1 => $composableBuilder(
+    column: $table.nominalDay1,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nominalDay2 => $composableBuilder(
+    column: $table.nominalDay2,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get archivedAtUtc => $composableBuilder(
+    column: $table.archivedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LiabilitiesTableOrderingComposer get liabilityId {
+    final $$LiabilitiesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.liabilityId,
+      referencedTable: $db.liabilities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LiabilitiesTableOrderingComposer(
+            $db: $db,
+            $table: $db.liabilities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SpendingCategoriesTableOrderingComposer get categoryId {
+    final $$SpendingCategoriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.categoryId,
+      referencedTable: $db.spendingCategories,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SpendingCategoriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.spendingCategories,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ObligationTemplatesTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $ObligationTemplatesTable> {
+  $$ObligationTemplatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get amountCentavos => $composableBuilder(
+    column: $table.amountCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get frequency =>
+      $composableBuilder(column: $table.frequency, builder: (column) => column);
+
+  GeneratedColumn<String> get anchorLocalDate => $composableBuilder(
+    column: $table.anchorLocalDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get nominalDay1 => $composableBuilder(
+    column: $table.nominalDay1,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get nominalDay2 => $composableBuilder(
+    column: $table.nominalDay2,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get timezone =>
+      $composableBuilder(column: $table.timezone, builder: (column) => column);
+
+  GeneratedColumn<String> get archivedAtUtc => $composableBuilder(
+    column: $table.archivedAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+
+  $$LiabilitiesTableAnnotationComposer get liabilityId {
+    final $$LiabilitiesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.liabilityId,
+      referencedTable: $db.liabilities,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LiabilitiesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.liabilities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SpendingCategoriesTableAnnotationComposer get categoryId {
+    final $$SpendingCategoriesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.categoryId,
+          referencedTable: $db.spendingCategories,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$SpendingCategoriesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.spendingCategories,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<T> obligationOccurrencesRefs<T extends Object>(
+    Expression<T> Function($$ObligationOccurrencesTableAnnotationComposer a) f,
+  ) {
+    final $$ObligationOccurrencesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.obligationOccurrences,
+          getReferencedColumn: (t) => t.templateId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationOccurrencesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.obligationOccurrences,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ObligationTemplatesTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $ObligationTemplatesTable,
+          ObligationTemplate,
+          $$ObligationTemplatesTableFilterComposer,
+          $$ObligationTemplatesTableOrderingComposer,
+          $$ObligationTemplatesTableAnnotationComposer,
+          $$ObligationTemplatesTableCreateCompanionBuilder,
+          $$ObligationTemplatesTableUpdateCompanionBuilder,
+          (ObligationTemplate, $$ObligationTemplatesTableReferences),
+          ObligationTemplate,
+          PrefetchHooks Function({
+            bool liabilityId,
+            bool categoryId,
+            bool obligationOccurrencesRefs,
+          })
+        > {
+  $$ObligationTemplatesTableTableManager(
+    _$BadyetDatabase db,
+    $ObligationTemplatesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ObligationTemplatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ObligationTemplatesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ObligationTemplatesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> amountCentavos = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String> frequency = const Value.absent(),
+                Value<String> anchorLocalDate = const Value.absent(),
+                Value<int?> nominalDay1 = const Value.absent(),
+                Value<int?> nominalDay2 = const Value.absent(),
+                Value<int> scheduleRevision = const Value.absent(),
+                Value<String> timezone = const Value.absent(),
+                Value<String?> liabilityId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> archivedAtUtc = const Value.absent(),
+                Value<String> createdAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ObligationTemplatesCompanion(
+                id: id,
+                name: name,
+                kind: kind,
+                amountCentavos: amountCentavos,
+                currency: currency,
+                frequency: frequency,
+                anchorLocalDate: anchorLocalDate,
+                nominalDay1: nominalDay1,
+                nominalDay2: nominalDay2,
+                scheduleRevision: scheduleRevision,
+                timezone: timezone,
+                liabilityId: liabilityId,
+                categoryId: categoryId,
+                archivedAtUtc: archivedAtUtc,
+                createdAtUtc: createdAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> kind = const Value.absent(),
+                required int amountCentavos,
+                Value<String> currency = const Value.absent(),
+                required String frequency,
+                required String anchorLocalDate,
+                Value<int?> nominalDay1 = const Value.absent(),
+                Value<int?> nominalDay2 = const Value.absent(),
+                Value<int> scheduleRevision = const Value.absent(),
+                required String timezone,
+                Value<String?> liabilityId = const Value.absent(),
+                Value<String?> categoryId = const Value.absent(),
+                Value<String?> archivedAtUtc = const Value.absent(),
+                required String createdAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => ObligationTemplatesCompanion.insert(
+                id: id,
+                name: name,
+                kind: kind,
+                amountCentavos: amountCentavos,
+                currency: currency,
+                frequency: frequency,
+                anchorLocalDate: anchorLocalDate,
+                nominalDay1: nominalDay1,
+                nominalDay2: nominalDay2,
+                scheduleRevision: scheduleRevision,
+                timezone: timezone,
+                liabilityId: liabilityId,
+                categoryId: categoryId,
+                archivedAtUtc: archivedAtUtc,
+                createdAtUtc: createdAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ObligationTemplatesTable, ObligationTemplate>(
+                    table,
+                  ),
+                  $$ObligationTemplatesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                liabilityId = false,
+                categoryId = false,
+                obligationOccurrencesRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (obligationOccurrencesRefs) db.obligationOccurrences,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (liabilityId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.liabilityId,
+                            referencedTable:
+                                $$ObligationTemplatesTableReferences
+                                    ._liabilityIdTable(db),
+                            referencedColumn:
+                                $$ObligationTemplatesTableReferences
+                                    ._liabilityIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (categoryId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.categoryId,
+                            referencedTable:
+                                $$ObligationTemplatesTableReferences
+                                    ._categoryIdTable(db),
+                            referencedColumn:
+                                $$ObligationTemplatesTableReferences
+                                    ._categoryIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (obligationOccurrencesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ObligationTemplate,
+                          $ObligationTemplatesTable,
+                          ObligationOccurrence,
+                          $ObligationOccurrencesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ObligationTemplatesTableReferences
+                              ._obligationOccurrencesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ObligationTemplatesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).obligationOccurrencesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'template_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ObligationTemplatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $ObligationTemplatesTable,
+      ObligationTemplate,
+      $$ObligationTemplatesTableFilterComposer,
+      $$ObligationTemplatesTableOrderingComposer,
+      $$ObligationTemplatesTableAnnotationComposer,
+      $$ObligationTemplatesTableCreateCompanionBuilder,
+      $$ObligationTemplatesTableUpdateCompanionBuilder,
+      (ObligationTemplate, $$ObligationTemplatesTableReferences),
+      ObligationTemplate,
+      PrefetchHooks Function({
+        bool liabilityId,
+        bool categoryId,
+        bool obligationOccurrencesRefs,
+      })
+    >;
+typedef $$ObligationOccurrencesTableCreateCompanionBuilder =
+    ObligationOccurrencesCompanion Function({
+      required String id,
+      required String templateId,
+      required String occurrenceKey,
+      required int scheduleRevision,
+      required String dueLocalDate,
+      required int dueAmountCentavos,
+      Value<String> currency,
+      required String createdAtUtc,
+      Value<int> rowid,
+    });
+typedef $$ObligationOccurrencesTableUpdateCompanionBuilder =
+    ObligationOccurrencesCompanion Function({
+      Value<String> id,
+      Value<String> templateId,
+      Value<String> occurrenceKey,
+      Value<int> scheduleRevision,
+      Value<String> dueLocalDate,
+      Value<int> dueAmountCentavos,
+      Value<String> currency,
+      Value<String> createdAtUtc,
+      Value<int> rowid,
+    });
+
+final class $$ObligationOccurrencesTableReferences
+    extends
+        BaseReferences<
+          _$BadyetDatabase,
+          $ObligationOccurrencesTable,
+          ObligationOccurrence
+        > {
+  $$ObligationOccurrencesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ObligationTemplatesTable _templateIdTable(_$BadyetDatabase db) =>
+      db.obligationTemplates.createAlias(
+        'obligation_occurrences__template_id__obligation_templates__id',
+      );
+
+  $$ObligationTemplatesTableProcessedTableManager get templateId {
+    final $_column = $_itemColumn<String>('template_id')!;
+
+    final manager = $$ObligationTemplatesTableTableManager(
+      $_db,
+      $_db.obligationTemplates,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_templateIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $PaymentApplicationsTable,
+    List<PaymentApplication>
+  >
+  _paymentApplicationsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.paymentApplications,
+        aliasName:
+            'obligation_occurrences__id__payment_applications__occurrence_id',
+      );
+
+  $$PaymentApplicationsTableProcessedTableManager get paymentApplicationsRefs {
+    final manager = $$PaymentApplicationsTableTableManager(
+      $_db,
+      $_db.paymentApplications,
+    ).filter((f) => f.occurrenceId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _paymentApplicationsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $ReservationMovementsTable,
+    List<ReservationMovement>
+  >
+  _reservationMovementsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.reservationMovements,
+        aliasName:
+            'obligation_occurrences__id__reservation_movements__occurrence_id',
+      );
+
+  $$ReservationMovementsTableProcessedTableManager
+  get reservationMovementsRefs {
+    final manager = $$ReservationMovementsTableTableManager(
+      $_db,
+      $_db.reservationMovements,
+    ).filter((f) => f.occurrenceId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _reservationMovementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ObligationOccurrencesTableFilterComposer
+    extends Composer<_$BadyetDatabase, $ObligationOccurrencesTable> {
+  $$ObligationOccurrencesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get occurrenceKey => $composableBuilder(
+    column: $table.occurrenceKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueLocalDate => $composableBuilder(
+    column: $table.dueLocalDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get dueAmountCentavos => $composableBuilder(
+    column: $table.dueAmountCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ObligationTemplatesTableFilterComposer get templateId {
+    final $$ObligationTemplatesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.templateId,
+      referencedTable: $db.obligationTemplates,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ObligationTemplatesTableFilterComposer(
+            $db: $db,
+            $table: $db.obligationTemplates,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> paymentApplicationsRefs(
+    Expression<bool> Function($$PaymentApplicationsTableFilterComposer f) f,
+  ) {
+    final $$PaymentApplicationsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.paymentApplications,
+      getReferencedColumn: (t) => t.occurrenceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PaymentApplicationsTableFilterComposer(
+            $db: $db,
+            $table: $db.paymentApplications,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> reservationMovementsRefs(
+    Expression<bool> Function($$ReservationMovementsTableFilterComposer f) f,
+  ) {
+    final $$ReservationMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.reservationMovements,
+      getReferencedColumn: (t) => t.occurrenceId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ReservationMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.reservationMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ObligationOccurrencesTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $ObligationOccurrencesTable> {
+  $$ObligationOccurrencesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get occurrenceKey => $composableBuilder(
+    column: $table.occurrenceKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueLocalDate => $composableBuilder(
+    column: $table.dueLocalDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get dueAmountCentavos => $composableBuilder(
+    column: $table.dueAmountCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ObligationTemplatesTableOrderingComposer get templateId {
+    final $$ObligationTemplatesTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.templateId,
+          referencedTable: $db.obligationTemplates,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationTemplatesTableOrderingComposer(
+                $db: $db,
+                $table: $db.obligationTemplates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$ObligationOccurrencesTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $ObligationOccurrencesTable> {
+  $$ObligationOccurrencesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get occurrenceKey => $composableBuilder(
+    column: $table.occurrenceKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dueLocalDate => $composableBuilder(
+    column: $table.dueLocalDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get dueAmountCentavos => $composableBuilder(
+    column: $table.dueAmountCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+
+  $$ObligationTemplatesTableAnnotationComposer get templateId {
+    final $$ObligationTemplatesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.templateId,
+          referencedTable: $db.obligationTemplates,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationTemplatesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.obligationTemplates,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  Expression<T> paymentApplicationsRefs<T extends Object>(
+    Expression<T> Function($$PaymentApplicationsTableAnnotationComposer a) f,
+  ) {
+    final $$PaymentApplicationsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.paymentApplications,
+          getReferencedColumn: (t) => t.occurrenceId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PaymentApplicationsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.paymentApplications,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> reservationMovementsRefs<T extends Object>(
+    Expression<T> Function($$ReservationMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$ReservationMovementsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.reservationMovements,
+          getReferencedColumn: (t) => t.occurrenceId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ReservationMovementsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.reservationMovements,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ObligationOccurrencesTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $ObligationOccurrencesTable,
+          ObligationOccurrence,
+          $$ObligationOccurrencesTableFilterComposer,
+          $$ObligationOccurrencesTableOrderingComposer,
+          $$ObligationOccurrencesTableAnnotationComposer,
+          $$ObligationOccurrencesTableCreateCompanionBuilder,
+          $$ObligationOccurrencesTableUpdateCompanionBuilder,
+          (ObligationOccurrence, $$ObligationOccurrencesTableReferences),
+          ObligationOccurrence,
+          PrefetchHooks Function({
+            bool templateId,
+            bool paymentApplicationsRefs,
+            bool reservationMovementsRefs,
+          })
+        > {
+  $$ObligationOccurrencesTableTableManager(
+    _$BadyetDatabase db,
+    $ObligationOccurrencesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ObligationOccurrencesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ObligationOccurrencesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ObligationOccurrencesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> templateId = const Value.absent(),
+                Value<String> occurrenceKey = const Value.absent(),
+                Value<int> scheduleRevision = const Value.absent(),
+                Value<String> dueLocalDate = const Value.absent(),
+                Value<int> dueAmountCentavos = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String> createdAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ObligationOccurrencesCompanion(
+                id: id,
+                templateId: templateId,
+                occurrenceKey: occurrenceKey,
+                scheduleRevision: scheduleRevision,
+                dueLocalDate: dueLocalDate,
+                dueAmountCentavos: dueAmountCentavos,
+                currency: currency,
+                createdAtUtc: createdAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String templateId,
+                required String occurrenceKey,
+                required int scheduleRevision,
+                required String dueLocalDate,
+                required int dueAmountCentavos,
+                Value<String> currency = const Value.absent(),
+                required String createdAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => ObligationOccurrencesCompanion.insert(
+                id: id,
+                templateId: templateId,
+                occurrenceKey: occurrenceKey,
+                scheduleRevision: scheduleRevision,
+                dueLocalDate: dueLocalDate,
+                dueAmountCentavos: dueAmountCentavos,
+                currency: currency,
+                createdAtUtc: createdAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ObligationOccurrencesTable,
+                    ObligationOccurrence
+                  >(table),
+                  $$ObligationOccurrencesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                templateId = false,
+                paymentApplicationsRefs = false,
+                reservationMovementsRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (paymentApplicationsRefs) db.paymentApplications,
+                    if (reservationMovementsRefs) db.reservationMovements,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (templateId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.templateId,
+                            referencedTable:
+                                $$ObligationOccurrencesTableReferences
+                                    ._templateIdTable(db),
+                            referencedColumn:
+                                $$ObligationOccurrencesTableReferences
+                                    ._templateIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (paymentApplicationsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ObligationOccurrence,
+                          $ObligationOccurrencesTable,
+                          PaymentApplication,
+                          $PaymentApplicationsTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$ObligationOccurrencesTableReferences
+                                  ._paymentApplicationsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ObligationOccurrencesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).paymentApplicationsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'occurrence_id',
+                          typedResults: items,
+                        ),
+                      if (reservationMovementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ObligationOccurrence,
+                          $ObligationOccurrencesTable,
+                          ReservationMovement,
+                          $ReservationMovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable:
+                              $$ObligationOccurrencesTableReferences
+                                  ._reservationMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ObligationOccurrencesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).reservationMovementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'occurrence_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ObligationOccurrencesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $ObligationOccurrencesTable,
+      ObligationOccurrence,
+      $$ObligationOccurrencesTableFilterComposer,
+      $$ObligationOccurrencesTableOrderingComposer,
+      $$ObligationOccurrencesTableAnnotationComposer,
+      $$ObligationOccurrencesTableCreateCompanionBuilder,
+      $$ObligationOccurrencesTableUpdateCompanionBuilder,
+      (ObligationOccurrence, $$ObligationOccurrencesTableReferences),
+      ObligationOccurrence,
+      PrefetchHooks Function({
+        bool templateId,
+        bool paymentApplicationsRefs,
+        bool reservationMovementsRefs,
+      })
+    >;
+typedef $$PaymentApplicationsTableCreateCompanionBuilder =
+    PaymentApplicationsCompanion Function({
+      required String id,
+      required String eventId,
+      required String occurrenceId,
+      required int signedAmountCentavos,
+      Value<String> currency,
+      Value<int> rowid,
+    });
+typedef $$PaymentApplicationsTableUpdateCompanionBuilder =
+    PaymentApplicationsCompanion Function({
+      Value<String> id,
+      Value<String> eventId,
+      Value<String> occurrenceId,
+      Value<int> signedAmountCentavos,
+      Value<String> currency,
+      Value<int> rowid,
+    });
+
+final class $$PaymentApplicationsTableReferences
+    extends
+        BaseReferences<
+          _$BadyetDatabase,
+          $PaymentApplicationsTable,
+          PaymentApplication
+        > {
+  $$PaymentApplicationsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $LedgerEventsTable _eventIdTable(_$BadyetDatabase db) => db
+      .ledgerEvents
+      .createAlias('payment_applications__event_id__ledger_events__id');
+
+  $$LedgerEventsTableProcessedTableManager get eventId {
+    final $_column = $_itemColumn<String>('event_id')!;
+
+    final manager = $$LedgerEventsTableTableManager(
+      $_db,
+      $_db.ledgerEvents,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_eventIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ObligationOccurrencesTable _occurrenceIdTable(_$BadyetDatabase db) =>
+      db.obligationOccurrences.createAlias(
+        'payment_applications__occurrence_id__obligation_occurrences__id',
+      );
+
+  $$ObligationOccurrencesTableProcessedTableManager get occurrenceId {
+    final $_column = $_itemColumn<String>('occurrence_id')!;
+
+    final manager = $$ObligationOccurrencesTableTableManager(
+      $_db,
+      $_db.obligationOccurrences,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_occurrenceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PaymentApplicationsTableFilterComposer
+    extends Composer<_$BadyetDatabase, $PaymentApplicationsTable> {
+  $$PaymentApplicationsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get signedAmountCentavos => $composableBuilder(
+    column: $table.signedAmountCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LedgerEventsTableFilterComposer get eventId {
+    final $$LedgerEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.ledgerEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LedgerEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ObligationOccurrencesTableFilterComposer get occurrenceId {
+    final $$ObligationOccurrencesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.occurrenceId,
+          referencedTable: $db.obligationOccurrences,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationOccurrencesTableFilterComposer(
+                $db: $db,
+                $table: $db.obligationOccurrences,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$PaymentApplicationsTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $PaymentApplicationsTable> {
+  $$PaymentApplicationsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get signedAmountCentavos => $composableBuilder(
+    column: $table.signedAmountCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LedgerEventsTableOrderingComposer get eventId {
+    final $$LedgerEventsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.ledgerEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LedgerEventsTableOrderingComposer(
+            $db: $db,
+            $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ObligationOccurrencesTableOrderingComposer get occurrenceId {
+    final $$ObligationOccurrencesTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.occurrenceId,
+          referencedTable: $db.obligationOccurrences,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationOccurrencesTableOrderingComposer(
+                $db: $db,
+                $table: $db.obligationOccurrences,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$PaymentApplicationsTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $PaymentApplicationsTable> {
+  $$PaymentApplicationsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get signedAmountCentavos => $composableBuilder(
+    column: $table.signedAmountCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  $$LedgerEventsTableAnnotationComposer get eventId {
+    final $$LedgerEventsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.ledgerEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LedgerEventsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ObligationOccurrencesTableAnnotationComposer get occurrenceId {
+    final $$ObligationOccurrencesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.occurrenceId,
+          referencedTable: $db.obligationOccurrences,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationOccurrencesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.obligationOccurrences,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+}
+
+class $$PaymentApplicationsTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $PaymentApplicationsTable,
+          PaymentApplication,
+          $$PaymentApplicationsTableFilterComposer,
+          $$PaymentApplicationsTableOrderingComposer,
+          $$PaymentApplicationsTableAnnotationComposer,
+          $$PaymentApplicationsTableCreateCompanionBuilder,
+          $$PaymentApplicationsTableUpdateCompanionBuilder,
+          (PaymentApplication, $$PaymentApplicationsTableReferences),
+          PaymentApplication,
+          PrefetchHooks Function({bool eventId, bool occurrenceId})
+        > {
+  $$PaymentApplicationsTableTableManager(
+    _$BadyetDatabase db,
+    $PaymentApplicationsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PaymentApplicationsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PaymentApplicationsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PaymentApplicationsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> eventId = const Value.absent(),
+                Value<String> occurrenceId = const Value.absent(),
+                Value<int> signedAmountCentavos = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PaymentApplicationsCompanion(
+                id: id,
+                eventId: eventId,
+                occurrenceId: occurrenceId,
+                signedAmountCentavos: signedAmountCentavos,
+                currency: currency,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String eventId,
+                required String occurrenceId,
+                required int signedAmountCentavos,
+                Value<String> currency = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PaymentApplicationsCompanion.insert(
+                id: id,
+                eventId: eventId,
+                occurrenceId: occurrenceId,
+                signedAmountCentavos: signedAmountCentavos,
+                currency: currency,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PaymentApplicationsTable, PaymentApplication>(
+                    table,
+                  ),
+                  $$PaymentApplicationsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({eventId = false, occurrenceId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (eventId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.eventId,
+                        referencedTable: $$PaymentApplicationsTableReferences
+                            ._eventIdTable(db),
+                        referencedColumn: $$PaymentApplicationsTableReferences
+                            ._eventIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (occurrenceId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.occurrenceId,
+                        referencedTable: $$PaymentApplicationsTableReferences
+                            ._occurrenceIdTable(db),
+                        referencedColumn: $$PaymentApplicationsTableReferences
+                            ._occurrenceIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PaymentApplicationsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $PaymentApplicationsTable,
+      PaymentApplication,
+      $$PaymentApplicationsTableFilterComposer,
+      $$PaymentApplicationsTableOrderingComposer,
+      $$PaymentApplicationsTableAnnotationComposer,
+      $$PaymentApplicationsTableCreateCompanionBuilder,
+      $$PaymentApplicationsTableUpdateCompanionBuilder,
+      (PaymentApplication, $$PaymentApplicationsTableReferences),
+      PaymentApplication,
+      PrefetchHooks Function({bool eventId, bool occurrenceId})
+    >;
+typedef $$ReservationMovementsTableCreateCompanionBuilder =
+    ReservationMovementsCompanion Function({
+      required String id,
+      required String occurrenceId,
+      required String accountId,
+      required int signedAmountCentavos,
+      Value<String> currency,
+      Value<String?> eventId,
+      required String commandId,
+      required String effectiveLocalDate,
+      required String timezone,
+      required String postedAtUtc,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+typedef $$ReservationMovementsTableUpdateCompanionBuilder =
+    ReservationMovementsCompanion Function({
+      Value<String> id,
+      Value<String> occurrenceId,
+      Value<String> accountId,
+      Value<int> signedAmountCentavos,
+      Value<String> currency,
+      Value<String?> eventId,
+      Value<String> commandId,
+      Value<String> effectiveLocalDate,
+      Value<String> timezone,
+      Value<String> postedAtUtc,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+
+final class $$ReservationMovementsTableReferences
+    extends
+        BaseReferences<
+          _$BadyetDatabase,
+          $ReservationMovementsTable,
+          ReservationMovement
+        > {
+  $$ReservationMovementsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ObligationOccurrencesTable _occurrenceIdTable(_$BadyetDatabase db) =>
+      db.obligationOccurrences.createAlias(
+        'reservation_movements__occurrence_id__obligation_occurrences__id',
+      );
+
+  $$ObligationOccurrencesTableProcessedTableManager get occurrenceId {
+    final $_column = $_itemColumn<String>('occurrence_id')!;
+
+    final manager = $$ObligationOccurrencesTableTableManager(
+      $_db,
+      $_db.obligationOccurrences,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_occurrenceIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FinancialAccountsTable _accountIdTable(_$BadyetDatabase db) => db
+      .financialAccounts
+      .createAlias('reservation_movements__account_id__financial_accounts__id');
+
+  $$FinancialAccountsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$FinancialAccountsTableTableManager(
+      $_db,
+      $_db.financialAccounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $LedgerEventsTable _eventIdTable(_$BadyetDatabase db) => db
+      .ledgerEvents
+      .createAlias('reservation_movements__event_id__ledger_events__id');
+
+  $$LedgerEventsTableProcessedTableManager? get eventId {
+    final $_column = $_itemColumn<String>('event_id');
+    if ($_column == null) return null;
+    final manager = $$LedgerEventsTableTableManager(
+      $_db,
+      $_db.ledgerEvents,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_eventIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CommandReceiptsTable _commandIdTable(_$BadyetDatabase db) =>
+      db.commandReceipts.createAlias(
+        'reservation_movements__command_id__command_receipts__command_id',
+      );
+
+  $$CommandReceiptsTableProcessedTableManager get commandId {
+    final $_column = $_itemColumn<String>('command_id')!;
+
+    final manager = $$CommandReceiptsTableTableManager(
+      $_db,
+      $_db.commandReceipts,
+    ).filter((f) => f.commandId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_commandIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ReservationMovementsTableFilterComposer
+    extends Composer<_$BadyetDatabase, $ReservationMovementsTable> {
+  $$ReservationMovementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get signedAmountCentavos => $composableBuilder(
+    column: $table.signedAmountCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get effectiveLocalDate => $composableBuilder(
+    column: $table.effectiveLocalDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get postedAtUtc => $composableBuilder(
+    column: $table.postedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ObligationOccurrencesTableFilterComposer get occurrenceId {
+    final $$ObligationOccurrencesTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.occurrenceId,
+          referencedTable: $db.obligationOccurrences,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationOccurrencesTableFilterComposer(
+                $db: $db,
+                $table: $db.obligationOccurrences,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$FinancialAccountsTableFilterComposer get accountId {
+    final $$FinancialAccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.financialAccounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialAccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.financialAccounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$LedgerEventsTableFilterComposer get eventId {
+    final $$LedgerEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.ledgerEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LedgerEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CommandReceiptsTableFilterComposer get commandId {
+    final $$CommandReceiptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableFilterComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReservationMovementsTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $ReservationMovementsTable> {
+  $$ReservationMovementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get signedAmountCentavos => $composableBuilder(
+    column: $table.signedAmountCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get effectiveLocalDate => $composableBuilder(
+    column: $table.effectiveLocalDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get postedAtUtc => $composableBuilder(
+    column: $table.postedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ObligationOccurrencesTableOrderingComposer get occurrenceId {
+    final $$ObligationOccurrencesTableOrderingComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.occurrenceId,
+          referencedTable: $db.obligationOccurrences,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationOccurrencesTableOrderingComposer(
+                $db: $db,
+                $table: $db.obligationOccurrences,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$FinancialAccountsTableOrderingComposer get accountId {
+    final $$FinancialAccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.financialAccounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialAccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.financialAccounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$LedgerEventsTableOrderingComposer get eventId {
+    final $$LedgerEventsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.ledgerEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LedgerEventsTableOrderingComposer(
+            $db: $db,
+            $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CommandReceiptsTableOrderingComposer get commandId {
+    final $$CommandReceiptsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableOrderingComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReservationMovementsTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $ReservationMovementsTable> {
+  $$ReservationMovementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get signedAmountCentavos => $composableBuilder(
+    column: $table.signedAmountCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get effectiveLocalDate => $composableBuilder(
+    column: $table.effectiveLocalDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get timezone =>
+      $composableBuilder(column: $table.timezone, builder: (column) => column);
+
+  GeneratedColumn<String> get postedAtUtc => $composableBuilder(
+    column: $table.postedAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$ObligationOccurrencesTableAnnotationComposer get occurrenceId {
+    final $$ObligationOccurrencesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.occurrenceId,
+          referencedTable: $db.obligationOccurrences,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ObligationOccurrencesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.obligationOccurrences,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$FinancialAccountsTableAnnotationComposer get accountId {
+    final $$FinancialAccountsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.accountId,
+          referencedTable: $db.financialAccounts,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinancialAccountsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financialAccounts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$LedgerEventsTableAnnotationComposer get eventId {
+    final $$LedgerEventsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.ledgerEvents,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LedgerEventsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.ledgerEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CommandReceiptsTableAnnotationComposer get commandId {
+    final $$CommandReceiptsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ReservationMovementsTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $ReservationMovementsTable,
+          ReservationMovement,
+          $$ReservationMovementsTableFilterComposer,
+          $$ReservationMovementsTableOrderingComposer,
+          $$ReservationMovementsTableAnnotationComposer,
+          $$ReservationMovementsTableCreateCompanionBuilder,
+          $$ReservationMovementsTableUpdateCompanionBuilder,
+          (ReservationMovement, $$ReservationMovementsTableReferences),
+          ReservationMovement,
+          PrefetchHooks Function({
+            bool occurrenceId,
+            bool accountId,
+            bool eventId,
+            bool commandId,
+          })
+        > {
+  $$ReservationMovementsTableTableManager(
+    _$BadyetDatabase db,
+    $ReservationMovementsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReservationMovementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReservationMovementsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ReservationMovementsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> occurrenceId = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<int> signedAmountCentavos = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String?> eventId = const Value.absent(),
+                Value<String> commandId = const Value.absent(),
+                Value<String> effectiveLocalDate = const Value.absent(),
+                Value<String> timezone = const Value.absent(),
+                Value<String> postedAtUtc = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReservationMovementsCompanion(
+                id: id,
+                occurrenceId: occurrenceId,
+                accountId: accountId,
+                signedAmountCentavos: signedAmountCentavos,
+                currency: currency,
+                eventId: eventId,
+                commandId: commandId,
+                effectiveLocalDate: effectiveLocalDate,
+                timezone: timezone,
+                postedAtUtc: postedAtUtc,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String occurrenceId,
+                required String accountId,
+                required int signedAmountCentavos,
+                Value<String> currency = const Value.absent(),
+                Value<String?> eventId = const Value.absent(),
+                required String commandId,
+                required String effectiveLocalDate,
+                required String timezone,
+                required String postedAtUtc,
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ReservationMovementsCompanion.insert(
+                id: id,
+                occurrenceId: occurrenceId,
+                accountId: accountId,
+                signedAmountCentavos: signedAmountCentavos,
+                currency: currency,
+                eventId: eventId,
+                commandId: commandId,
+                effectiveLocalDate: effectiveLocalDate,
+                timezone: timezone,
+                postedAtUtc: postedAtUtc,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReservationMovementsTable, ReservationMovement>(
+                    table,
+                  ),
+                  $$ReservationMovementsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({
+                occurrenceId = false,
+                accountId = false,
+                eventId = false,
+                commandId = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (occurrenceId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.occurrenceId,
+                            referencedTable:
+                                $$ReservationMovementsTableReferences
+                                    ._occurrenceIdTable(db),
+                            referencedColumn:
+                                $$ReservationMovementsTableReferences
+                                    ._occurrenceIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (accountId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.accountId,
+                            referencedTable:
+                                $$ReservationMovementsTableReferences
+                                    ._accountIdTable(db),
+                            referencedColumn:
+                                $$ReservationMovementsTableReferences
+                                    ._accountIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (eventId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.eventId,
+                            referencedTable:
+                                $$ReservationMovementsTableReferences
+                                    ._eventIdTable(db),
+                            referencedColumn:
+                                $$ReservationMovementsTableReferences
+                                    ._eventIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (commandId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.commandId,
+                            referencedTable:
+                                $$ReservationMovementsTableReferences
+                                    ._commandIdTable(db),
+                            referencedColumn:
+                                $$ReservationMovementsTableReferences
+                                    ._commandIdTable(db)
+                                    .commandId,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ReservationMovementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $ReservationMovementsTable,
+      ReservationMovement,
+      $$ReservationMovementsTableFilterComposer,
+      $$ReservationMovementsTableOrderingComposer,
+      $$ReservationMovementsTableAnnotationComposer,
+      $$ReservationMovementsTableCreateCompanionBuilder,
+      $$ReservationMovementsTableUpdateCompanionBuilder,
+      (ReservationMovement, $$ReservationMovementsTableReferences),
+      ReservationMovement,
+      PrefetchHooks Function({
+        bool occurrenceId,
+        bool accountId,
+        bool eventId,
+        bool commandId,
+      })
+    >;
+typedef $$FinancialRhythmsTableCreateCompanionBuilder =
+    FinancialRhythmsCompanion Function({
+      required String id,
+      required String name,
+      Value<int> scheduleRevision,
+      required String frequency,
+      required String anchorLocalDate,
+      Value<int?> nominalDay1,
+      Value<int?> nominalDay2,
+      required String timezone,
+      Value<bool> isActive,
+      required String createdAtUtc,
+      Value<int> rowid,
+    });
+typedef $$FinancialRhythmsTableUpdateCompanionBuilder =
+    FinancialRhythmsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<int> scheduleRevision,
+      Value<String> frequency,
+      Value<String> anchorLocalDate,
+      Value<int?> nominalDay1,
+      Value<int?> nominalDay2,
+      Value<String> timezone,
+      Value<bool> isActive,
+      Value<String> createdAtUtc,
+      Value<int> rowid,
+    });
+
+class $$FinancialRhythmsTableFilterComposer
+    extends Composer<_$BadyetDatabase, $FinancialRhythmsTable> {
+  $$FinancialRhythmsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get frequency => $composableBuilder(
+    column: $table.frequency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get anchorLocalDate => $composableBuilder(
+    column: $table.anchorLocalDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nominalDay1 => $composableBuilder(
+    column: $table.nominalDay1,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nominalDay2 => $composableBuilder(
+    column: $table.nominalDay2,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$FinancialRhythmsTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $FinancialRhythmsTable> {
+  $$FinancialRhythmsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get frequency => $composableBuilder(
+    column: $table.frequency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get anchorLocalDate => $composableBuilder(
+    column: $table.anchorLocalDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nominalDay1 => $composableBuilder(
+    column: $table.nominalDay1,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nominalDay2 => $composableBuilder(
+    column: $table.nominalDay2,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FinancialRhythmsTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $FinancialRhythmsTable> {
+  $$FinancialRhythmsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get scheduleRevision => $composableBuilder(
+    column: $table.scheduleRevision,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get frequency =>
+      $composableBuilder(column: $table.frequency, builder: (column) => column);
+
+  GeneratedColumn<String> get anchorLocalDate => $composableBuilder(
+    column: $table.anchorLocalDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get nominalDay1 => $composableBuilder(
+    column: $table.nominalDay1,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get nominalDay2 => $composableBuilder(
+    column: $table.nominalDay2,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get timezone =>
+      $composableBuilder(column: $table.timezone, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+}
+
+class $$FinancialRhythmsTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $FinancialRhythmsTable,
+          FinancialRhythm,
+          $$FinancialRhythmsTableFilterComposer,
+          $$FinancialRhythmsTableOrderingComposer,
+          $$FinancialRhythmsTableAnnotationComposer,
+          $$FinancialRhythmsTableCreateCompanionBuilder,
+          $$FinancialRhythmsTableUpdateCompanionBuilder,
+          (
+            FinancialRhythm,
+            BaseReferences<
+              _$BadyetDatabase,
+              $FinancialRhythmsTable,
+              FinancialRhythm
+            >,
+          ),
+          FinancialRhythm,
+          PrefetchHooks Function()
+        > {
+  $$FinancialRhythmsTableTableManager(
+    _$BadyetDatabase db,
+    $FinancialRhythmsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FinancialRhythmsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FinancialRhythmsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FinancialRhythmsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> scheduleRevision = const Value.absent(),
+                Value<String> frequency = const Value.absent(),
+                Value<String> anchorLocalDate = const Value.absent(),
+                Value<int?> nominalDay1 = const Value.absent(),
+                Value<int?> nominalDay2 = const Value.absent(),
+                Value<String> timezone = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+                Value<String> createdAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FinancialRhythmsCompanion(
+                id: id,
+                name: name,
+                scheduleRevision: scheduleRevision,
+                frequency: frequency,
+                anchorLocalDate: anchorLocalDate,
+                nominalDay1: nominalDay1,
+                nominalDay2: nominalDay2,
+                timezone: timezone,
+                isActive: isActive,
+                createdAtUtc: createdAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<int> scheduleRevision = const Value.absent(),
+                required String frequency,
+                required String anchorLocalDate,
+                Value<int?> nominalDay1 = const Value.absent(),
+                Value<int?> nominalDay2 = const Value.absent(),
+                required String timezone,
+                Value<bool> isActive = const Value.absent(),
+                required String createdAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => FinancialRhythmsCompanion.insert(
+                id: id,
+                name: name,
+                scheduleRevision: scheduleRevision,
+                frequency: frequency,
+                anchorLocalDate: anchorLocalDate,
+                nominalDay1: nominalDay1,
+                nominalDay2: nominalDay2,
+                timezone: timezone,
+                isActive: isActive,
+                createdAtUtc: createdAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FinancialRhythmsTable, FinancialRhythm>(table),
+                  BaseReferences<
+                    _$BadyetDatabase,
+                    $FinancialRhythmsTable,
+                    FinancialRhythm
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$FinancialRhythmsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $FinancialRhythmsTable,
+      FinancialRhythm,
+      $$FinancialRhythmsTableFilterComposer,
+      $$FinancialRhythmsTableOrderingComposer,
+      $$FinancialRhythmsTableAnnotationComposer,
+      $$FinancialRhythmsTableCreateCompanionBuilder,
+      $$FinancialRhythmsTableUpdateCompanionBuilder,
+      (
+        FinancialRhythm,
+        BaseReferences<
+          _$BadyetDatabase,
+          $FinancialRhythmsTable,
+          FinancialRhythm
+        >,
+      ),
+      FinancialRhythm,
+      PrefetchHooks Function()
+    >;
 
 class $BadyetDatabaseManager {
   final _$BadyetDatabase _db;
@@ -7048,4 +15398,18 @@ class $BadyetDatabaseManager {
       $$LedgerEventsTableTableManager(_db, _db.ledgerEvents);
   $$CashEffectsTableTableManager get cashEffects =>
       $$CashEffectsTableTableManager(_db, _db.cashEffects);
+  $$LiabilitiesTableTableManager get liabilities =>
+      $$LiabilitiesTableTableManager(_db, _db.liabilities);
+  $$DebtEffectsTableTableManager get debtEffects =>
+      $$DebtEffectsTableTableManager(_db, _db.debtEffects);
+  $$ObligationTemplatesTableTableManager get obligationTemplates =>
+      $$ObligationTemplatesTableTableManager(_db, _db.obligationTemplates);
+  $$ObligationOccurrencesTableTableManager get obligationOccurrences =>
+      $$ObligationOccurrencesTableTableManager(_db, _db.obligationOccurrences);
+  $$PaymentApplicationsTableTableManager get paymentApplications =>
+      $$PaymentApplicationsTableTableManager(_db, _db.paymentApplications);
+  $$ReservationMovementsTableTableManager get reservationMovements =>
+      $$ReservationMovementsTableTableManager(_db, _db.reservationMovements);
+  $$FinancialRhythmsTableTableManager get financialRhythms =>
+      $$FinancialRhythmsTableTableManager(_db, _db.financialRhythms);
 }

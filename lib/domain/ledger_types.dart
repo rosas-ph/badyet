@@ -1,3 +1,4 @@
+import 'debt_and_obligations.dart';
 import 'domain_failure.dart';
 import 'local_date.dart';
 import 'money.dart';
@@ -23,13 +24,17 @@ enum AccountType {
   }
 }
 
-/// Immutable ledger event classifications for Slice 1.
+/// Immutable ledger event classifications for Slices 1–2.
 enum LedgerEventType {
   income('income'),
   expense('expense'),
   transfer('transfer'),
   reconciliationAdjustment('reconciliation_adjustment'),
-  correctionReversal('correction_reversal');
+  correctionReversal('correction_reversal'),
+  debtOpening('debt_opening'),
+  debtBorrowing('debt_borrowing'),
+  debtRepayment('debt_repayment'),
+  obligationPayment('obligation_payment');
 
   const LedgerEventType(this.dbValue);
 
@@ -168,7 +173,7 @@ class CashEffectRecord {
   final Money signedAmount;
 }
 
-/// Consistent read snapshot of all Slice 1 ledger records at one committed revision (I-12).
+/// Consistent read snapshot of all ledger records at one committed revision (I-12).
 class LedgerSnapshot {
   const LedgerSnapshot({
     required this.committedRevision,
@@ -178,6 +183,13 @@ class LedgerSnapshot {
     required this.cashEffects,
     required this.spendingCategories,
     required this.incomeSources,
+    this.liabilities = const <LiabilityRecord>[],
+    this.debtEffects = const <DebtEffectRecord>[],
+    this.obligationTemplates = const <ObligationTemplateRecord>[],
+    this.obligationOccurrences = const <ObligationOccurrenceRecord>[],
+    this.paymentApplications = const <PaymentApplicationRecord>[],
+    this.reservationMovements = const <ReservationMovementRecord>[],
+    this.financialRhythms = const <FinancialRhythmRecord>[],
   });
 
   final int committedRevision;
@@ -187,4 +199,11 @@ class LedgerSnapshot {
   final List<CashEffectRecord> cashEffects;
   final List<SpendingCategoryRecord> spendingCategories;
   final List<IncomeSourceRecord> incomeSources;
+  final List<LiabilityRecord> liabilities;
+  final List<DebtEffectRecord> debtEffects;
+  final List<ObligationTemplateRecord> obligationTemplates;
+  final List<ObligationOccurrenceRecord> obligationOccurrences;
+  final List<PaymentApplicationRecord> paymentApplications;
+  final List<ReservationMovementRecord> reservationMovements;
+  final List<FinancialRhythmRecord> financialRhythms;
 }

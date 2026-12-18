@@ -57,7 +57,7 @@ class MigrationRecoveryManager {
   /// into [DatabaseAccessMode.readOnlyRecovery] on migration or integrity failure.
   Future<ManagedDatabaseHandle> openWithRecovery({
     required String dbPath,
-    int targetSchemaVersion = 1,
+    int targetSchemaVersion = BadyetDatabase.currentSchemaVersion,
     SchemaUpgradeStep? onUpgrade,
     String? snapshotDirectoryPath,
   }) async {
@@ -92,6 +92,7 @@ class MigrationRecoveryManager {
       final roDb = BadyetDatabase(
         openBadyetExplicitFileExecutor(dbFile),
         readOnly: true,
+        schemaVersionOverride: existingVersion,
       );
       return ManagedDatabaseHandle(
         database: roDb,
@@ -103,7 +104,10 @@ class MigrationRecoveryManager {
 
     // No upgrade needed: verify integrity/FKs and open read-write, or fall back to read-only recovery.
     if (existingVersion == targetSchemaVersion || existingVersion == 0) {
-      final db = BadyetDatabase(openBadyetExplicitFileExecutor(dbFile));
+      final db = BadyetDatabase(
+        openBadyetExplicitFileExecutor(dbFile),
+        schemaVersionOverride: existingVersion == 0 ? targetSchemaVersion : existingVersion,
+      );
       try {
         await db.readCommittedRevision();
         await _verifyLiveDatabaseIntegrity(db);
@@ -116,6 +120,7 @@ class MigrationRecoveryManager {
         final roDb = BadyetDatabase(
           openBadyetExplicitFileExecutor(dbFile),
           readOnly: true,
+          schemaVersionOverride: existingVersion == 0 ? targetSchemaVersion : existingVersion,
         );
         return ManagedDatabaseHandle(
           database: roDb,
@@ -172,6 +177,7 @@ class MigrationRecoveryManager {
       final recoveryDb = BadyetDatabase(
         openBadyetExplicitFileExecutor(File(dbPath)),
         readOnly: true,
+        schemaVersionOverride: existingVersion,
       );
       // Force beforeOpen so PRAGMA foreign_keys = ON & PRAGMA query_only = ON activate immediately.
       await recoveryDb.readCommittedRevision();

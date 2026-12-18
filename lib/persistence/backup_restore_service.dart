@@ -25,6 +25,17 @@ const List<String> kRequiredSlice1Tables = <String>[
   'cash_effects',
 ];
 
+/// Additional Slice 2 tables required when `schemaVersion >= 2`.
+const List<String> kRequiredSlice2Tables = <String>[
+  'liabilities',
+  'debt_effects',
+  'obligation_templates',
+  'obligation_occurrences',
+  'payment_applications',
+  'reservation_movements',
+  'financial_rhythms',
+];
+
 /// Authenticated metadata embedded inside an encrypted Bádyet backup archive.
 class BackupManifest {
   const BackupManifest({
@@ -101,7 +112,7 @@ class RestoreResult {
 class BackupRestoreService {
   BackupRestoreService({
     this.kdfIterations = defaultKdfIterations,
-    this.maxSupportedSchemaVersion = 1,
+    this.maxSupportedSchemaVersion = BadyetDatabase.currentSchemaVersion,
     DateTime Function()? clock,
     Random? random,
   })  : _clock = clock ?? _defaultUtcClock,
@@ -530,6 +541,16 @@ class BackupRestoreService {
           );
         }
       }
+      if (userVersion >= 2) {
+        for (final requiredTable in kRequiredSlice2Tables) {
+          if (!existingTables.contains(requiredTable)) {
+            throw DomainException(
+              DomainErrorCode.restoreValidationFailed,
+              'Staged v2 database is missing required table "$requiredTable".',
+            );
+          }
+        }
+      }
     } on DomainException {
       rethrow;
     } catch (e) {
@@ -547,6 +568,7 @@ class BackupRestoreService {
     final verifyDb = BadyetDatabase(
       openBadyetExplicitFileExecutor(File(verifyCopyPath)),
       readOnly: true,
+      schemaVersionOverride: manifest.schemaVersion,
     );
     try {
       final snapshot = await verifyDb.readSnapshot();

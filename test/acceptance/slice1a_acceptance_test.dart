@@ -28,8 +28,8 @@ void main() {
   });
 
   group('Schema v1, Foreign Keys, and Append-Only Triggers', () {
-    test('schemaVersion == 1, foreign_keys ON, no mutable balance column, triggers block UPDATE/DELETE', () async {
-      expect(db.schemaVersion, 1);
+    test('schemaVersion matches currentSchemaVersion, foreign_keys ON, no mutable balance column, triggers block UPDATE/DELETE', () async {
+      expect(db.schemaVersion, BadyetDatabase.currentSchemaVersion);
 
       final fkRows = await db.customSelect('PRAGMA foreign_keys;').get();
       expect(fkRows.single.read<int>('foreign_keys'), 1);
@@ -999,6 +999,10 @@ void main() {
               }
             case LedgerEventType.reconciliationAdjustment:
             case LedgerEventType.correctionReversal:
+            case LedgerEventType.debtOpening:
+            case LedgerEventType.debtBorrowing:
+            case LedgerEventType.debtRepayment:
+            case LedgerEventType.obligationPayment:
               break;
           }
         } else {

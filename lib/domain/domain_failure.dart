@@ -26,6 +26,18 @@ enum DomainErrorCode {
   invalidBackupArchive,
   backupDecryptionFailed,
   restoreValidationFailed,
+  liabilityNotFound,
+  liabilityAlreadyExists,
+  liabilityArchived,
+  repaymentSplitMismatch,
+  overRepayment,
+  obligationNotFound,
+  obligationAlreadyExists,
+  occurrenceNotFound,
+  overApplication,
+  insufficientReservation,
+  scheduleCollision,
+  invalidSchedule,
 }
 
 /// Immutable typed domain exception thrown when an invariant or input contract fails.

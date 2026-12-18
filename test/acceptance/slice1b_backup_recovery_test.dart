@@ -211,7 +211,7 @@ void main() {
       final dbPath = p.join(tempDir.path, 'restart_test.sqlite');
       final db1 = BadyetDatabase(openBadyetExplicitFileExecutor(File(dbPath)));
       final oracle = await seedRepresentativeLedger(db1);
-      expect(db1.schemaVersion, 1);
+      expect(db1.schemaVersion, BadyetDatabase.currentSchemaVersion);
       await db1.close();
 
       // Reopen completely fresh DB handle from disk.
@@ -245,7 +245,7 @@ void main() {
           passphrase: passphrase,
         );
         expect(manifest.formatVersion, 1);
-        expect(manifest.schemaVersion, 1);
+        expect(manifest.schemaVersion, BadyetDatabase.currentSchemaVersion);
         expect(manifest.committedRevision, oracle.snapshot.committedRevision);
 
         // Confirm archive is encrypted and leaks no plaintext SQLite header or account names.
@@ -463,7 +463,7 @@ void main() {
         final brokenFkArchivePath = p.join(tempDir.path, 'broken_fk.enc.json');
         await backupService.packEncryptedDatabaseBytes(
           dbBytes: await File(brokenFkDbPath).readAsBytes(),
-          schemaVersion: 1,
+          schemaVersion: BadyetDatabase.currentSchemaVersion,
           committedRevision: oracle.snapshot.committedRevision,
           outputPath: brokenFkArchivePath,
           passphrase: passphrase,
@@ -507,19 +507,20 @@ void main() {
       final oracle = await seedRepresentativeLedger(initialDb);
       await initialDb.close();
 
+      final nextSchemaVersion = BadyetDatabase.currentSchemaVersion + 1;
       final manager = MigrationRecoveryManager(clock: fixedClock);
       final handle = await manager.openWithRecovery(
         dbPath: dbPath,
-        targetSchemaVersion: 2,
+        targetSchemaVersion: nextSchemaVersion,
         snapshotDirectoryPath: snapshotDir,
         onUpgrade: (BadyetDatabase migratingDb, int from, int to) async {
-          expect(from, 1);
-          expect(to, 2);
+          expect(from, BadyetDatabase.currentSchemaVersion);
+          expect(to, nextSchemaVersion);
           // Simulate destructive partial migration step followed by fatal failure.
           await migratingDb.customStatement(
             'CREATE TABLE partial_failed_v2_table (id TEXT PRIMARY KEY);',
           );
-          throw StateError('Simulated migration v1 -> v2 crash');
+          throw StateError('Simulated migration v$from -> v$to crash');
         },
       );
 
@@ -527,9 +528,14 @@ void main() {
         // 1. Entered read-only recovery mode with clear reason.
         expect(handle.accessMode, DatabaseAccessMode.readOnlyRecovery);
         expect(handle.isReadOnlyRecovery, isTrue);
-        expect(handle.recoveryReason, contains('Simulated migration v1 -> v2 crash'));
+        expect(
+          handle.recoveryReason,
+          contains(
+            'Simulated migration v${BadyetDatabase.currentSchemaVersion} -> v$nextSchemaVersion crash',
+          ),
+        );
         expect(handle.database.readOnly, isTrue);
-        expect(handle.database.schemaVersion, 1);
+        expect(handle.database.schemaVersion, BadyetDatabase.currentSchemaVersion);
 
         // 2. Pre-migration snapshot exists on disk and matches recorded SHA-256.
         expect(handle.preMigrationSnapshotPath, isNotNull);
@@ -619,7 +625,7 @@ void main() {
       final manager = MigrationRecoveryManager(clock: fixedClock);
       final handle = await manager.openWithRecovery(
         dbPath: dbPath,
-        targetSchemaVersion: 2,
+        targetSchemaVersion: BadyetDatabase.currentSchemaVersion + 1,
         onUpgrade: (BadyetDatabase migratingDb, int from, int to) async {
           // Simulate a buggy migration script that disables FKs and inserts an orphan row.
           await migratingDb.customStatement('PRAGMA foreign_keys = OFF;');

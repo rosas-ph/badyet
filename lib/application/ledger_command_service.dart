@@ -210,6 +210,158 @@ class LedgerCommandService {
       case ReconcileBalanceCommand():
         _assertPhp(command.observedBalance);
         IanaTimezone.validate(command.timezone);
+      case RecognizeOpeningDebtCommand():
+        if (command.name.trim().isEmpty) {
+          throw const DomainException(
+            DomainErrorCode.invalidInput,
+            'Liability name cannot be empty.',
+          );
+        }
+        _assertPhp(command.openingPrincipal);
+        if (!command.openingPrincipal.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Opening debt principal must be strictly positive.',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case BorrowMoneyCommand():
+        _assertPhp(command.principal);
+        if (!command.principal.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Borrowed principal must be strictly positive.',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case RepayDebtCommand():
+        _assertPhp(command.totalCashPaid);
+        _assertPhp(command.principalAmount);
+        _assertPhp(command.interestAmount);
+        _assertPhp(command.feesAmount);
+        if (!command.totalCashPaid.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Total cash paid must be strictly positive.',
+          );
+        }
+        if (command.principalAmount.isNegative ||
+            command.interestAmount.isNegative ||
+            command.feesAmount.isNegative) {
+          throw const DomainException(
+            DomainErrorCode.invalidInput,
+            'Principal, interest, and fees cannot be negative.',
+          );
+        }
+        final splitSum =
+            command.principalAmount + command.interestAmount + command.feesAmount;
+        if (splitSum != command.totalCashPaid) {
+          throw DomainException(
+            DomainErrorCode.repaymentSplitMismatch,
+            'Repayment cash (${command.totalCashPaid.formatPhp()}) must equal '
+            'principal + interest + fees (${splitSum.formatPhp()}).',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case CreateObligationCommand():
+        if (command.name.trim().isEmpty) {
+          throw const DomainException(
+            DomainErrorCode.invalidInput,
+            'Obligation name cannot be empty.',
+          );
+        }
+        _assertPhp(command.amount);
+        if (!command.amount.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Obligation amount must be strictly positive.',
+          );
+        }
+        if (command.materializeCount < 1) {
+          throw const DomainException(
+            DomainErrorCode.invalidInput,
+            'materializeCount must be at least 1.',
+          );
+        }
+        if (command.occurrenceIds != null &&
+            command.occurrenceIds!.length < command.materializeCount) {
+          throw const DomainException(
+            DomainErrorCode.invalidInput,
+            'occurrenceIds length must be at least materializeCount.',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case UpdateObligationScheduleCommand():
+        if (command.newAmount != null) {
+          _assertPhp(command.newAmount!);
+          if (!command.newAmount!.isPositive) {
+            throw const DomainException(
+              DomainErrorCode.nonPositiveAmount,
+              'Updated obligation amount must be strictly positive.',
+            );
+          }
+        }
+        if (command.materializeCount < 0) {
+          throw const DomainException(
+            DomainErrorCode.invalidInput,
+            'materializeCount cannot be negative.',
+          );
+        }
+      case ReserveForObligationCommand():
+        _assertPhp(command.amount);
+        if (!command.amount.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Reservation amount must be strictly positive.',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case ReleaseObligationReservationCommand():
+        _assertPhp(command.amount);
+        if (!command.amount.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Release amount must be strictly positive.',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case PayObligationCommand():
+        _assertPhp(command.paidAmount);
+        if (!command.paidAmount.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Paid amount must be strictly positive.',
+          );
+        }
+        final applied = command.appliedAmount ?? command.paidAmount;
+        _assertPhp(applied);
+        if (!applied.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Applied amount must be strictly positive.',
+          );
+        }
+        if (applied > command.paidAmount) {
+          throw DomainException(
+            DomainErrorCode.overApplication,
+            'Applied amount (${applied.formatPhp()}) cannot exceed paid amount (${command.paidAmount.formatPhp()}).',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case ConfigureFinancialRhythmCommand():
+        if (command.name.trim().isEmpty) {
+          throw const DomainException(
+            DomainErrorCode.invalidInput,
+            'Financial rhythm name cannot be empty.',
+          );
+        }
+        if (command.schedule.frequency == RecurrenceFrequency.oneTime) {
+          throw const DomainException(
+            DomainErrorCode.invalidSchedule,
+            'Financial rhythm schedule must be recurring (weekly, fortnightly, monthly, or twice_monthly).',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
     }
   }
 
@@ -299,6 +451,69 @@ class LedgerCommandService {
         );
       case ReconcileBalanceCommand():
         return _handleReconcileBalance(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case RecognizeOpeningDebtCommand():
+        return _handleRecognizeOpeningDebt(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case BorrowMoneyCommand():
+        return _handleBorrowMoney(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case RepayDebtCommand():
+        return _handleRepayDebt(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case CreateObligationCommand():
+        return _handleCreateObligation(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case UpdateObligationScheduleCommand():
+        return _handleUpdateObligationSchedule(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case ReserveForObligationCommand():
+        return _handleReserveForObligation(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case ReleaseObligationReservationCommand():
+        return _handleReleaseObligationReservation(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case PayObligationCommand():
+        return _handlePayObligation(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case ConfigureFinancialRhythmCommand():
+        return _handleConfigureFinancialRhythm(
           command: command,
           fingerprint: fingerprint,
           committedRevision: committedRevision,
@@ -711,10 +926,15 @@ class LedgerCommandService {
     }
 
     final targetEffects = await _db.findCashEffectsForEvent(target.id);
-    if (targetEffects.isEmpty) {
+    final targetDebtEffects = await _db.findDebtEffectsForEvent(target.id);
+    final targetApplications =
+        await _db.findPaymentApplicationsForEvent(target.id);
+    if (targetEffects.isEmpty &&
+        targetDebtEffects.isEmpty &&
+        targetApplications.isEmpty) {
       throw DomainException(
         DomainErrorCode.eventNotCorrectable,
-        'Target event "${target.id}" has no cash effects to reverse.',
+        'Target event "${target.id}" has no financial effects to reverse.',
       );
     }
 
@@ -834,9 +1054,14 @@ class LedgerCommandService {
             ),
           ];
         case LedgerEventType.correctionReversal:
-          throw const DomainException(
+        case LedgerEventType.debtOpening:
+        case LedgerEventType.debtBorrowing:
+        case LedgerEventType.debtRepayment:
+        case LedgerEventType.obligationPayment:
+          throw DomainException(
             DomainErrorCode.eventNotCorrectable,
-            'Cannot replace a correctionReversal event.',
+            'Inline replacement is not supported for ${targetType.dbValue}; '
+            'reverse the event and submit a fresh typed command.',
           );
       }
     }
@@ -887,6 +1112,51 @@ class LedgerCommandService {
               eventId: reversalEventId,
               accountId: effect.accountId,
               signedAmountCentavos: negated.centavos,
+              currency: const Value<String>(kPhpCurrency),
+            ),
+          );
+    }
+
+    // Reverse linked DebtEffects atomically (I-07, I-11).
+    for (final debtEffect in targetDebtEffects) {
+      final negPrincipal = -Money.fromCentavos(
+        debtEffect.signedPrincipalCentavos,
+        currency: debtEffect.currency,
+      );
+      final negInterest = -Money.fromCentavos(
+        debtEffect.interestCentavos,
+        currency: debtEffect.currency,
+      );
+      final negFees = -Money.fromCentavos(
+        debtEffect.feesCentavos,
+        currency: debtEffect.currency,
+      );
+      await _db.into(_db.debtEffects).insert(
+            DebtEffectsCompanion.insert(
+              id: _uuid.v4(),
+              eventId: reversalEventId,
+              liabilityId: debtEffect.liabilityId,
+              signedPrincipalCentavos: negPrincipal.centavos,
+              interestCentavos: Value<int>(negInterest.centavos),
+              feesCentavos: Value<int>(negFees.centavos),
+              currency: const Value<String>(kPhpCurrency),
+            ),
+          );
+    }
+
+    // Reverse linked PaymentApplications atomically (OD-04, Q-02).
+    // IMPORTANT: Never automatically restore released reservations (OD-04).
+    for (final application in targetApplications) {
+      final negApplied = -Money.fromCentavos(
+        application.signedAmountCentavos,
+        currency: application.currency,
+      );
+      await _db.into(_db.paymentApplications).insert(
+            PaymentApplicationsCompanion.insert(
+              id: _uuid.v4(),
+              eventId: reversalEventId,
+              occurrenceId: application.occurrenceId,
+              signedAmountCentavos: negApplied.centavos,
               currency: const Value<String>(kPhpCurrency),
             ),
           );
@@ -978,6 +1248,788 @@ class LedgerCommandService {
             currency: const Value<String>(kPhpCurrency),
           ),
         );
+
+    return resultData;
+  }
+
+  // ===========================================================================
+  // Slice 2 Command Handlers: Debt, Obligations, Reservations & Rhythm
+  // ===========================================================================
+
+  Future<Liability> _requireActiveLiability(String liabilityId) async {
+    final liability = await _db.findLiabilityById(liabilityId);
+    if (liability == null) {
+      throw DomainException(
+        DomainErrorCode.liabilityNotFound,
+        'Liability "$liabilityId" does not exist.',
+      );
+    }
+    if (liability.archivedAtUtc != null) {
+      throw DomainException(
+        DomainErrorCode.liabilityArchived,
+        'Liability "$liabilityId" is archived.',
+      );
+    }
+    return liability;
+  }
+
+  Future<Map<String, Object?>> _handleRecognizeOpeningDebt({
+    required RecognizeOpeningDebtCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    final liabilityId = command.liabilityId ?? _uuid.v4();
+    final existing = await _db.findLiabilityById(liabilityId);
+    if (existing != null) {
+      throw DomainException(
+        DomainErrorCode.liabilityAlreadyExists,
+        'Liability "$liabilityId" already exists.',
+      );
+    }
+
+    final eventId = command.eventId ?? _uuid.v4();
+    final debtEffectId = _uuid.v4();
+    final tz = IanaTimezone.validate(command.timezone);
+
+    final resultData = <String, Object?>{
+      'liabilityId': liabilityId,
+      'eventId': eventId,
+      'debtEffectId': debtEffectId,
+      'openingPrincipalCentavos': command.openingPrincipal.centavos,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.liabilities).insert(
+          LiabilitiesCompanion.insert(
+            id: liabilityId,
+            name: command.name.trim(),
+            lenderName: Value<String?>(command.lenderName?.trim()),
+            createdAtUtc: nowUtc,
+          ),
+        );
+
+    await _db.into(_db.ledgerEvents).insert(
+          LedgerEventsCompanion.insert(
+            id: eventId,
+            eventType: LedgerEventType.debtOpening.dbValue,
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    await _db.into(_db.debtEffects).insert(
+          DebtEffectsCompanion.insert(
+            id: debtEffectId,
+            eventId: eventId,
+            liabilityId: liabilityId,
+            signedPrincipalCentavos: command.openingPrincipal.centavos,
+            currency: const Value<String>(kPhpCurrency),
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleBorrowMoney({
+    required BorrowMoneyCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    final liabilityId = command.liabilityId ?? _uuid.v4();
+    final existingLiability = await _db.findLiabilityById(liabilityId);
+    final createNewLiability = existingLiability == null;
+
+    if (createNewLiability) {
+      if (command.name == null || command.name!.trim().isEmpty) {
+        throw const DomainException(
+          DomainErrorCode.invalidInput,
+          'Liability name is required when creating a new liability via BorrowMoney.',
+        );
+      }
+    } else if (existingLiability.archivedAtUtc != null) {
+      throw DomainException(
+        DomainErrorCode.liabilityArchived,
+        'Liability "$liabilityId" is archived.',
+      );
+    }
+
+    if (command.disburseToAccountId != null) {
+      await _requireActiveAccount(command.disburseToAccountId!);
+    }
+
+    final eventId = command.eventId ?? _uuid.v4();
+    final debtEffectId = _uuid.v4();
+    final cashEffectId = command.disburseToAccountId != null ? _uuid.v4() : null;
+    final tz = IanaTimezone.validate(command.timezone);
+
+    final resultData = <String, Object?>{
+      'liabilityId': liabilityId,
+      'eventId': eventId,
+      'debtEffectId': debtEffectId,
+      'cashEffectId': cashEffectId,
+      'principalCentavos': command.principal.centavos,
+      'disbursedAccountId': command.disburseToAccountId,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    if (createNewLiability) {
+      await _db.into(_db.liabilities).insert(
+            LiabilitiesCompanion.insert(
+              id: liabilityId,
+              name: command.name!.trim(),
+              lenderName: Value<String?>(command.lenderName?.trim()),
+              createdAtUtc: nowUtc,
+            ),
+          );
+    }
+
+    await _db.into(_db.ledgerEvents).insert(
+          LedgerEventsCompanion.insert(
+            id: eventId,
+            eventType: LedgerEventType.debtBorrowing.dbValue,
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    await _db.into(_db.debtEffects).insert(
+          DebtEffectsCompanion.insert(
+            id: debtEffectId,
+            eventId: eventId,
+            liabilityId: liabilityId,
+            signedPrincipalCentavos: command.principal.centavos,
+            currency: const Value<String>(kPhpCurrency),
+          ),
+        );
+
+    if (command.disburseToAccountId != null && cashEffectId != null) {
+      await _db.into(_db.cashEffects).insert(
+            CashEffectsCompanion.insert(
+              id: cashEffectId,
+              eventId: eventId,
+              accountId: command.disburseToAccountId!,
+              signedAmountCentavos: command.principal.centavos,
+              currency: const Value<String>(kPhpCurrency),
+            ),
+          );
+    }
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleRepayDebt({
+    required RepayDebtCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    await _requireActiveLiability(command.liabilityId);
+    await _requireActiveAccount(command.accountId);
+
+    final currentBalance = await _db.deriveAccountBalance(command.accountId);
+    if (currentBalance < command.totalCashPaid) {
+      throw DomainException(
+        DomainErrorCode.insufficientFunds,
+        'Insufficient funds in account "${command.accountId}": '
+        'available ${currentBalance.formatPhp()}, required ${command.totalCashPaid.formatPhp()}.',
+      );
+    }
+
+    final outstanding =
+        await _db.deriveLiabilityOutstandingPrincipal(command.liabilityId);
+    if (command.principalAmount > outstanding) {
+      throw DomainException(
+        DomainErrorCode.overRepayment,
+        'Principal repayment (${command.principalAmount.formatPhp()}) exceeds '
+        'outstanding debt principal (${outstanding.formatPhp()}).',
+      );
+    }
+
+    final eventId = command.eventId ?? _uuid.v4();
+    final cashEffectId = _uuid.v4();
+    final debtEffectId = _uuid.v4();
+    final tz = IanaTimezone.validate(command.timezone);
+
+    final resultData = <String, Object?>{
+      'eventId': eventId,
+      'cashEffectId': cashEffectId,
+      'debtEffectId': debtEffectId,
+      'liabilityId': command.liabilityId,
+      'accountId': command.accountId,
+      'totalCashPaidCentavos': command.totalCashPaid.centavos,
+      'principalCentavos': command.principalAmount.centavos,
+      'interestCentavos': command.interestAmount.centavos,
+      'feesCentavos': command.feesAmount.centavos,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.ledgerEvents).insert(
+          LedgerEventsCompanion.insert(
+            id: eventId,
+            eventType: LedgerEventType.debtRepayment.dbValue,
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    await _db.into(_db.cashEffects).insert(
+          CashEffectsCompanion.insert(
+            id: cashEffectId,
+            eventId: eventId,
+            accountId: command.accountId,
+            signedAmountCentavos: (-command.totalCashPaid).centavos,
+            currency: const Value<String>(kPhpCurrency),
+          ),
+        );
+
+    await _db.into(_db.debtEffects).insert(
+          DebtEffectsCompanion.insert(
+            id: debtEffectId,
+            eventId: eventId,
+            liabilityId: command.liabilityId,
+            signedPrincipalCentavos: (-command.principalAmount).centavos,
+            interestCentavos: Value<int>(command.interestAmount.centavos),
+            feesCentavos: Value<int>(command.feesAmount.centavos),
+            currency: const Value<String>(kPhpCurrency),
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleCreateObligation({
+    required CreateObligationCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    final templateId = command.templateId ?? _uuid.v4();
+    final existing = await _db.findObligationTemplateById(templateId);
+    if (existing != null) {
+      throw DomainException(
+        DomainErrorCode.obligationAlreadyExists,
+        'ObligationTemplate "$templateId" already exists.',
+      );
+    }
+
+    if (command.liabilityId != null) {
+      await _requireActiveLiability(command.liabilityId!);
+    }
+    if (command.categoryId != null) {
+      final category = await _db.findSpendingCategoryById(command.categoryId!);
+      if (category == null) {
+        throw DomainException(
+          DomainErrorCode.categoryNotFound,
+          'SpendingCategory "${command.categoryId}" does not exist.',
+        );
+      }
+    }
+
+    final tz = IanaTimezone.validate(command.timezone);
+    final dueDates = command.schedule.generateOccurrences(
+      fromDate: command.schedule.anchorDate,
+      count: command.materializeCount,
+    );
+
+    final materialized = <Map<String, Object?>>[];
+    for (var i = 0; i < dueDates.length; i++) {
+      final dueDate = dueDates[i];
+      final occId = command.occurrenceIds != null
+          ? command.occurrenceIds![i]
+          : _uuid.v4();
+      materialized.add(<String, Object?>{
+        'occurrenceId': occId,
+        'occurrenceKey': dueDate.toIsoString(),
+        'dueLocalDate': dueDate.toIsoString(),
+        'scheduleRevision': 1,
+      });
+    }
+
+    final resultData = <String, Object?>{
+      'templateId': templateId,
+      'scheduleRevision': 1,
+      'occurrences': materialized,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.obligationTemplates).insert(
+          ObligationTemplatesCompanion.insert(
+            id: templateId,
+            name: command.name.trim(),
+            kind: Value<String>(command.kind.dbValue),
+            amountCentavos: command.amount.centavos,
+            currency: const Value<String>(kPhpCurrency),
+            frequency: command.schedule.frequency.dbValue,
+            anchorLocalDate: command.schedule.anchorDate.toIsoString(),
+            nominalDay1: Value<int?>(command.schedule.nominalDay1),
+            nominalDay2: Value<int?>(command.schedule.nominalDay2),
+            scheduleRevision: const Value<int>(1),
+            timezone: tz,
+            liabilityId: Value<String?>(command.liabilityId),
+            categoryId: Value<String?>(command.categoryId),
+            createdAtUtc: nowUtc,
+          ),
+        );
+
+    for (final occ in materialized) {
+      await _db.into(_db.obligationOccurrences).insert(
+            ObligationOccurrencesCompanion.insert(
+              id: occ['occurrenceId']! as String,
+              templateId: templateId,
+              occurrenceKey: occ['occurrenceKey']! as String,
+              scheduleRevision: 1,
+              dueLocalDate: occ['dueLocalDate']! as String,
+              dueAmountCentavos: command.amount.centavos,
+              currency: const Value<String>(kPhpCurrency),
+              createdAtUtc: nowUtc,
+            ),
+          );
+    }
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleUpdateObligationSchedule({
+    required UpdateObligationScheduleCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    final existing = await _db.findObligationTemplateById(command.templateId);
+    if (existing == null) {
+      throw DomainException(
+        DomainErrorCode.obligationNotFound,
+        'ObligationTemplate "${command.templateId}" does not exist.',
+      );
+    }
+
+    final nextRevision = existing.scheduleRevision + 1;
+    final updatedAmountCentavos =
+        command.newAmount?.centavos ?? existing.amountCentavos;
+    final updatedSchedule = command.newSchedule ??
+        RecurrenceSchedule(
+          frequency: RecurrenceFrequency.fromDbValue(existing.frequency),
+          anchorDate: LocalDate.parse(existing.anchorLocalDate),
+          nominalDay1: existing.nominalDay1,
+          nominalDay2: existing.nominalDay2,
+        );
+
+    final newlyMaterialized = <Map<String, Object?>>[];
+    if (command.materializeCount > 0) {
+      final dates = updatedSchedule.generateOccurrences(
+        fromDate: command.materializeFrom ?? updatedSchedule.anchorDate,
+        count: command.materializeCount,
+      );
+      for (final dueDate in dates) {
+        final key = dueDate.toIsoString();
+        final existingOcc =
+            await _db.findObligationOccurrenceByKey(existing.id, key);
+        if (existingOcc != null) {
+          // Preserve already-materialized occurrence ID and old scheduleRevision (Q-01).
+          continue;
+        }
+        newlyMaterialized.add(<String, Object?>{
+          'occurrenceId': _uuid.v4(),
+          'occurrenceKey': key,
+          'dueLocalDate': key,
+          'scheduleRevision': nextRevision,
+        });
+      }
+    }
+
+    final resultData = <String, Object?>{
+      'templateId': existing.id,
+      'scheduleRevision': nextRevision,
+      'newOccurrences': newlyMaterialized,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await (_db.update(_db.obligationTemplates)
+          ..where((t) => t.id.equals(existing.id)))
+        .write(
+      ObligationTemplatesCompanion(
+        amountCentavos: Value<int>(updatedAmountCentavos),
+        frequency: Value<String>(updatedSchedule.frequency.dbValue),
+        anchorLocalDate: Value<String>(updatedSchedule.anchorDate.toIsoString()),
+        nominalDay1: Value<int?>(updatedSchedule.nominalDay1),
+        nominalDay2: Value<int?>(updatedSchedule.nominalDay2),
+        scheduleRevision: Value<int>(nextRevision),
+      ),
+    );
+
+    for (final occ in newlyMaterialized) {
+      await _db.into(_db.obligationOccurrences).insert(
+            ObligationOccurrencesCompanion.insert(
+              id: occ['occurrenceId']! as String,
+              templateId: existing.id,
+              occurrenceKey: occ['occurrenceKey']! as String,
+              scheduleRevision: nextRevision,
+              dueLocalDate: occ['dueLocalDate']! as String,
+              dueAmountCentavos: updatedAmountCentavos,
+              currency: const Value<String>(kPhpCurrency),
+              createdAtUtc: nowUtc,
+            ),
+          );
+    }
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleReserveForObligation({
+    required ReserveForObligationCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    await _requireActiveAccount(command.accountId);
+    final settlement = await _db.deriveOccurrenceSettlement(command.occurrenceId);
+
+    final currentOccReserved =
+        await _db.deriveTotalActiveReservationsForOccurrence(command.occurrenceId);
+    if (currentOccReserved + command.amount > settlement.unpaid) {
+      throw DomainException(
+        DomainErrorCode.overApplication,
+        'Total reservation (${(currentOccReserved + command.amount).formatPhp()}) '
+        'exceeds unpaid occurrence amount (${settlement.unpaid.formatPhp()}).',
+      );
+    }
+
+    final accountBalance = await _db.deriveAccountBalance(command.accountId);
+    final existingAccountReservations =
+        await _db.deriveTotalActiveReservationsOnAccount(command.accountId);
+    final unassignedCash = accountBalance - existingAccountReservations;
+    if (unassignedCash < command.amount) {
+      throw DomainException(
+        DomainErrorCode.insufficientFunds,
+        'Insufficient unassigned cash on account "${command.accountId}": '
+        'available ${unassignedCash.formatPhp()}, requested ${command.amount.formatPhp()}.',
+      );
+    }
+
+    final movementId = command.movementId ?? _uuid.v4();
+    final tz = IanaTimezone.validate(command.timezone);
+
+    final resultData = <String, Object?>{
+      'movementId': movementId,
+      'occurrenceId': command.occurrenceId,
+      'accountId': command.accountId,
+      'reservedCentavos': command.amount.centavos,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.reservationMovements).insert(
+          ReservationMovementsCompanion.insert(
+            id: movementId,
+            occurrenceId: command.occurrenceId,
+            accountId: command.accountId,
+            signedAmountCentavos: command.amount.centavos,
+            currency: const Value<String>(kPhpCurrency),
+            commandId: command.commandId,
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleReleaseObligationReservation({
+    required ReleaseObligationReservationCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    await _requireActiveAccount(command.accountId);
+    final active = await _db.deriveActiveReservation(
+      occurrenceId: command.occurrenceId,
+      accountId: command.accountId,
+    );
+    if (active < command.amount) {
+      throw DomainException(
+        DomainErrorCode.insufficientReservation,
+        'Cannot release ${command.amount.formatPhp()} from account "${command.accountId}" '
+        'for occurrence "${command.occurrenceId}": active reservation is ${active.formatPhp()}.',
+      );
+    }
+
+    final movementId = command.movementId ?? _uuid.v4();
+    final tz = IanaTimezone.validate(command.timezone);
+
+    final resultData = <String, Object?>{
+      'movementId': movementId,
+      'occurrenceId': command.occurrenceId,
+      'accountId': command.accountId,
+      'releasedCentavos': command.amount.centavos,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.reservationMovements).insert(
+          ReservationMovementsCompanion.insert(
+            id: movementId,
+            occurrenceId: command.occurrenceId,
+            accountId: command.accountId,
+            signedAmountCentavos: (-command.amount).centavos,
+            currency: const Value<String>(kPhpCurrency),
+            commandId: command.commandId,
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handlePayObligation({
+    required PayObligationCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    await _requireActiveAccount(command.accountId);
+    final occ = await _db.findObligationOccurrenceById(command.occurrenceId);
+    if (occ == null) {
+      throw DomainException(
+        DomainErrorCode.occurrenceNotFound,
+        'ObligationOccurrence "${command.occurrenceId}" does not exist.',
+      );
+    }
+    final template = await _db.findObligationTemplateById(occ.templateId);
+
+    final applied = command.appliedAmount ?? command.paidAmount;
+    final settlement = await _db.deriveOccurrenceSettlement(command.occurrenceId);
+    if (applied > settlement.unpaid) {
+      throw DomainException(
+        DomainErrorCode.overApplication,
+        'Applied payment (${applied.formatPhp()}) exceeds unpaid occurrence '
+        'amount (${settlement.unpaid.formatPhp()}).',
+      );
+    }
+
+    final currentBalance = await _db.deriveAccountBalance(command.accountId);
+    if (currentBalance < command.paidAmount) {
+      throw DomainException(
+        DomainErrorCode.insufficientFunds,
+        'Insufficient funds in account "${command.accountId}": '
+        'available ${currentBalance.formatPhp()}, required ${command.paidAmount.formatPhp()}.',
+      );
+    }
+
+    // Release reservation ONLY on the paying account (up to min(applied, activeOnPayingAccount)).
+    // Never implicitly transfer or release reservation held on another account (§7).
+    final activeReserveOnPayingAccount = await _db.deriveActiveReservation(
+      occurrenceId: command.occurrenceId,
+      accountId: command.accountId,
+    );
+    final Money releaseAmount;
+    if (activeReserveOnPayingAccount.isPositive) {
+      releaseAmount = applied <= activeReserveOnPayingAccount
+          ? applied
+          : activeReserveOnPayingAccount;
+    } else {
+      releaseAmount = Money.zero;
+    }
+
+    final eventId = command.eventId ?? _uuid.v4();
+    final cashEffectId = _uuid.v4();
+    final applicationId = _uuid.v4();
+    final releaseMovementId = releaseAmount.isPositive ? _uuid.v4() : null;
+    final tz = IanaTimezone.validate(command.timezone);
+    final unpaidAfter = settlement.unpaid - applied;
+
+    final resultData = <String, Object?>{
+      'eventId': eventId,
+      'cashEffectId': cashEffectId,
+      'applicationId': applicationId,
+      'releaseMovementId': releaseMovementId,
+      'occurrenceId': command.occurrenceId,
+      'accountId': command.accountId,
+      'paidCentavos': command.paidAmount.centavos,
+      'appliedCentavos': applied.centavos,
+      'releasedReservationCentavos': releaseAmount.centavos,
+      'unpaidAfterCentavos': unpaidAfter.centavos,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.ledgerEvents).insert(
+          LedgerEventsCompanion.insert(
+            id: eventId,
+            eventType: LedgerEventType.obligationPayment.dbValue,
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            categoryId: Value<String?>(template?.categoryId),
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    await _db.into(_db.cashEffects).insert(
+          CashEffectsCompanion.insert(
+            id: cashEffectId,
+            eventId: eventId,
+            accountId: command.accountId,
+            signedAmountCentavos: (-command.paidAmount).centavos,
+            currency: const Value<String>(kPhpCurrency),
+          ),
+        );
+
+    await _db.into(_db.paymentApplications).insert(
+          PaymentApplicationsCompanion.insert(
+            id: applicationId,
+            eventId: eventId,
+            occurrenceId: command.occurrenceId,
+            signedAmountCentavos: applied.centavos,
+            currency: const Value<String>(kPhpCurrency),
+          ),
+        );
+
+    if (releaseAmount.isPositive && releaseMovementId != null) {
+      await _db.into(_db.reservationMovements).insert(
+            ReservationMovementsCompanion.insert(
+              id: releaseMovementId,
+              occurrenceId: command.occurrenceId,
+              accountId: command.accountId,
+              signedAmountCentavos: (-releaseAmount).centavos,
+              currency: const Value<String>(kPhpCurrency),
+              eventId: Value<String?>(eventId),
+              commandId: command.commandId,
+              effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+              timezone: tz,
+              postedAtUtc: nowUtc,
+              note: Value<String?>(command.note),
+            ),
+          );
+    }
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleConfigureFinancialRhythm({
+    required ConfigureFinancialRhythmCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    final rhythmId = command.rhythmId ?? _uuid.v4();
+    final existing = await _db.findFinancialRhythmById(rhythmId);
+    final nextRevision = existing == null ? 1 : existing.scheduleRevision + 1;
+    final tz = IanaTimezone.validate(command.timezone);
+
+    final resultData = <String, Object?>{
+      'rhythmId': rhythmId,
+      'scheduleRevision': nextRevision,
+      'frequency': command.schedule.frequency.dbValue,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    if (existing == null) {
+      await _db.into(_db.financialRhythms).insert(
+            FinancialRhythmsCompanion.insert(
+              id: rhythmId,
+              name: command.name.trim(),
+              scheduleRevision: const Value<int>(1),
+              frequency: command.schedule.frequency.dbValue,
+              anchorLocalDate: command.schedule.anchorDate.toIsoString(),
+              nominalDay1: Value<int?>(command.schedule.nominalDay1),
+              nominalDay2: Value<int?>(command.schedule.nominalDay2),
+              timezone: tz,
+              createdAtUtc: nowUtc,
+            ),
+          );
+    } else {
+      await (_db.update(_db.financialRhythms)
+            ..where((t) => t.id.equals(rhythmId)))
+          .write(
+        FinancialRhythmsCompanion(
+          name: Value<String>(command.name.trim()),
+          scheduleRevision: Value<int>(nextRevision),
+          frequency: Value<String>(command.schedule.frequency.dbValue),
+          anchorLocalDate:
+              Value<String>(command.schedule.anchorDate.toIsoString()),
+          nominalDay1: Value<int?>(command.schedule.nominalDay1),
+          nominalDay2: Value<int?>(command.schedule.nominalDay2),
+          timezone: Value<String>(tz),
+        ),
+      );
+    }
 
     return resultData;
   }

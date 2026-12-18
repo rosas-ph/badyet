@@ -313,3 +313,366 @@ class ReconcileBalanceCommand extends LedgerCommand {
         'note': note,
       };
 }
+
+// =============================================================================
+// Slice 2 Commands: Debt, Obligations, Reservations & Financial Rhythm
+// =============================================================================
+
+/// Recognizes existing liability principal without creating cash or income (I-06).
+class RecognizeOpeningDebtCommand extends LedgerCommand {
+  const RecognizeOpeningDebtCommand({
+    required super.commandId,
+    required this.name,
+    required this.openingPrincipal,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.liabilityId,
+    this.eventId,
+    this.lenderName,
+    this.note,
+  });
+
+  final String? liabilityId;
+  final String? eventId;
+  final String name;
+  final String? lenderName;
+  final Money openingPrincipal;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final String? note;
+
+  @override
+  String get commandType => 'RecognizeOpeningDebt';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'liabilityId': liabilityId,
+        'eventId': eventId,
+        'name': name.trim(),
+        'lenderName': lenderName?.trim(),
+        'openingPrincipalCentavos': openingPrincipal.centavos,
+        'currency': openingPrincipal.currency,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'note': note,
+      };
+}
+
+/// Borrows money: increases debt principal; posts cash effect ONLY if disbursed; never income (I-06).
+class BorrowMoneyCommand extends LedgerCommand {
+  const BorrowMoneyCommand({
+    required super.commandId,
+    required this.principal,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.liabilityId,
+    this.name,
+    this.lenderName,
+    this.disburseToAccountId,
+    this.eventId,
+    this.note,
+  });
+
+  final String? liabilityId;
+  final String? eventId;
+  final String? name;
+  final String? lenderName;
+  final Money principal;
+  final String? disburseToAccountId;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final String? note;
+
+  @override
+  String get commandType => 'BorrowMoney';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'liabilityId': liabilityId,
+        'eventId': eventId,
+        'name': name?.trim(),
+        'lenderName': lenderName?.trim(),
+        'principalCentavos': principal.centavos,
+        'currency': principal.currency,
+        'disburseToAccountId': disburseToAccountId,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'note': note,
+      };
+}
+
+/// Repays debt: cash outflow MUST equal principal + interest + fees; only principal reduces debt (I-07).
+class RepayDebtCommand extends LedgerCommand {
+  const RepayDebtCommand({
+    required super.commandId,
+    required this.liabilityId,
+    required this.accountId,
+    required this.totalCashPaid,
+    required this.principalAmount,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.interestAmount = Money.zero,
+    this.feesAmount = Money.zero,
+    this.eventId,
+    this.note,
+  });
+
+  final String? eventId;
+  final String liabilityId;
+  final String accountId;
+  final Money totalCashPaid;
+  final Money principalAmount;
+  final Money interestAmount;
+  final Money feesAmount;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final String? note;
+
+  @override
+  String get commandType => 'RepayDebt';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'eventId': eventId,
+        'liabilityId': liabilityId,
+        'accountId': accountId,
+        'totalCashPaidCentavos': totalCashPaid.centavos,
+        'principalCentavos': principalAmount.centavos,
+        'interestCentavos': interestAmount.centavos,
+        'feesCentavos': feesAmount.centavos,
+        'currency': totalCashPaid.currency,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'note': note,
+      };
+}
+
+/// Creates an obligation template and materializes initial occurrences with zero cash effect (I-08, OD-03).
+class CreateObligationCommand extends LedgerCommand {
+  const CreateObligationCommand({
+    required super.commandId,
+    required this.name,
+    required this.amount,
+    required this.schedule,
+    required this.timezone,
+    this.kind = ObligationKind.bill,
+    this.materializeCount = 1,
+    this.templateId,
+    this.liabilityId,
+    this.categoryId,
+    this.occurrenceIds,
+  });
+
+  final String? templateId;
+  final String name;
+  final ObligationKind kind;
+  final Money amount;
+  final RecurrenceSchedule schedule;
+  final String timezone;
+  final int materializeCount;
+  final String? liabilityId;
+  final String? categoryId;
+  final List<String>? occurrenceIds;
+
+  @override
+  String get commandType => 'CreateObligation';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'templateId': templateId,
+        'name': name.trim(),
+        'kind': kind.dbValue,
+        'amountCentavos': amount.centavos,
+        'currency': amount.currency,
+        'frequency': schedule.frequency.dbValue,
+        'anchorLocalDate': schedule.anchorDate.toIsoString(),
+        'nominalDay1': schedule.nominalDay1,
+        'nominalDay2': schedule.nominalDay2,
+        'timezone': timezone.trim(),
+        'materializeCount': materializeCount,
+        'liabilityId': liabilityId,
+        'categoryId': categoryId,
+        'occurrenceIds': occurrenceIds,
+      };
+}
+
+/// Updates an obligation template schedule/amount and increments `scheduleRevision` while
+/// preserving existing materialized occurrence IDs and old revisions (Q-01).
+class UpdateObligationScheduleCommand extends LedgerCommand {
+  const UpdateObligationScheduleCommand({
+    required super.commandId,
+    required this.templateId,
+    this.newAmount,
+    this.newSchedule,
+    this.materializeFrom,
+    this.materializeCount = 0,
+  });
+
+  final String templateId;
+  final Money? newAmount;
+  final RecurrenceSchedule? newSchedule;
+  final LocalDate? materializeFrom;
+  final int materializeCount;
+
+  @override
+  String get commandType => 'UpdateObligationSchedule';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'templateId': templateId,
+        'newAmountCentavos': newAmount?.centavos,
+        'newFrequency': newSchedule?.frequency.dbValue,
+        'newAnchorLocalDate': newSchedule?.anchorDate.toIsoString(),
+        'newNominalDay1': newSchedule?.nominalDay1,
+        'newNominalDay2': newSchedule?.nominalDay2,
+        'materializeFrom': materializeFrom?.toIsoString(),
+        'materializeCount': materializeCount,
+      };
+}
+
+/// Reserves eligible cash on an account for a specific obligation occurrence with zero cash effect (AT-06).
+class ReserveForObligationCommand extends LedgerCommand {
+  const ReserveForObligationCommand({
+    required super.commandId,
+    required this.occurrenceId,
+    required this.accountId,
+    required this.amount,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.movementId,
+    this.note,
+  });
+
+  final String? movementId;
+  final String occurrenceId;
+  final String accountId;
+  final Money amount;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final String? note;
+
+  @override
+  String get commandType => 'ReserveForObligation';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'movementId': movementId,
+        'occurrenceId': occurrenceId,
+        'accountId': accountId,
+        'amountCentavos': amount.centavos,
+        'currency': amount.currency,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'note': note,
+      };
+}
+
+/// Explicitly releases obligation reservation on an account with zero cash effect.
+class ReleaseObligationReservationCommand extends LedgerCommand {
+  const ReleaseObligationReservationCommand({
+    required super.commandId,
+    required this.occurrenceId,
+    required this.accountId,
+    required this.amount,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.movementId,
+    this.note,
+  });
+
+  final String? movementId;
+  final String occurrenceId;
+  final String accountId;
+  final Money amount;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final String? note;
+
+  @override
+  String get commandType => 'ReleaseObligationReservation';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'movementId': movementId,
+        'occurrenceId': occurrenceId,
+        'accountId': accountId,
+        'amountCentavos': amount.centavos,
+        'currency': amount.currency,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'note': note,
+      };
+}
+
+/// Atomically pays an obligation occurrence, applies payment, and releases applicable
+/// reservation on the paying account (I-08, AT-06).
+class PayObligationCommand extends LedgerCommand {
+  const PayObligationCommand({
+    required super.commandId,
+    required this.occurrenceId,
+    required this.accountId,
+    required this.paidAmount,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.appliedAmount,
+    this.eventId,
+    this.note,
+  });
+
+  final String? eventId;
+  final String occurrenceId;
+  final String accountId;
+  final Money paidAmount;
+
+  /// Defaults to [paidAmount] when omitted; must satisfy `0 < appliedAmount <= paidAmount`.
+  final Money? appliedAmount;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final String? note;
+
+  @override
+  String get commandType => 'PayObligation';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'eventId': eventId,
+        'occurrenceId': occurrenceId,
+        'accountId': accountId,
+        'paidAmountCentavos': paidAmount.centavos,
+        'appliedAmountCentavos': (appliedAmount ?? paidAmount).centavos,
+        'currency': paidAmount.currency,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'note': note,
+      };
+}
+
+/// Configures a versioned local-date financial rhythm (payday schedule) with zero cash/income effect (OD-03, Q-01).
+class ConfigureFinancialRhythmCommand extends LedgerCommand {
+  const ConfigureFinancialRhythmCommand({
+    required super.commandId,
+    required this.name,
+    required this.schedule,
+    required this.timezone,
+    this.rhythmId,
+  });
+
+  final String? rhythmId;
+  final String name;
+  final RecurrenceSchedule schedule;
+  final String timezone;
+
+  @override
+  String get commandType => 'ConfigureFinancialRhythm';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'rhythmId': rhythmId,
+        'name': name.trim(),
+        'frequency': schedule.frequency.dbValue,
+        'anchorLocalDate': schedule.anchorDate.toIsoString(),
+        'nominalDay1': schedule.nominalDay1,
+        'nominalDay2': schedule.nominalDay2,
+        'timezone': timezone.trim(),
+      };
+}

@@ -1,4 +1,7 @@
+import 'package:timezone/timezone.dart' as tz;
+
 import 'domain_failure.dart';
+import 'timezone_validator.dart';
 
 /// Immutable calendar date (`YYYY-MM-DD`) decoupled from wall-clock timestamps (I-14).
 class LocalDate implements Comparable<LocalDate> {
@@ -78,6 +81,30 @@ class LocalDate implements Comparable<LocalDate> {
       '${year.toString().padLeft(4, '0')}-'
       '${month.toString().padLeft(2, '0')}-'
       '${day.toString().padLeft(2, '0')}';
+
+  /// Adds [days] calendar days without DST or wall-clock drift.
+  LocalDate addDays(int days) {
+    final dt = DateTime.utc(year, month, day + days);
+    return LocalDate(dt.year, dt.month, dt.day);
+  }
+
+  /// Subtracts [days] calendar days without DST or wall-clock drift.
+  LocalDate subtractDays(int days) => addDays(-days);
+
+  /// Resolves a UTC [DateTime] instant into a [LocalDate] in an explicit IANA [timezone] (AT-14).
+  static LocalDate fromUtcInstantInTimezone(
+    DateTime instantUtc,
+    String timezone,
+  ) {
+    final validTz = IanaTimezone.validate(timezone);
+    final utc = instantUtc.toUtc();
+    if (validTz == 'UTC') {
+      return LocalDate(utc.year, utc.month, utc.day);
+    }
+    final location = tz.getLocation(validTz);
+    final local = tz.TZDateTime.from(utc, location);
+    return LocalDate(local.year, local.month, local.day);
+  }
 
   @override
   int compareTo(LocalDate other) {
