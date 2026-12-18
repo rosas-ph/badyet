@@ -27,6 +27,8 @@ class LedgerCommandService {
     Uuid? uuid,
     DateTime Function()? clock,
     this.beforeCommitHook,
+    this.accessMode = DatabaseAccessMode.readWrite,
+    this.accessModeProvider,
   })  : _uuid = uuid ?? const Uuid(),
         _clock = clock ?? _defaultUtcClock;
 
@@ -34,10 +36,28 @@ class LedgerCommandService {
   final Uuid _uuid;
   final DateTime Function() _clock;
   final BeforeCommitHook? beforeCommitHook;
+  final DatabaseAccessMode accessMode;
+  final DatabaseAccessMode Function()? accessModeProvider;
+
+  DatabaseAccessMode get effectiveAccessMode {
+    if (_db.readOnly) return DatabaseAccessMode.readOnlyRecovery;
+    return accessModeProvider?.call() ?? accessMode;
+  }
 
   static DateTime _defaultUtcClock() => DateTime.now().toUtc();
 
   Future<CommandResult> execute(LedgerCommand command) async {
+    if (effectiveAccessMode == DatabaseAccessMode.readOnlyRecovery) {
+      throw DomainException(
+        DomainErrorCode.readOnlyRecovery,
+        'Database is in read-only recovery mode; command "${command.commandType}" rejected.',
+        details: <String, Object?>{
+          'commandId': command.commandId,
+          'commandType': command.commandType,
+        },
+      );
+    }
+
     _validateCommandFormat(command);
 
     final fingerprint = CanonicalPayloadHasher.fingerprint(

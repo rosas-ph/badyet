@@ -22,6 +22,10 @@ enum DomainErrorCode {
   categoryNotFound,
   incomeSourceNotFound,
   revisionMismatch,
+  readOnlyRecovery,
+  invalidBackupArchive,
+  backupDecryptionFailed,
+  restoreValidationFailed,
 }
 
 /// Immutable typed domain exception thrown when an invariant or input contract fails.

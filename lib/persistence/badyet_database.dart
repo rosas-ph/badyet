@@ -19,7 +19,11 @@ part 'badyet_database.g.dart';
   ],
 )
 class BadyetDatabase extends _$BadyetDatabase {
-  BadyetDatabase(super.e);
+  BadyetDatabase(super.e, {this.readOnly = false});
+
+  /// When true, the connection enforces SQLite `PRAGMA query_only = ON`
+  /// for safe inspection in read-only recovery mode (AN-05).
+  final bool readOnly;
 
   @override
   int get schemaVersion => 1;
@@ -34,8 +38,12 @@ class BadyetDatabase extends _$BadyetDatabase {
         },
         beforeOpen: (OpeningDetails details) async {
           await customStatement('PRAGMA foreign_keys = ON;');
-          await customStatement('PRAGMA journal_mode = WAL;');
-          await _seedInitialRevision();
+          if (readOnly) {
+            await customStatement('PRAGMA query_only = ON;');
+          } else {
+            await customStatement('PRAGMA journal_mode = WAL;');
+            await _seedInitialRevision();
+          }
         },
       );
 
@@ -206,10 +214,19 @@ class BadyetDatabase extends _$BadyetDatabase {
     return total;
   }
 
-  /// Reads a consistent [LedgerSnapshot] inside a single SQLite transaction (I-12).
+  /// Reads a consistent [LedgerSnapshot] at one committed revision (I-12).
+  ///
+  /// Uses a transaction when read-write; when [readOnly] (`PRAGMA query_only = ON`),
+  /// reads directly because Drift's default `BEGIN IMMEDIATE` requires write locks.
   Future<LedgerSnapshot> readSnapshot() {
-    return transaction<LedgerSnapshot>(() async {
-      final revision = await readCommittedRevision();
+    if (readOnly) {
+      return _readSnapshotInternal();
+    }
+    return transaction<LedgerSnapshot>(_readSnapshotInternal);
+  }
+
+  Future<LedgerSnapshot> _readSnapshotInternal() async {
+    final revision = await readCommittedRevision();
       final accountRows = await (select(financialAccounts)
             ..orderBy(<OrderingTerm Function(FinancialAccounts)>[
               (t) => OrderingTerm.asc(t.createdAtUtc),
@@ -318,6 +335,5 @@ class BadyetDatabase extends _$BadyetDatabase {
             )
             .toList(growable: false),
       );
-    });
   }
 }
