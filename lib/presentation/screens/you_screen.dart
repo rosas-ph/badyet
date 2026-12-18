@@ -793,17 +793,27 @@ class YouScreen extends StatelessWidget {
               const SizedBox(height: 12),
               Text('Paper Theme', style: textTheme.titleSmall),
               const SizedBox(height: 8),
-              Wrap(
+              Column(
                 key: const Key('you_paper_theme_switcher'),
-                spacing: 8,
-                runSpacing: 8,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  for (final style in BadyetPaperStyle.values)
-                    _PaperThemeSwatch(
+                  for (final style in const <BadyetPaperStyle>[
+                    BadyetPaperStyle.illustrationWhite,
+                    BadyetPaperStyle.illustrationDark,
+                    BadyetPaperStyle.yellowPad,
+                    BadyetPaperStyle.graphPaper,
+                  ]) ...<Widget>[
+                    _PaperThemeRow(
                       style: style,
                       isSelected: state.paperStyle == style,
                       onTap: () => state.setPaperStyle(style),
                     ),
+                    const SizedBox(height: 8),
+                  ],
+                  _StickyNotesThemeGroup(
+                    activeStyle: state.paperStyle,
+                    onSelectStyle: state.setPaperStyle,
+                  ),
                 ],
               ),
             ],
@@ -851,8 +861,46 @@ class YouScreen extends StatelessWidget {
   }
 }
 
-class _PaperThemeSwatch extends StatelessWidget {
-  const _PaperThemeSwatch({
+class _PaperSwatchDot extends StatelessWidget {
+  const _PaperSwatchDot({
+    required this.tokens,
+    required this.isSelected,
+  });
+
+  final BadyetPaperTokens tokens;
+  final bool isSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 24,
+      height: 24,
+      decoration: BoxDecoration(
+        color: tokens.paperColor,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(
+          color: isSelected ? tokens.primaryInk : tokens.rulingColor,
+          width: isSelected ? 1.8 : 1.2,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: isSelected
+          ? Icon(
+              Icons.check,
+              size: 14,
+              color: tokens.primaryInk,
+            )
+          : Container(
+              width: 12,
+              height: 1.5,
+              color: tokens.primaryInk.withValues(alpha: 0.45),
+            ),
+    );
+  }
+}
+
+class _PaperThemeRow extends StatelessWidget {
+  const _PaperThemeRow({
     required this.style,
     required this.isSelected,
     required this.onTap,
@@ -877,7 +925,7 @@ class _PaperThemeSwatch extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
             color: isSelected ? activeTokens.highlightWash : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
@@ -889,38 +937,188 @@ class _PaperThemeSwatch extends StatelessWidget {
             ),
           ),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Container(
-                width: 24,
-                height: 24,
-                decoration: BoxDecoration(
-                  color: swatchTokens.paperColor,
-                  borderRadius: BorderRadius.circular(6),
-                  border: Border.all(
-                    color: isSelected
-                        ? swatchTokens.primaryInk
-                        : swatchTokens.rulingColor,
-                    width: isSelected ? 1.8 : 1.2,
-                  ),
-                ),
-                alignment: Alignment.center,
-                child: isSelected
-                    ? Icon(
-                        Icons.check,
-                        size: 14,
-                        color: swatchTokens.primaryInk,
-                      )
-                    : Container(
-                        width: 12,
-                        height: 1.5,
-                        color: swatchTokens.primaryInk.withValues(alpha: 0.45),
-                      ),
+              _PaperSwatchDot(
+                tokens: swatchTokens,
+                isSelected: isSelected,
               ),
-              const SizedBox(width: 8),
-              Flexible(
+              const SizedBox(width: 12),
+              Expanded(
                 child: Text(
                   style.displayName,
+                  softWrap: true,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: isSelected
+                        ? activeTokens.primaryInk
+                        : activeTokens.secondaryInk,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ),
+              if (isSelected) ...<Widget>[
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.check,
+                  size: 18,
+                  color: activeTokens.primaryInk,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StickyNotesThemeGroup extends StatelessWidget {
+  const _StickyNotesThemeGroup({
+    required this.activeStyle,
+    required this.onSelectStyle,
+  });
+
+  final BadyetPaperStyle activeStyle;
+  final ValueChanged<BadyetPaperStyle> onSelectStyle;
+
+  static const List<({BadyetPaperStyle style, String label})> _modes =
+      <({BadyetPaperStyle style, String label})>[
+    (style: BadyetPaperStyle.stickyPink, label: 'Pink'),
+    (style: BadyetPaperStyle.stickyLavender, label: 'Lavender'),
+    (style: BadyetPaperStyle.stickyMint, label: 'Mint'),
+  ];
+
+  bool get _isAnyStickyActive =>
+      activeStyle == BadyetPaperStyle.stickyPink ||
+      activeStyle == BadyetPaperStyle.stickyLavender ||
+      activeStyle == BadyetPaperStyle.stickyMint;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTokens = BadyetPaperTokens.of(context);
+    final textTheme = Theme.of(context).textTheme;
+    final previewTokens = BadyetPaperTokens.fromStyle(
+      _isAnyStickyActive ? activeStyle : BadyetPaperStyle.stickyPink,
+    );
+
+    return Container(
+      key: const Key('paper_group_sticky_notes'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color:
+            _isAnyStickyActive ? activeTokens.highlightWash : Colors.transparent,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: _isAnyStickyActive
+              ? activeTokens.primaryInk
+              : activeTokens.rulingColor,
+          width: _isAnyStickyActive ? 1.5 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              _PaperSwatchDot(
+                tokens: previewTokens,
+                isSelected: _isAnyStickyActive,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Sticky Notes',
+                  softWrap: true,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: _isAnyStickyActive
+                        ? activeTokens.primaryInk
+                        : activeTokens.secondaryInk,
+                    fontWeight:
+                        _isAnyStickyActive ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ),
+              if (_isAnyStickyActive) ...<Widget>[
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.check,
+                  size: 18,
+                  color: activeTokens.primaryInk,
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final mode in _modes)
+                _StickyModeChip(
+                  style: mode.style,
+                  label: mode.label,
+                  isSelected: activeStyle == mode.style,
+                  onTap: () => onSelectStyle(mode.style),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StickyModeChip extends StatelessWidget {
+  const _StickyModeChip({
+    required this.style,
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final BadyetPaperStyle style;
+  final String label;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTokens = BadyetPaperTokens.of(context);
+    final swatchTokens = BadyetPaperTokens.fromStyle(style);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: 'Sticky Notes $label paper theme',
+      child: InkWell(
+        key: Key('paper_swatch_${style.storageKey}'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? activeTokens.paperColor.withValues(alpha: 0.75)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected
+                  ? activeTokens.primaryInk
+                  : activeTokens.rulingColor,
+              width: isSelected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              _PaperSwatchDot(
+                tokens: swatchTokens,
+                isSelected: isSelected,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
                   softWrap: true,
                   style: textTheme.bodySmall?.copyWith(
                     color: isSelected

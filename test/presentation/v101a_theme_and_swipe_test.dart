@@ -418,7 +418,7 @@ void main() {
 
           // Scroll Personal > Paper Theme switcher into view.
           await tester.scrollUntilVisible(
-            find.byKey(const Key('you_paper_theme_switcher')),
+            find.byKey(const Key('paper_group_sticky_notes')),
             200,
             scrollable: find.descendant(
               of: find.byKey(const Key('you_screen_list')),
@@ -427,7 +427,16 @@ void main() {
           );
           await tester.pumpAndSettle();
 
-          // Verify all 7 swatches are present.
+          // Verify vertical Column layout with grouped Sticky Notes (Pink, Lavender, Mint).
+          expect(
+            tester.widget(find.byKey(const Key('you_paper_theme_switcher'))),
+            isA<Column>(),
+          );
+          expect(find.text('Sticky Notes'), findsOneWidget);
+          expect(find.text('Pink'), findsOneWidget);
+          expect(find.text('Lavender'), findsOneWidget);
+          expect(find.text('Mint'), findsOneWidget);
+
           for (final style in BadyetPaperStyle.values) {
             expect(
               find.byKey(Key('paper_swatch_${style.storageKey}')),
@@ -435,16 +444,40 @@ void main() {
             );
           }
 
+          // Verify vertical stacking order of the 5 theme rows.
+          final whiteY = tester
+              .getTopLeft(find.byKey(const Key('paper_swatch_illustration_white')))
+              .dy;
+          final darkY = tester
+              .getTopLeft(find.byKey(const Key('paper_swatch_illustration_dark')))
+              .dy;
+          final yellowY = tester
+              .getTopLeft(find.byKey(const Key('paper_swatch_yellow_pad')))
+              .dy;
+          final graphY = tester
+              .getTopLeft(find.byKey(const Key('paper_swatch_graph_paper')))
+              .dy;
+          final stickyY = tester
+              .getTopLeft(find.byKey(const Key('paper_group_sticky_notes')))
+              .dy;
+          expect(whiteY, lessThan(darkY));
+          expect(darkY, lessThan(yellowY));
+          expect(yellowY, lessThan(graphY));
+          expect(graphY, lessThan(stickyY));
+
           BuildContext navContext() =>
               tester.element(find.byKey(const Key('badyet_navigation_bar')));
 
-          // Tap Yellow Pad swatch and verify state, Theme extension, and PaperCanvas.
-          final yellowSwatch = find.byKey(const Key('paper_swatch_yellow_pad'));
-          await tester.ensureVisible(yellowSwatch);
-          await tester.pumpAndSettle();
-          await tester.tap(yellowSwatch);
-          await tester.pumpAndSettle();
+          Future<void> tapSwatch(BadyetPaperStyle style) async {
+            final finder = find.byKey(Key('paper_swatch_${style.storageKey}'));
+            await tester.ensureVisible(finder);
+            await tester.pumpAndSettle();
+            await tester.tap(finder);
+            await tester.pumpAndSettle();
+          }
 
+          // Tap standalone Yellow Pad and Illustration Dark rows.
+          await tapSwatch(BadyetPaperStyle.yellowPad);
           expect(env.state.paperStyle, BadyetPaperStyle.yellowPad);
           expect(
             Theme.of(navContext()).extension<BadyetPaperTokens>()?.style,
@@ -455,14 +488,7 @@ void main() {
             findsOneWidget,
           );
 
-          // Tap Illustration Dark swatch and verify dark paper tokens.
-          final darkSwatch =
-              find.byKey(const Key('paper_swatch_illustration_dark'));
-          await tester.ensureVisible(darkSwatch);
-          await tester.pumpAndSettle();
-          await tester.tap(darkSwatch);
-          await tester.pumpAndSettle();
-
+          await tapSwatch(BadyetPaperStyle.illustrationDark);
           expect(env.state.paperStyle, BadyetPaperStyle.illustrationDark);
           expect(
             Theme.of(navContext()).extension<BadyetPaperTokens>()?.brightness,
@@ -474,6 +500,26 @@ void main() {
             ),
             findsOneWidget,
           );
+
+          // Switch across all 3 grouped Sticky Notes modes (Pink, Lavender, Mint).
+          for (final stickyStyle in const <BadyetPaperStyle>[
+            BadyetPaperStyle.stickyPink,
+            BadyetPaperStyle.stickyLavender,
+            BadyetPaperStyle.stickyMint,
+          ]) {
+            await tapSwatch(stickyStyle);
+            expect(env.state.paperStyle, stickyStyle);
+            expect(
+              Theme.of(navContext()).extension<BadyetPaperTokens>()?.style,
+              stickyStyle,
+            );
+            expect(
+              find.byKey(
+                ValueKey<String>('paper_canvas_${stickyStyle.storageKey}'),
+              ),
+              findsOneWidget,
+            );
+          }
         } finally {
           FlutterError.onError = oldHandler;
         }
