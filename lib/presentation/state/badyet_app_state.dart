@@ -1,12 +1,15 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
 
 import '../../application/application.dart';
 import '../../domain/domain.dart';
 import '../../engines/engines.dart';
 import '../../persistence/persistence.dart';
+import '../theme/badyet_paper_theme.dart';
 
 /// Active reporting window mode selected by the consumer (D4).
 enum PlanningWindowMode {
@@ -79,11 +82,18 @@ class BadyetAppState extends ChangeNotifier {
   BadyetAppState({
     required this._handle,
     this.liveDbPath,
+    String? uiPrefsPath,
+    BadyetPaperStyle initialPaperStyle = BadyetPaperStyle.illustrationWhite,
     BackupRestoreService? backupRestoreService,
     String timezone = 'Asia/Manila',
     DateTime Function()? clock,
     Uuid? uuid,
-  })  : _backupRestoreService = backupRestoreService ?? BackupRestoreService(),
+  })  : _uiPrefsPath = uiPrefsPath ??
+            (liveDbPath != null
+                ? p.join(p.dirname(liveDbPath), 'ui_prefs.json')
+                : null),
+        _paperStyleNotifier = ValueNotifier<BadyetPaperStyle>(initialPaperStyle),
+        _backupRestoreService = backupRestoreService ?? BackupRestoreService(),
         _timezone = IanaTimezone.validate(timezone),
         _clock = clock ?? _defaultUtcClock,
         _uuid = uuid ?? const Uuid() {
@@ -98,6 +108,8 @@ class BadyetAppState extends ChangeNotifier {
   late LedgerCommandService _commandService;
   final BackupRestoreService _backupRestoreService;
   final String? liveDbPath;
+  final String? _uiPrefsPath;
+  final ValueNotifier<BadyetPaperStyle> _paperStyleNotifier;
   final String _timezone;
   final DateTime Function() _clock;
   final Uuid _uuid;
@@ -126,6 +138,11 @@ class BadyetAppState extends ChangeNotifier {
   bool get isLoading => _isLoading;
   bool get isSubmitting => _isSubmitting;
   String get displayName => _displayName;
+  BadyetPaperStyle get paperStyle => _paperStyleNotifier.value;
+  BadyetPaperTokens get paperTokens =>
+      BadyetPaperTokens.fromStyle(_paperStyleNotifier.value);
+  ValueListenable<BadyetPaperStyle> get paperStyleListenable =>
+      _paperStyleNotifier;
   String? get lastErrorMessage => _lastErrorMessage;
   DomainErrorCode? get lastErrorCode => _lastErrorCode;
   String? get lastSuccessMessage => _lastSuccessMessage;
@@ -166,6 +183,52 @@ class BadyetAppState extends ChangeNotifier {
   void setDisplayName(String name) {
     _displayName = name.trim();
     notifyListeners();
+  }
+
+  /// Loads lightweight local presentation preferences from `ui_prefs.json`
+  /// alongside the database file (never modifies Drift schema).
+  Future<void> loadUiPreferences() async {
+    final path = _uiPrefsPath;
+    if (path == null) return;
+    try {
+      final file = File(path);
+      if (!await file.exists()) return;
+      final raw = await file.readAsString();
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final storedStyle = decoded['paperStyle'];
+        if (storedStyle is String) {
+          final parsed = BadyetPaperStyle.fromStorageKey(storedStyle);
+          if (_paperStyleNotifier.value != parsed) {
+            _paperStyleNotifier.value = parsed;
+            notifyListeners();
+          }
+        }
+      }
+    } catch (_) {
+      // Ignore corrupt/unreadable UI preference files; fall back to default paper.
+    }
+  }
+
+  /// Updates the active Pen & Paper style and persists it locally when file-backed.
+  Future<void> setPaperStyle(BadyetPaperStyle style) async {
+    if (_paperStyleNotifier.value != style) {
+      _paperStyleNotifier.value = style;
+      notifyListeners();
+    }
+    final path = _uiPrefsPath;
+    if (path == null) return;
+    try {
+      final file = File(path);
+      await file.parent.create(recursive: true);
+      await file.writeAsString(
+        jsonEncode(<String, dynamic>{
+          'paperStyle': style.storageKey,
+        }),
+      );
+    } catch (_) {
+      // Non-fatal: keep in-memory paper selection even if prefs write fails.
+    }
   }
 
   void clearMessages() {
@@ -500,5 +563,11 @@ class BadyetAppState extends ChangeNotifier {
 
   Future<void> disposeDatabase() async {
     await _handle.database.close();
+  }
+
+  @override
+  void dispose() {
+    _paperStyleNotifier.dispose();
+    super.dispose();
   }
 }

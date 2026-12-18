@@ -1,0 +1,373 @@
+import 'dart:io';
+
+import 'package:badyet/application/application.dart';
+import 'package:badyet/domain/domain.dart';
+import 'package:badyet/main.dart';
+import 'package:badyet/persistence/persistence.dart';
+import 'package:badyet/presentation/state/badyet_app_state.dart';
+import 'package:badyet/presentation/theme/badyet_paper_theme.dart';
+import 'package:badyet/presentation/theme/badyet_theme.dart';
+import 'package:badyet/presentation/widgets/paper_canvas.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+
+void main() {
+  DateTime fixedClock() => DateTime.utc(2027, 3, 15, 8, 0, 0);
+
+  Future<({BadyetDatabase db, BadyetAppState state})> createSeededAppState({
+    String? uiPrefsPath,
+    BadyetPaperStyle initialPaperStyle = BadyetPaperStyle.illustrationWhite,
+  }) async {
+    final db = BadyetDatabase(openBadyetInMemoryExecutor());
+    final state = BadyetAppState(
+      handle: ManagedDatabaseHandle(
+        database: db,
+        accessMode: DatabaseAccessMode.readWrite,
+      ),
+      uiPrefsPath: uiPrefsPath,
+      initialPaperStyle: initialPaperStyle,
+      clock: fixedClock,
+    );
+    await state.submitCommand(
+      OpenAccountCommand(
+        commandId: 'v101a-open-bank',
+        accountId: 'bank',
+        name: 'Main Bank',
+        accountType: AccountType.bank,
+        openingBalance: Money.parsePhp('8500.00'),
+        effectiveLocalDate: LocalDate(2027, 3, 1),
+        timezone: 'Asia/Manila',
+      ),
+    );
+    return (db: db, state: state);
+  }
+
+  group('v1.0.1-A: Pen & Paper Theme Foundation', () {
+    testWidgets(
+      'all 7 BadyetPaperStyle presets resolve valid tokens and render in PaperCanvas',
+      (WidgetTester tester) async {
+        final expectedHexByStyle = <BadyetPaperStyle,
+            ({int paper, int ink, Brightness brightness, bool hasMargin})>{
+          BadyetPaperStyle.illustrationWhite: (
+            paper: 0xFFFBFBFA,
+            ink: 0xFF1A1A1A,
+            brightness: Brightness.light,
+            hasMargin: false,
+          ),
+          BadyetPaperStyle.illustrationDark: (
+            paper: 0xFF161618,
+            ink: 0xFFF5F6F8,
+            brightness: Brightness.dark,
+            hasMargin: false,
+          ),
+          BadyetPaperStyle.yellowPad: (
+            paper: 0xFFFFF5B8,
+            ink: 0xFF122876,
+            brightness: Brightness.light,
+            hasMargin: true,
+          ),
+          BadyetPaperStyle.graphPaper: (
+            paper: 0xFFF0F8F5,
+            ink: 0xFF1A2530,
+            brightness: Brightness.light,
+            hasMargin: false,
+          ),
+          BadyetPaperStyle.stickyPink: (
+            paper: 0xFFFFD6E0,
+            ink: 0xFF2E1528,
+            brightness: Brightness.light,
+            hasMargin: true,
+          ),
+          BadyetPaperStyle.stickyMint: (
+            paper: 0xFFD2F2E2,
+            ink: 0xFF0C3A2F,
+            brightness: Brightness.light,
+            hasMargin: true,
+          ),
+          BadyetPaperStyle.stickyLavender: (
+            paper: 0xFFE6DDF2,
+            ink: 0xFF251648,
+            brightness: Brightness.light,
+            hasMargin: true,
+          ),
+        };
+
+        expect(BadyetPaperStyle.values.length, 7);
+
+        for (final style in BadyetPaperStyle.values) {
+          final tokens = BadyetPaperTokens.fromStyle(style);
+          final expected = expectedHexByStyle[style]!;
+
+          expect(tokens.style, style);
+          expect(tokens.paperColor, Color(expected.paper));
+          expect(tokens.primaryInk, Color(expected.ink));
+          expect(tokens.brightness, expected.brightness);
+          expect(tokens.marginColor != null, expected.hasMargin);
+
+          final overlay = tokens.systemUiOverlayStyle;
+          expect(overlay.statusBarColor, Colors.transparent);
+          expect(
+            overlay.statusBarIconBrightness,
+            expected.brightness == Brightness.dark
+                ? Brightness.light
+                : Brightness.dark,
+          );
+
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: BadyetTheme.fromTokens(tokens),
+              home: PaperCanvas(
+                child: Scaffold(
+                  body: Center(child: Text(style.displayName)),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(
+            find.byKey(ValueKey<String>('paper_canvas_${style.storageKey}')),
+            findsOneWidget,
+          );
+          expect(find.text(style.displayName), findsOneWidget);
+        }
+      },
+    );
+
+    testWidgets(
+      'switching BadyetAppState.setPaperStyle dynamically updates Theme extension',
+      (WidgetTester tester) async {
+        final env = await createSeededAppState();
+        addTearDown(() async {
+          await env.state.disposeDatabase();
+          env.state.dispose();
+        });
+
+        await tester.pumpWidget(BadyetApp(injectedState: env.state));
+        await tester.pumpAndSettle();
+
+        BuildContext shellContext() =>
+            tester.element(find.byKey(const Key('badyet_navigation_bar')));
+
+        expect(
+          Theme.of(shellContext()).extension<BadyetPaperTokens>()?.style,
+          BadyetPaperStyle.illustrationWhite,
+        );
+
+        await env.state.setPaperStyle(BadyetPaperStyle.yellowPad);
+        await tester.pumpAndSettle();
+
+        final yellowTokens =
+            Theme.of(shellContext()).extension<BadyetPaperTokens>();
+        expect(yellowTokens, isNotNull);
+        expect(yellowTokens!.style, BadyetPaperStyle.yellowPad);
+        expect(yellowTokens.paperColor, const Color(0xFFFFF5B8));
+        expect(yellowTokens.primaryInk, const Color(0xFF122876));
+
+        await env.state.setPaperStyle(BadyetPaperStyle.illustrationDark);
+        await tester.pumpAndSettle();
+
+        final darkTokens =
+            Theme.of(shellContext()).extension<BadyetPaperTokens>();
+        expect(darkTokens!.style, BadyetPaperStyle.illustrationDark);
+        expect(darkTokens.brightness, Brightness.dark);
+      },
+    );
+
+    test(
+      'setPaperStyle persists selection to local ui_prefs.json and reloads cleanly',
+      () async {
+        final tempDir =
+            await Directory.systemTemp.createTemp('badyet_v101a_prefs_');
+        addTearDown(() async {
+          if (await tempDir.exists()) {
+            await tempDir.delete(recursive: true);
+          }
+        });
+        final prefsPath = p.join(tempDir.path, 'ui_prefs.json');
+
+        final env1 = await createSeededAppState(uiPrefsPath: prefsPath);
+        addTearDown(() async {
+          await env1.state.disposeDatabase();
+          env1.state.dispose();
+        });
+
+        await env1.state.setPaperStyle(BadyetPaperStyle.graphPaper);
+        expect(await File(prefsPath).exists(), isTrue);
+
+        final env2 = await createSeededAppState(uiPrefsPath: prefsPath);
+        addTearDown(() async {
+          await env2.state.disposeDatabase();
+          env2.state.dispose();
+        });
+
+        expect(env2.state.paperStyle, BadyetPaperStyle.illustrationWhite);
+        await env2.state.loadUiPreferences();
+        expect(env2.state.paperStyle, BadyetPaperStyle.graphPaper);
+      },
+    );
+  });
+
+  group('v1.0.1-A: Bidirectional Swipe & Tab Navigation Shell', () {
+    testWidgets(
+      'horizontal swipe transitions Home -> Spending -> Journal and syncs bottom NavigationBar',
+      (WidgetTester tester) async {
+        final env = await createSeededAppState();
+        addTearDown(() async {
+          await env.state.disposeDatabase();
+          env.state.dispose();
+        });
+
+        await tester.pumpWidget(BadyetApp(injectedState: env.state));
+        await tester.pumpAndSettle();
+
+        int currentNavIndex() => tester
+            .widget<NavigationBar>(
+              find.byKey(const Key('badyet_navigation_bar')),
+            )
+            .selectedIndex;
+
+        expect(currentNavIndex(), 0);
+        expect(find.byKey(const Key('home_sts_value')), findsOneWidget);
+
+        // Swipe left: Home (0) -> Spending (1).
+        await tester.fling(
+          find.byKey(const Key('badyet_page_view')),
+          const Offset(-400, 0),
+          1200,
+        );
+        await tester.pumpAndSettle();
+
+        expect(currentNavIndex(), 1);
+        expect(find.byKey(const Key('spending_screen_list')), findsOneWidget);
+
+        // Swipe left again: Spending (1) -> Journal (2).
+        await tester.fling(
+          find.byKey(const Key('badyet_page_view')),
+          const Offset(-400, 0),
+          1200,
+        );
+        await tester.pumpAndSettle();
+
+        expect(currentNavIndex(), 2);
+        expect(
+          find.byKey(const Key('journal_add_expense_btn')),
+          findsOneWidget,
+        );
+
+        // Swipe right: Journal (2) -> Spending (1).
+        await tester.fling(
+          find.byKey(const Key('badyet_page_view')),
+          const Offset(400, 0),
+          1200,
+        );
+        await tester.pumpAndSettle();
+
+        expect(currentNavIndex(), 1);
+        expect(find.byKey(const Key('spending_screen_list')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'tapping Goals, You, and Home tabs syncs PageView cleanly',
+      (WidgetTester tester) async {
+        final env = await createSeededAppState();
+        addTearDown(() async {
+          await env.state.disposeDatabase();
+          env.state.dispose();
+        });
+
+        await tester.pumpWidget(BadyetApp(injectedState: env.state));
+        await tester.pumpAndSettle();
+
+        Future<void> tapTab(String label) async {
+          await tester.tap(
+            find.descendant(
+              of: find.byType(NavigationBar),
+              matching: find.text(label),
+            ),
+          );
+          await tester.pumpAndSettle();
+        }
+
+        int currentNavIndex() => tester
+            .widget<NavigationBar>(
+              find.byKey(const Key('badyet_navigation_bar')),
+            )
+            .selectedIndex;
+
+        await tapTab('Goals');
+        expect(currentNavIndex(), 3);
+        expect(find.byKey(const Key('goals_screen_list')), findsOneWidget);
+
+        await tapTab('You');
+        expect(currentNavIndex(), 4);
+        expect(find.byKey(const Key('you_screen_list')), findsOneWidget);
+
+        await tapTab('Home');
+        expect(currentNavIndex(), 0);
+        expect(find.byKey(const Key('home_sts_value')), findsOneWidget);
+      },
+    );
+  });
+
+  group('v1.0.1-A: Narrow-Screen (320x640 @ 1.5x) Across All 7 Themes', () {
+    testWidgets(
+      'BadyetShell + PaperCanvas render with zero overflow across all 7 themes at 320x640 @ 1.5x',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final env = await createSeededAppState();
+        addTearDown(() async {
+          await env.state.disposeDatabase();
+          env.state.dispose();
+        });
+
+        final overflowErrors = <FlutterErrorDetails>[];
+        final oldHandler = FlutterError.onError;
+        FlutterError.onError = (FlutterErrorDetails details) {
+          overflowErrors.add(details);
+        };
+
+        try {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 640),
+                textScaler: TextScaler.linear(1.5),
+              ),
+              child: BadyetApp(injectedState: env.state),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          for (final style in BadyetPaperStyle.values) {
+            await env.state.setPaperStyle(style);
+            await tester.pumpAndSettle();
+
+            expect(
+              find.byKey(ValueKey<String>('paper_canvas_${style.storageKey}')),
+              findsOneWidget,
+            );
+            expect(find.byType(NavigationBar), findsOneWidget);
+          }
+        } finally {
+          FlutterError.onError = oldHandler;
+        }
+
+        expect(
+          overflowErrors,
+          isEmpty,
+          reason: 'Unexpected overflow across 7 themes at 320x640 @ 1.5x: '
+              '${overflowErrors.map((e) => e.exceptionAsString()).join('; ')}',
+        );
+      },
+    );
+  });
+}
