@@ -7649,6 +7649,2146 @@ class FinancialRhythmsCompanion extends UpdateCompanion<FinancialRhythm> {
   }
 }
 
+class $SavingsFundsTable extends SavingsFunds
+    with TableInfo<$SavingsFundsTable, SavingsFund> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavingsFundsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _archivedAtUtcMeta = const VerificationMeta(
+    'archivedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> archivedAtUtc = GeneratedColumn<String>(
+    'archived_at_utc',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtUtcMeta = const VerificationMeta(
+    'createdAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> createdAtUtc = GeneratedColumn<String>(
+    'created_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, archivedAtUtc, createdAtUtc];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'savings_funds';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavingsFund> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('archived_at_utc')) {
+      context.handle(
+        _archivedAtUtcMeta,
+        archivedAtUtc.isAcceptableOrUnknown(
+          data['archived_at_utc']!,
+          _archivedAtUtcMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at_utc')) {
+      context.handle(
+        _createdAtUtcMeta,
+        createdAtUtc.isAcceptableOrUnknown(
+          data['created_at_utc']!,
+          _createdAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtUtcMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SavingsFund map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavingsFund(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      archivedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}archived_at_utc'],
+      ),
+      createdAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at_utc'],
+      )!,
+    );
+  }
+
+  @override
+  $SavingsFundsTable createAlias(String alias) {
+    return $SavingsFundsTable(attachedDatabase, alias);
+  }
+}
+
+class SavingsFund extends DataClass implements Insertable<SavingsFund> {
+  final String id;
+  final String name;
+  final String? archivedAtUtc;
+  final String createdAtUtc;
+  const SavingsFund({
+    required this.id,
+    required this.name,
+    this.archivedAtUtc,
+    required this.createdAtUtc,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || archivedAtUtc != null) {
+      map['archived_at_utc'] = Variable<String>(archivedAtUtc);
+    }
+    map['created_at_utc'] = Variable<String>(createdAtUtc);
+    return map;
+  }
+
+  SavingsFundsCompanion toCompanion(bool nullToAbsent) {
+    return SavingsFundsCompanion(
+      id: Value(id),
+      name: Value(name),
+      archivedAtUtc: archivedAtUtc == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAtUtc),
+      createdAtUtc: Value(createdAtUtc),
+    );
+  }
+
+  factory SavingsFund.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavingsFund(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      archivedAtUtc: serializer.fromJson<String?>(json['archivedAtUtc']),
+      createdAtUtc: serializer.fromJson<String>(json['createdAtUtc']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'archivedAtUtc': serializer.toJson<String?>(archivedAtUtc),
+      'createdAtUtc': serializer.toJson<String>(createdAtUtc),
+    };
+  }
+
+  SavingsFund copyWith({
+    String? id,
+    String? name,
+    Value<String?> archivedAtUtc = const Value.absent(),
+    String? createdAtUtc,
+  }) => SavingsFund(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    archivedAtUtc: archivedAtUtc.present
+        ? archivedAtUtc.value
+        : this.archivedAtUtc,
+    createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+  );
+  SavingsFund copyWithCompanion(SavingsFundsCompanion data) {
+    return SavingsFund(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      archivedAtUtc: data.archivedAtUtc.present
+          ? data.archivedAtUtc.value
+          : this.archivedAtUtc,
+      createdAtUtc: data.createdAtUtc.present
+          ? data.createdAtUtc.value
+          : this.createdAtUtc,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavingsFund(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('archivedAtUtc: $archivedAtUtc, ')
+          ..write('createdAtUtc: $createdAtUtc')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, archivedAtUtc, createdAtUtc);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavingsFund &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.archivedAtUtc == this.archivedAtUtc &&
+          other.createdAtUtc == this.createdAtUtc);
+}
+
+class SavingsFundsCompanion extends UpdateCompanion<SavingsFund> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String?> archivedAtUtc;
+  final Value<String> createdAtUtc;
+  final Value<int> rowid;
+  const SavingsFundsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.archivedAtUtc = const Value.absent(),
+    this.createdAtUtc = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SavingsFundsCompanion.insert({
+    required String id,
+    required String name,
+    this.archivedAtUtc = const Value.absent(),
+    required String createdAtUtc,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAtUtc = Value(createdAtUtc);
+  static Insertable<SavingsFund> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? archivedAtUtc,
+    Expression<String>? createdAtUtc,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (archivedAtUtc != null) 'archived_at_utc': archivedAtUtc,
+      if (createdAtUtc != null) 'created_at_utc': createdAtUtc,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SavingsFundsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String?>? archivedAtUtc,
+    Value<String>? createdAtUtc,
+    Value<int>? rowid,
+  }) {
+    return SavingsFundsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      archivedAtUtc: archivedAtUtc ?? this.archivedAtUtc,
+      createdAtUtc: createdAtUtc ?? this.createdAtUtc,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (archivedAtUtc.present) {
+      map['archived_at_utc'] = Variable<String>(archivedAtUtc.value);
+    }
+    if (createdAtUtc.present) {
+      map['created_at_utc'] = Variable<String>(createdAtUtc.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavingsFundsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('archivedAtUtc: $archivedAtUtc, ')
+          ..write('createdAtUtc: $createdAtUtc, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SavingsTargetsTable extends SavingsTargets
+    with TableInfo<$SavingsTargetsTable, SavingsTarget> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavingsTargetsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fundIdMeta = const VerificationMeta('fundId');
+  @override
+  late final GeneratedColumn<String> fundId = GeneratedColumn<String>(
+    'fund_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES savings_funds (id)',
+    ),
+  );
+  static const VerificationMeta _targetAmountCentavosMeta =
+      const VerificationMeta('targetAmountCentavos');
+  @override
+  late final GeneratedColumn<int> targetAmountCentavos = GeneratedColumn<int>(
+    'target_amount_centavos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PHP'),
+  );
+  static const VerificationMeta _targetLocalDateMeta = const VerificationMeta(
+    'targetLocalDate',
+  );
+  @override
+  late final GeneratedColumn<String> targetLocalDate = GeneratedColumn<String>(
+    'target_local_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _effectiveAtUtcMeta = const VerificationMeta(
+    'effectiveAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> effectiveAtUtc = GeneratedColumn<String>(
+    'effective_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _commandIdMeta = const VerificationMeta(
+    'commandId',
+  );
+  @override
+  late final GeneratedColumn<String> commandId = GeneratedColumn<String>(
+    'command_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES command_receipts (command_id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    fundId,
+    targetAmountCentavos,
+    currency,
+    targetLocalDate,
+    effectiveAtUtc,
+    commandId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'savings_targets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavingsTarget> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('fund_id')) {
+      context.handle(
+        _fundIdMeta,
+        fundId.isAcceptableOrUnknown(data['fund_id']!, _fundIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fundIdMeta);
+    }
+    if (data.containsKey('target_amount_centavos')) {
+      context.handle(
+        _targetAmountCentavosMeta,
+        targetAmountCentavos.isAcceptableOrUnknown(
+          data['target_amount_centavos']!,
+          _targetAmountCentavosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetAmountCentavosMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('target_local_date')) {
+      context.handle(
+        _targetLocalDateMeta,
+        targetLocalDate.isAcceptableOrUnknown(
+          data['target_local_date']!,
+          _targetLocalDateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('effective_at_utc')) {
+      context.handle(
+        _effectiveAtUtcMeta,
+        effectiveAtUtc.isAcceptableOrUnknown(
+          data['effective_at_utc']!,
+          _effectiveAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_effectiveAtUtcMeta);
+    }
+    if (data.containsKey('command_id')) {
+      context.handle(
+        _commandIdMeta,
+        commandId.isAcceptableOrUnknown(data['command_id']!, _commandIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_commandIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SavingsTarget map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavingsTarget(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      fundId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fund_id'],
+      )!,
+      targetAmountCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_amount_centavos'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      targetLocalDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_local_date'],
+      ),
+      effectiveAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effective_at_utc'],
+      )!,
+      commandId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}command_id'],
+      )!,
+    );
+  }
+
+  @override
+  $SavingsTargetsTable createAlias(String alias) {
+    return $SavingsTargetsTable(attachedDatabase, alias);
+  }
+}
+
+class SavingsTarget extends DataClass implements Insertable<SavingsTarget> {
+  final String id;
+  final String fundId;
+  final int targetAmountCentavos;
+  final String currency;
+  final String? targetLocalDate;
+  final String effectiveAtUtc;
+  final String commandId;
+  const SavingsTarget({
+    required this.id,
+    required this.fundId,
+    required this.targetAmountCentavos,
+    required this.currency,
+    this.targetLocalDate,
+    required this.effectiveAtUtc,
+    required this.commandId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['fund_id'] = Variable<String>(fundId);
+    map['target_amount_centavos'] = Variable<int>(targetAmountCentavos);
+    map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || targetLocalDate != null) {
+      map['target_local_date'] = Variable<String>(targetLocalDate);
+    }
+    map['effective_at_utc'] = Variable<String>(effectiveAtUtc);
+    map['command_id'] = Variable<String>(commandId);
+    return map;
+  }
+
+  SavingsTargetsCompanion toCompanion(bool nullToAbsent) {
+    return SavingsTargetsCompanion(
+      id: Value(id),
+      fundId: Value(fundId),
+      targetAmountCentavos: Value(targetAmountCentavos),
+      currency: Value(currency),
+      targetLocalDate: targetLocalDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetLocalDate),
+      effectiveAtUtc: Value(effectiveAtUtc),
+      commandId: Value(commandId),
+    );
+  }
+
+  factory SavingsTarget.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavingsTarget(
+      id: serializer.fromJson<String>(json['id']),
+      fundId: serializer.fromJson<String>(json['fundId']),
+      targetAmountCentavos: serializer.fromJson<int>(
+        json['targetAmountCentavos'],
+      ),
+      currency: serializer.fromJson<String>(json['currency']),
+      targetLocalDate: serializer.fromJson<String?>(json['targetLocalDate']),
+      effectiveAtUtc: serializer.fromJson<String>(json['effectiveAtUtc']),
+      commandId: serializer.fromJson<String>(json['commandId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'fundId': serializer.toJson<String>(fundId),
+      'targetAmountCentavos': serializer.toJson<int>(targetAmountCentavos),
+      'currency': serializer.toJson<String>(currency),
+      'targetLocalDate': serializer.toJson<String?>(targetLocalDate),
+      'effectiveAtUtc': serializer.toJson<String>(effectiveAtUtc),
+      'commandId': serializer.toJson<String>(commandId),
+    };
+  }
+
+  SavingsTarget copyWith({
+    String? id,
+    String? fundId,
+    int? targetAmountCentavos,
+    String? currency,
+    Value<String?> targetLocalDate = const Value.absent(),
+    String? effectiveAtUtc,
+    String? commandId,
+  }) => SavingsTarget(
+    id: id ?? this.id,
+    fundId: fundId ?? this.fundId,
+    targetAmountCentavos: targetAmountCentavos ?? this.targetAmountCentavos,
+    currency: currency ?? this.currency,
+    targetLocalDate: targetLocalDate.present
+        ? targetLocalDate.value
+        : this.targetLocalDate,
+    effectiveAtUtc: effectiveAtUtc ?? this.effectiveAtUtc,
+    commandId: commandId ?? this.commandId,
+  );
+  SavingsTarget copyWithCompanion(SavingsTargetsCompanion data) {
+    return SavingsTarget(
+      id: data.id.present ? data.id.value : this.id,
+      fundId: data.fundId.present ? data.fundId.value : this.fundId,
+      targetAmountCentavos: data.targetAmountCentavos.present
+          ? data.targetAmountCentavos.value
+          : this.targetAmountCentavos,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      targetLocalDate: data.targetLocalDate.present
+          ? data.targetLocalDate.value
+          : this.targetLocalDate,
+      effectiveAtUtc: data.effectiveAtUtc.present
+          ? data.effectiveAtUtc.value
+          : this.effectiveAtUtc,
+      commandId: data.commandId.present ? data.commandId.value : this.commandId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavingsTarget(')
+          ..write('id: $id, ')
+          ..write('fundId: $fundId, ')
+          ..write('targetAmountCentavos: $targetAmountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('targetLocalDate: $targetLocalDate, ')
+          ..write('effectiveAtUtc: $effectiveAtUtc, ')
+          ..write('commandId: $commandId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    fundId,
+    targetAmountCentavos,
+    currency,
+    targetLocalDate,
+    effectiveAtUtc,
+    commandId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavingsTarget &&
+          other.id == this.id &&
+          other.fundId == this.fundId &&
+          other.targetAmountCentavos == this.targetAmountCentavos &&
+          other.currency == this.currency &&
+          other.targetLocalDate == this.targetLocalDate &&
+          other.effectiveAtUtc == this.effectiveAtUtc &&
+          other.commandId == this.commandId);
+}
+
+class SavingsTargetsCompanion extends UpdateCompanion<SavingsTarget> {
+  final Value<String> id;
+  final Value<String> fundId;
+  final Value<int> targetAmountCentavos;
+  final Value<String> currency;
+  final Value<String?> targetLocalDate;
+  final Value<String> effectiveAtUtc;
+  final Value<String> commandId;
+  final Value<int> rowid;
+  const SavingsTargetsCompanion({
+    this.id = const Value.absent(),
+    this.fundId = const Value.absent(),
+    this.targetAmountCentavos = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.targetLocalDate = const Value.absent(),
+    this.effectiveAtUtc = const Value.absent(),
+    this.commandId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SavingsTargetsCompanion.insert({
+    required String id,
+    required String fundId,
+    required int targetAmountCentavos,
+    this.currency = const Value.absent(),
+    this.targetLocalDate = const Value.absent(),
+    required String effectiveAtUtc,
+    required String commandId,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       fundId = Value(fundId),
+       targetAmountCentavos = Value(targetAmountCentavos),
+       effectiveAtUtc = Value(effectiveAtUtc),
+       commandId = Value(commandId);
+  static Insertable<SavingsTarget> custom({
+    Expression<String>? id,
+    Expression<String>? fundId,
+    Expression<int>? targetAmountCentavos,
+    Expression<String>? currency,
+    Expression<String>? targetLocalDate,
+    Expression<String>? effectiveAtUtc,
+    Expression<String>? commandId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (fundId != null) 'fund_id': fundId,
+      if (targetAmountCentavos != null)
+        'target_amount_centavos': targetAmountCentavos,
+      if (currency != null) 'currency': currency,
+      if (targetLocalDate != null) 'target_local_date': targetLocalDate,
+      if (effectiveAtUtc != null) 'effective_at_utc': effectiveAtUtc,
+      if (commandId != null) 'command_id': commandId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SavingsTargetsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? fundId,
+    Value<int>? targetAmountCentavos,
+    Value<String>? currency,
+    Value<String?>? targetLocalDate,
+    Value<String>? effectiveAtUtc,
+    Value<String>? commandId,
+    Value<int>? rowid,
+  }) {
+    return SavingsTargetsCompanion(
+      id: id ?? this.id,
+      fundId: fundId ?? this.fundId,
+      targetAmountCentavos: targetAmountCentavos ?? this.targetAmountCentavos,
+      currency: currency ?? this.currency,
+      targetLocalDate: targetLocalDate ?? this.targetLocalDate,
+      effectiveAtUtc: effectiveAtUtc ?? this.effectiveAtUtc,
+      commandId: commandId ?? this.commandId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (fundId.present) {
+      map['fund_id'] = Variable<String>(fundId.value);
+    }
+    if (targetAmountCentavos.present) {
+      map['target_amount_centavos'] = Variable<int>(targetAmountCentavos.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (targetLocalDate.present) {
+      map['target_local_date'] = Variable<String>(targetLocalDate.value);
+    }
+    if (effectiveAtUtc.present) {
+      map['effective_at_utc'] = Variable<String>(effectiveAtUtc.value);
+    }
+    if (commandId.present) {
+      map['command_id'] = Variable<String>(commandId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavingsTargetsCompanion(')
+          ..write('id: $id, ')
+          ..write('fundId: $fundId, ')
+          ..write('targetAmountCentavos: $targetAmountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('targetLocalDate: $targetLocalDate, ')
+          ..write('effectiveAtUtc: $effectiveAtUtc, ')
+          ..write('commandId: $commandId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FundingMovementsTable extends FundingMovements
+    with TableInfo<$FundingMovementsTable, FundingMovement> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FundingMovementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _movementTypeMeta = const VerificationMeta(
+    'movementType',
+  );
+  @override
+  late final GeneratedColumn<String> movementType = GeneratedColumn<String>(
+    'movement_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fundIdMeta = const VerificationMeta('fundId');
+  @override
+  late final GeneratedColumn<String> fundId = GeneratedColumn<String>(
+    'fund_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES savings_funds (id)',
+    ),
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES financial_accounts (id)',
+    ),
+  );
+  static const VerificationMeta _signedAmountCentavosMeta =
+      const VerificationMeta('signedAmountCentavos');
+  @override
+  late final GeneratedColumn<int> signedAmountCentavos = GeneratedColumn<int>(
+    'signed_amount_centavos',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _currencyMeta = const VerificationMeta(
+    'currency',
+  );
+  @override
+  late final GeneratedColumn<String> currency = GeneratedColumn<String>(
+    'currency',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PHP'),
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _effectiveLocalDateMeta =
+      const VerificationMeta('effectiveLocalDate');
+  @override
+  late final GeneratedColumn<String> effectiveLocalDate =
+      GeneratedColumn<String>(
+        'effective_local_date',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _timezoneMeta = const VerificationMeta(
+    'timezone',
+  );
+  @override
+  late final GeneratedColumn<String> timezone = GeneratedColumn<String>(
+    'timezone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _postedAtUtcMeta = const VerificationMeta(
+    'postedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> postedAtUtc = GeneratedColumn<String>(
+    'posted_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _commandIdMeta = const VerificationMeta(
+    'commandId',
+  );
+  @override
+  late final GeneratedColumn<String> commandId = GeneratedColumn<String>(
+    'command_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES command_receipts (command_id)',
+    ),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    movementType,
+    fundId,
+    accountId,
+    signedAmountCentavos,
+    currency,
+    groupId,
+    effectiveLocalDate,
+    timezone,
+    postedAtUtc,
+    commandId,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'funding_movements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FundingMovement> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('movement_type')) {
+      context.handle(
+        _movementTypeMeta,
+        movementType.isAcceptableOrUnknown(
+          data['movement_type']!,
+          _movementTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_movementTypeMeta);
+    }
+    if (data.containsKey('fund_id')) {
+      context.handle(
+        _fundIdMeta,
+        fundId.isAcceptableOrUnknown(data['fund_id']!, _fundIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fundIdMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('signed_amount_centavos')) {
+      context.handle(
+        _signedAmountCentavosMeta,
+        signedAmountCentavos.isAcceptableOrUnknown(
+          data['signed_amount_centavos']!,
+          _signedAmountCentavosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_signedAmountCentavosMeta);
+    }
+    if (data.containsKey('currency')) {
+      context.handle(
+        _currencyMeta,
+        currency.isAcceptableOrUnknown(data['currency']!, _currencyMeta),
+      );
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    }
+    if (data.containsKey('effective_local_date')) {
+      context.handle(
+        _effectiveLocalDateMeta,
+        effectiveLocalDate.isAcceptableOrUnknown(
+          data['effective_local_date']!,
+          _effectiveLocalDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_effectiveLocalDateMeta);
+    }
+    if (data.containsKey('timezone')) {
+      context.handle(
+        _timezoneMeta,
+        timezone.isAcceptableOrUnknown(data['timezone']!, _timezoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timezoneMeta);
+    }
+    if (data.containsKey('posted_at_utc')) {
+      context.handle(
+        _postedAtUtcMeta,
+        postedAtUtc.isAcceptableOrUnknown(
+          data['posted_at_utc']!,
+          _postedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_postedAtUtcMeta);
+    }
+    if (data.containsKey('command_id')) {
+      context.handle(
+        _commandIdMeta,
+        commandId.isAcceptableOrUnknown(data['command_id']!, _commandIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_commandIdMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FundingMovement map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FundingMovement(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      movementType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}movement_type'],
+      )!,
+      fundId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fund_id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      signedAmountCentavos: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}signed_amount_centavos'],
+      )!,
+      currency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}currency'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      ),
+      effectiveLocalDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effective_local_date'],
+      )!,
+      timezone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}timezone'],
+      )!,
+      postedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}posted_at_utc'],
+      )!,
+      commandId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}command_id'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $FundingMovementsTable createAlias(String alias) {
+    return $FundingMovementsTable(attachedDatabase, alias);
+  }
+}
+
+class FundingMovement extends DataClass implements Insertable<FundingMovement> {
+  final String id;
+  final String movementType;
+  final String fundId;
+  final String accountId;
+  final int signedAmountCentavos;
+  final String currency;
+  final String? groupId;
+  final String effectiveLocalDate;
+  final String timezone;
+  final String postedAtUtc;
+  final String commandId;
+  final String? note;
+  const FundingMovement({
+    required this.id,
+    required this.movementType,
+    required this.fundId,
+    required this.accountId,
+    required this.signedAmountCentavos,
+    required this.currency,
+    this.groupId,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    required this.postedAtUtc,
+    required this.commandId,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['movement_type'] = Variable<String>(movementType);
+    map['fund_id'] = Variable<String>(fundId);
+    map['account_id'] = Variable<String>(accountId);
+    map['signed_amount_centavos'] = Variable<int>(signedAmountCentavos);
+    map['currency'] = Variable<String>(currency);
+    if (!nullToAbsent || groupId != null) {
+      map['group_id'] = Variable<String>(groupId);
+    }
+    map['effective_local_date'] = Variable<String>(effectiveLocalDate);
+    map['timezone'] = Variable<String>(timezone);
+    map['posted_at_utc'] = Variable<String>(postedAtUtc);
+    map['command_id'] = Variable<String>(commandId);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  FundingMovementsCompanion toCompanion(bool nullToAbsent) {
+    return FundingMovementsCompanion(
+      id: Value(id),
+      movementType: Value(movementType),
+      fundId: Value(fundId),
+      accountId: Value(accountId),
+      signedAmountCentavos: Value(signedAmountCentavos),
+      currency: Value(currency),
+      groupId: groupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupId),
+      effectiveLocalDate: Value(effectiveLocalDate),
+      timezone: Value(timezone),
+      postedAtUtc: Value(postedAtUtc),
+      commandId: Value(commandId),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory FundingMovement.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FundingMovement(
+      id: serializer.fromJson<String>(json['id']),
+      movementType: serializer.fromJson<String>(json['movementType']),
+      fundId: serializer.fromJson<String>(json['fundId']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      signedAmountCentavos: serializer.fromJson<int>(
+        json['signedAmountCentavos'],
+      ),
+      currency: serializer.fromJson<String>(json['currency']),
+      groupId: serializer.fromJson<String?>(json['groupId']),
+      effectiveLocalDate: serializer.fromJson<String>(
+        json['effectiveLocalDate'],
+      ),
+      timezone: serializer.fromJson<String>(json['timezone']),
+      postedAtUtc: serializer.fromJson<String>(json['postedAtUtc']),
+      commandId: serializer.fromJson<String>(json['commandId']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'movementType': serializer.toJson<String>(movementType),
+      'fundId': serializer.toJson<String>(fundId),
+      'accountId': serializer.toJson<String>(accountId),
+      'signedAmountCentavos': serializer.toJson<int>(signedAmountCentavos),
+      'currency': serializer.toJson<String>(currency),
+      'groupId': serializer.toJson<String?>(groupId),
+      'effectiveLocalDate': serializer.toJson<String>(effectiveLocalDate),
+      'timezone': serializer.toJson<String>(timezone),
+      'postedAtUtc': serializer.toJson<String>(postedAtUtc),
+      'commandId': serializer.toJson<String>(commandId),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  FundingMovement copyWith({
+    String? id,
+    String? movementType,
+    String? fundId,
+    String? accountId,
+    int? signedAmountCentavos,
+    String? currency,
+    Value<String?> groupId = const Value.absent(),
+    String? effectiveLocalDate,
+    String? timezone,
+    String? postedAtUtc,
+    String? commandId,
+    Value<String?> note = const Value.absent(),
+  }) => FundingMovement(
+    id: id ?? this.id,
+    movementType: movementType ?? this.movementType,
+    fundId: fundId ?? this.fundId,
+    accountId: accountId ?? this.accountId,
+    signedAmountCentavos: signedAmountCentavos ?? this.signedAmountCentavos,
+    currency: currency ?? this.currency,
+    groupId: groupId.present ? groupId.value : this.groupId,
+    effectiveLocalDate: effectiveLocalDate ?? this.effectiveLocalDate,
+    timezone: timezone ?? this.timezone,
+    postedAtUtc: postedAtUtc ?? this.postedAtUtc,
+    commandId: commandId ?? this.commandId,
+    note: note.present ? note.value : this.note,
+  );
+  FundingMovement copyWithCompanion(FundingMovementsCompanion data) {
+    return FundingMovement(
+      id: data.id.present ? data.id.value : this.id,
+      movementType: data.movementType.present
+          ? data.movementType.value
+          : this.movementType,
+      fundId: data.fundId.present ? data.fundId.value : this.fundId,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      signedAmountCentavos: data.signedAmountCentavos.present
+          ? data.signedAmountCentavos.value
+          : this.signedAmountCentavos,
+      currency: data.currency.present ? data.currency.value : this.currency,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      effectiveLocalDate: data.effectiveLocalDate.present
+          ? data.effectiveLocalDate.value
+          : this.effectiveLocalDate,
+      timezone: data.timezone.present ? data.timezone.value : this.timezone,
+      postedAtUtc: data.postedAtUtc.present
+          ? data.postedAtUtc.value
+          : this.postedAtUtc,
+      commandId: data.commandId.present ? data.commandId.value : this.commandId,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FundingMovement(')
+          ..write('id: $id, ')
+          ..write('movementType: $movementType, ')
+          ..write('fundId: $fundId, ')
+          ..write('accountId: $accountId, ')
+          ..write('signedAmountCentavos: $signedAmountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('groupId: $groupId, ')
+          ..write('effectiveLocalDate: $effectiveLocalDate, ')
+          ..write('timezone: $timezone, ')
+          ..write('postedAtUtc: $postedAtUtc, ')
+          ..write('commandId: $commandId, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    movementType,
+    fundId,
+    accountId,
+    signedAmountCentavos,
+    currency,
+    groupId,
+    effectiveLocalDate,
+    timezone,
+    postedAtUtc,
+    commandId,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FundingMovement &&
+          other.id == this.id &&
+          other.movementType == this.movementType &&
+          other.fundId == this.fundId &&
+          other.accountId == this.accountId &&
+          other.signedAmountCentavos == this.signedAmountCentavos &&
+          other.currency == this.currency &&
+          other.groupId == this.groupId &&
+          other.effectiveLocalDate == this.effectiveLocalDate &&
+          other.timezone == this.timezone &&
+          other.postedAtUtc == this.postedAtUtc &&
+          other.commandId == this.commandId &&
+          other.note == this.note);
+}
+
+class FundingMovementsCompanion extends UpdateCompanion<FundingMovement> {
+  final Value<String> id;
+  final Value<String> movementType;
+  final Value<String> fundId;
+  final Value<String> accountId;
+  final Value<int> signedAmountCentavos;
+  final Value<String> currency;
+  final Value<String?> groupId;
+  final Value<String> effectiveLocalDate;
+  final Value<String> timezone;
+  final Value<String> postedAtUtc;
+  final Value<String> commandId;
+  final Value<String?> note;
+  final Value<int> rowid;
+  const FundingMovementsCompanion({
+    this.id = const Value.absent(),
+    this.movementType = const Value.absent(),
+    this.fundId = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.signedAmountCentavos = const Value.absent(),
+    this.currency = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.effectiveLocalDate = const Value.absent(),
+    this.timezone = const Value.absent(),
+    this.postedAtUtc = const Value.absent(),
+    this.commandId = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FundingMovementsCompanion.insert({
+    required String id,
+    required String movementType,
+    required String fundId,
+    required String accountId,
+    required int signedAmountCentavos,
+    this.currency = const Value.absent(),
+    this.groupId = const Value.absent(),
+    required String effectiveLocalDate,
+    required String timezone,
+    required String postedAtUtc,
+    required String commandId,
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       movementType = Value(movementType),
+       fundId = Value(fundId),
+       accountId = Value(accountId),
+       signedAmountCentavos = Value(signedAmountCentavos),
+       effectiveLocalDate = Value(effectiveLocalDate),
+       timezone = Value(timezone),
+       postedAtUtc = Value(postedAtUtc),
+       commandId = Value(commandId);
+  static Insertable<FundingMovement> custom({
+    Expression<String>? id,
+    Expression<String>? movementType,
+    Expression<String>? fundId,
+    Expression<String>? accountId,
+    Expression<int>? signedAmountCentavos,
+    Expression<String>? currency,
+    Expression<String>? groupId,
+    Expression<String>? effectiveLocalDate,
+    Expression<String>? timezone,
+    Expression<String>? postedAtUtc,
+    Expression<String>? commandId,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (movementType != null) 'movement_type': movementType,
+      if (fundId != null) 'fund_id': fundId,
+      if (accountId != null) 'account_id': accountId,
+      if (signedAmountCentavos != null)
+        'signed_amount_centavos': signedAmountCentavos,
+      if (currency != null) 'currency': currency,
+      if (groupId != null) 'group_id': groupId,
+      if (effectiveLocalDate != null)
+        'effective_local_date': effectiveLocalDate,
+      if (timezone != null) 'timezone': timezone,
+      if (postedAtUtc != null) 'posted_at_utc': postedAtUtc,
+      if (commandId != null) 'command_id': commandId,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FundingMovementsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? movementType,
+    Value<String>? fundId,
+    Value<String>? accountId,
+    Value<int>? signedAmountCentavos,
+    Value<String>? currency,
+    Value<String?>? groupId,
+    Value<String>? effectiveLocalDate,
+    Value<String>? timezone,
+    Value<String>? postedAtUtc,
+    Value<String>? commandId,
+    Value<String?>? note,
+    Value<int>? rowid,
+  }) {
+    return FundingMovementsCompanion(
+      id: id ?? this.id,
+      movementType: movementType ?? this.movementType,
+      fundId: fundId ?? this.fundId,
+      accountId: accountId ?? this.accountId,
+      signedAmountCentavos: signedAmountCentavos ?? this.signedAmountCentavos,
+      currency: currency ?? this.currency,
+      groupId: groupId ?? this.groupId,
+      effectiveLocalDate: effectiveLocalDate ?? this.effectiveLocalDate,
+      timezone: timezone ?? this.timezone,
+      postedAtUtc: postedAtUtc ?? this.postedAtUtc,
+      commandId: commandId ?? this.commandId,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (movementType.present) {
+      map['movement_type'] = Variable<String>(movementType.value);
+    }
+    if (fundId.present) {
+      map['fund_id'] = Variable<String>(fundId.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (signedAmountCentavos.present) {
+      map['signed_amount_centavos'] = Variable<int>(signedAmountCentavos.value);
+    }
+    if (currency.present) {
+      map['currency'] = Variable<String>(currency.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (effectiveLocalDate.present) {
+      map['effective_local_date'] = Variable<String>(effectiveLocalDate.value);
+    }
+    if (timezone.present) {
+      map['timezone'] = Variable<String>(timezone.value);
+    }
+    if (postedAtUtc.present) {
+      map['posted_at_utc'] = Variable<String>(postedAtUtc.value);
+    }
+    if (commandId.present) {
+      map['command_id'] = Variable<String>(commandId.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FundingMovementsCompanion(')
+          ..write('id: $id, ')
+          ..write('movementType: $movementType, ')
+          ..write('fundId: $fundId, ')
+          ..write('accountId: $accountId, ')
+          ..write('signedAmountCentavos: $signedAmountCentavos, ')
+          ..write('currency: $currency, ')
+          ..write('groupId: $groupId, ')
+          ..write('effectiveLocalDate: $effectiveLocalDate, ')
+          ..write('timezone: $timezone, ')
+          ..write('postedAtUtc: $postedAtUtc, ')
+          ..write('commandId: $commandId, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AccountEligibilityAuditsTable extends AccountEligibilityAudits
+    with TableInfo<$AccountEligibilityAuditsTable, AccountEligibilityAudit> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AccountEligibilityAuditsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES financial_accounts (id)',
+    ),
+  );
+  static const VerificationMeta _previousIsEligibleMeta =
+      const VerificationMeta('previousIsEligible');
+  @override
+  late final GeneratedColumn<bool> previousIsEligible = GeneratedColumn<bool>(
+    'previous_is_eligible',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("previous_is_eligible" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _newIsEligibleMeta = const VerificationMeta(
+    'newIsEligible',
+  );
+  @override
+  late final GeneratedColumn<bool> newIsEligible = GeneratedColumn<bool>(
+    'new_is_eligible',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("new_is_eligible" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _effectiveLocalDateMeta =
+      const VerificationMeta('effectiveLocalDate');
+  @override
+  late final GeneratedColumn<String> effectiveLocalDate =
+      GeneratedColumn<String>(
+        'effective_local_date',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      );
+  static const VerificationMeta _timezoneMeta = const VerificationMeta(
+    'timezone',
+  );
+  @override
+  late final GeneratedColumn<String> timezone = GeneratedColumn<String>(
+    'timezone',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _postedAtUtcMeta = const VerificationMeta(
+    'postedAtUtc',
+  );
+  @override
+  late final GeneratedColumn<String> postedAtUtc = GeneratedColumn<String>(
+    'posted_at_utc',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _commandIdMeta = const VerificationMeta(
+    'commandId',
+  );
+  @override
+  late final GeneratedColumn<String> commandId = GeneratedColumn<String>(
+    'command_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES command_receipts (command_id)',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    accountId,
+    previousIsEligible,
+    newIsEligible,
+    reason,
+    effectiveLocalDate,
+    timezone,
+    postedAtUtc,
+    commandId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'account_eligibility_audits';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AccountEligibilityAudit> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('previous_is_eligible')) {
+      context.handle(
+        _previousIsEligibleMeta,
+        previousIsEligible.isAcceptableOrUnknown(
+          data['previous_is_eligible']!,
+          _previousIsEligibleMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_previousIsEligibleMeta);
+    }
+    if (data.containsKey('new_is_eligible')) {
+      context.handle(
+        _newIsEligibleMeta,
+        newIsEligible.isAcceptableOrUnknown(
+          data['new_is_eligible']!,
+          _newIsEligibleMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_newIsEligibleMeta);
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    if (data.containsKey('effective_local_date')) {
+      context.handle(
+        _effectiveLocalDateMeta,
+        effectiveLocalDate.isAcceptableOrUnknown(
+          data['effective_local_date']!,
+          _effectiveLocalDateMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_effectiveLocalDateMeta);
+    }
+    if (data.containsKey('timezone')) {
+      context.handle(
+        _timezoneMeta,
+        timezone.isAcceptableOrUnknown(data['timezone']!, _timezoneMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timezoneMeta);
+    }
+    if (data.containsKey('posted_at_utc')) {
+      context.handle(
+        _postedAtUtcMeta,
+        postedAtUtc.isAcceptableOrUnknown(
+          data['posted_at_utc']!,
+          _postedAtUtcMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_postedAtUtcMeta);
+    }
+    if (data.containsKey('command_id')) {
+      context.handle(
+        _commandIdMeta,
+        commandId.isAcceptableOrUnknown(data['command_id']!, _commandIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_commandIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AccountEligibilityAudit map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AccountEligibilityAudit(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      previousIsEligible: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}previous_is_eligible'],
+      )!,
+      newIsEligible: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}new_is_eligible'],
+      )!,
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+      effectiveLocalDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effective_local_date'],
+      )!,
+      timezone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}timezone'],
+      )!,
+      postedAtUtc: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}posted_at_utc'],
+      )!,
+      commandId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}command_id'],
+      )!,
+    );
+  }
+
+  @override
+  $AccountEligibilityAuditsTable createAlias(String alias) {
+    return $AccountEligibilityAuditsTable(attachedDatabase, alias);
+  }
+}
+
+class AccountEligibilityAudit extends DataClass
+    implements Insertable<AccountEligibilityAudit> {
+  final String id;
+  final String accountId;
+  final bool previousIsEligible;
+  final bool newIsEligible;
+  final String? reason;
+  final String effectiveLocalDate;
+  final String timezone;
+  final String postedAtUtc;
+  final String commandId;
+  const AccountEligibilityAudit({
+    required this.id,
+    required this.accountId,
+    required this.previousIsEligible,
+    required this.newIsEligible,
+    this.reason,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    required this.postedAtUtc,
+    required this.commandId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['account_id'] = Variable<String>(accountId);
+    map['previous_is_eligible'] = Variable<bool>(previousIsEligible);
+    map['new_is_eligible'] = Variable<bool>(newIsEligible);
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    map['effective_local_date'] = Variable<String>(effectiveLocalDate);
+    map['timezone'] = Variable<String>(timezone);
+    map['posted_at_utc'] = Variable<String>(postedAtUtc);
+    map['command_id'] = Variable<String>(commandId);
+    return map;
+  }
+
+  AccountEligibilityAuditsCompanion toCompanion(bool nullToAbsent) {
+    return AccountEligibilityAuditsCompanion(
+      id: Value(id),
+      accountId: Value(accountId),
+      previousIsEligible: Value(previousIsEligible),
+      newIsEligible: Value(newIsEligible),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+      effectiveLocalDate: Value(effectiveLocalDate),
+      timezone: Value(timezone),
+      postedAtUtc: Value(postedAtUtc),
+      commandId: Value(commandId),
+    );
+  }
+
+  factory AccountEligibilityAudit.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AccountEligibilityAudit(
+      id: serializer.fromJson<String>(json['id']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      previousIsEligible: serializer.fromJson<bool>(json['previousIsEligible']),
+      newIsEligible: serializer.fromJson<bool>(json['newIsEligible']),
+      reason: serializer.fromJson<String?>(json['reason']),
+      effectiveLocalDate: serializer.fromJson<String>(
+        json['effectiveLocalDate'],
+      ),
+      timezone: serializer.fromJson<String>(json['timezone']),
+      postedAtUtc: serializer.fromJson<String>(json['postedAtUtc']),
+      commandId: serializer.fromJson<String>(json['commandId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountId': serializer.toJson<String>(accountId),
+      'previousIsEligible': serializer.toJson<bool>(previousIsEligible),
+      'newIsEligible': serializer.toJson<bool>(newIsEligible),
+      'reason': serializer.toJson<String?>(reason),
+      'effectiveLocalDate': serializer.toJson<String>(effectiveLocalDate),
+      'timezone': serializer.toJson<String>(timezone),
+      'postedAtUtc': serializer.toJson<String>(postedAtUtc),
+      'commandId': serializer.toJson<String>(commandId),
+    };
+  }
+
+  AccountEligibilityAudit copyWith({
+    String? id,
+    String? accountId,
+    bool? previousIsEligible,
+    bool? newIsEligible,
+    Value<String?> reason = const Value.absent(),
+    String? effectiveLocalDate,
+    String? timezone,
+    String? postedAtUtc,
+    String? commandId,
+  }) => AccountEligibilityAudit(
+    id: id ?? this.id,
+    accountId: accountId ?? this.accountId,
+    previousIsEligible: previousIsEligible ?? this.previousIsEligible,
+    newIsEligible: newIsEligible ?? this.newIsEligible,
+    reason: reason.present ? reason.value : this.reason,
+    effectiveLocalDate: effectiveLocalDate ?? this.effectiveLocalDate,
+    timezone: timezone ?? this.timezone,
+    postedAtUtc: postedAtUtc ?? this.postedAtUtc,
+    commandId: commandId ?? this.commandId,
+  );
+  AccountEligibilityAudit copyWithCompanion(
+    AccountEligibilityAuditsCompanion data,
+  ) {
+    return AccountEligibilityAudit(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      previousIsEligible: data.previousIsEligible.present
+          ? data.previousIsEligible.value
+          : this.previousIsEligible,
+      newIsEligible: data.newIsEligible.present
+          ? data.newIsEligible.value
+          : this.newIsEligible,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      effectiveLocalDate: data.effectiveLocalDate.present
+          ? data.effectiveLocalDate.value
+          : this.effectiveLocalDate,
+      timezone: data.timezone.present ? data.timezone.value : this.timezone,
+      postedAtUtc: data.postedAtUtc.present
+          ? data.postedAtUtc.value
+          : this.postedAtUtc,
+      commandId: data.commandId.present ? data.commandId.value : this.commandId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountEligibilityAudit(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('previousIsEligible: $previousIsEligible, ')
+          ..write('newIsEligible: $newIsEligible, ')
+          ..write('reason: $reason, ')
+          ..write('effectiveLocalDate: $effectiveLocalDate, ')
+          ..write('timezone: $timezone, ')
+          ..write('postedAtUtc: $postedAtUtc, ')
+          ..write('commandId: $commandId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    accountId,
+    previousIsEligible,
+    newIsEligible,
+    reason,
+    effectiveLocalDate,
+    timezone,
+    postedAtUtc,
+    commandId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AccountEligibilityAudit &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.previousIsEligible == this.previousIsEligible &&
+          other.newIsEligible == this.newIsEligible &&
+          other.reason == this.reason &&
+          other.effectiveLocalDate == this.effectiveLocalDate &&
+          other.timezone == this.timezone &&
+          other.postedAtUtc == this.postedAtUtc &&
+          other.commandId == this.commandId);
+}
+
+class AccountEligibilityAuditsCompanion
+    extends UpdateCompanion<AccountEligibilityAudit> {
+  final Value<String> id;
+  final Value<String> accountId;
+  final Value<bool> previousIsEligible;
+  final Value<bool> newIsEligible;
+  final Value<String?> reason;
+  final Value<String> effectiveLocalDate;
+  final Value<String> timezone;
+  final Value<String> postedAtUtc;
+  final Value<String> commandId;
+  final Value<int> rowid;
+  const AccountEligibilityAuditsCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.previousIsEligible = const Value.absent(),
+    this.newIsEligible = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.effectiveLocalDate = const Value.absent(),
+    this.timezone = const Value.absent(),
+    this.postedAtUtc = const Value.absent(),
+    this.commandId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AccountEligibilityAuditsCompanion.insert({
+    required String id,
+    required String accountId,
+    required bool previousIsEligible,
+    required bool newIsEligible,
+    this.reason = const Value.absent(),
+    required String effectiveLocalDate,
+    required String timezone,
+    required String postedAtUtc,
+    required String commandId,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       accountId = Value(accountId),
+       previousIsEligible = Value(previousIsEligible),
+       newIsEligible = Value(newIsEligible),
+       effectiveLocalDate = Value(effectiveLocalDate),
+       timezone = Value(timezone),
+       postedAtUtc = Value(postedAtUtc),
+       commandId = Value(commandId);
+  static Insertable<AccountEligibilityAudit> custom({
+    Expression<String>? id,
+    Expression<String>? accountId,
+    Expression<bool>? previousIsEligible,
+    Expression<bool>? newIsEligible,
+    Expression<String>? reason,
+    Expression<String>? effectiveLocalDate,
+    Expression<String>? timezone,
+    Expression<String>? postedAtUtc,
+    Expression<String>? commandId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (previousIsEligible != null)
+        'previous_is_eligible': previousIsEligible,
+      if (newIsEligible != null) 'new_is_eligible': newIsEligible,
+      if (reason != null) 'reason': reason,
+      if (effectiveLocalDate != null)
+        'effective_local_date': effectiveLocalDate,
+      if (timezone != null) 'timezone': timezone,
+      if (postedAtUtc != null) 'posted_at_utc': postedAtUtc,
+      if (commandId != null) 'command_id': commandId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AccountEligibilityAuditsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? accountId,
+    Value<bool>? previousIsEligible,
+    Value<bool>? newIsEligible,
+    Value<String?>? reason,
+    Value<String>? effectiveLocalDate,
+    Value<String>? timezone,
+    Value<String>? postedAtUtc,
+    Value<String>? commandId,
+    Value<int>? rowid,
+  }) {
+    return AccountEligibilityAuditsCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      previousIsEligible: previousIsEligible ?? this.previousIsEligible,
+      newIsEligible: newIsEligible ?? this.newIsEligible,
+      reason: reason ?? this.reason,
+      effectiveLocalDate: effectiveLocalDate ?? this.effectiveLocalDate,
+      timezone: timezone ?? this.timezone,
+      postedAtUtc: postedAtUtc ?? this.postedAtUtc,
+      commandId: commandId ?? this.commandId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (previousIsEligible.present) {
+      map['previous_is_eligible'] = Variable<bool>(previousIsEligible.value);
+    }
+    if (newIsEligible.present) {
+      map['new_is_eligible'] = Variable<bool>(newIsEligible.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (effectiveLocalDate.present) {
+      map['effective_local_date'] = Variable<String>(effectiveLocalDate.value);
+    }
+    if (timezone.present) {
+      map['timezone'] = Variable<String>(timezone.value);
+    }
+    if (postedAtUtc.present) {
+      map['posted_at_utc'] = Variable<String>(postedAtUtc.value);
+    }
+    if (commandId.present) {
+      map['command_id'] = Variable<String>(commandId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountEligibilityAuditsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('previousIsEligible: $previousIsEligible, ')
+          ..write('newIsEligible: $newIsEligible, ')
+          ..write('reason: $reason, ')
+          ..write('effectiveLocalDate: $effectiveLocalDate, ')
+          ..write('timezone: $timezone, ')
+          ..write('postedAtUtc: $postedAtUtc, ')
+          ..write('commandId: $commandId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$BadyetDatabase extends GeneratedDatabase {
   _$BadyetDatabase(QueryExecutor e) : super(e);
   $BadyetDatabaseManager get managers => $BadyetDatabaseManager(this);
@@ -7680,6 +9820,13 @@ abstract class _$BadyetDatabase extends GeneratedDatabase {
   late final $FinancialRhythmsTable financialRhythms = $FinancialRhythmsTable(
     this,
   );
+  late final $SavingsFundsTable savingsFunds = $SavingsFundsTable(this);
+  late final $SavingsTargetsTable savingsTargets = $SavingsTargetsTable(this);
+  late final $FundingMovementsTable fundingMovements = $FundingMovementsTable(
+    this,
+  );
+  late final $AccountEligibilityAuditsTable accountEligibilityAudits =
+      $AccountEligibilityAuditsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7700,6 +9847,10 @@ abstract class _$BadyetDatabase extends GeneratedDatabase {
     paymentApplications,
     reservationMovements,
     financialRhythms,
+    savingsFunds,
+    savingsTargets,
+    fundingMovements,
+    accountEligibilityAudits,
   ];
 }
 
@@ -7989,6 +10140,83 @@ final class $$CommandReceiptsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$SavingsTargetsTable, List<SavingsTarget>>
+  _savingsTargetsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.savingsTargets,
+        aliasName: 'command_receipts__command_id__savings_targets__command_id',
+      );
+
+  $$SavingsTargetsTableProcessedTableManager get savingsTargetsRefs {
+    final manager = $$SavingsTargetsTableTableManager($_db, $_db.savingsTargets)
+        .filter(
+          (f) => f.commandId.commandId.sqlEquals(
+            $_itemColumn<String>('command_id')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_savingsTargetsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$FundingMovementsTable, List<FundingMovement>>
+  _fundingMovementsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.fundingMovements,
+        aliasName:
+            'command_receipts__command_id__funding_movements__command_id',
+      );
+
+  $$FundingMovementsTableProcessedTableManager get fundingMovementsRefs {
+    final manager =
+        $$FundingMovementsTableTableManager($_db, $_db.fundingMovements).filter(
+          (f) => f.commandId.commandId.sqlEquals(
+            $_itemColumn<String>('command_id')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _fundingMovementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $AccountEligibilityAuditsTable,
+    List<AccountEligibilityAudit>
+  >
+  _accountEligibilityAuditsRefsTable(
+    _$BadyetDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.accountEligibilityAudits,
+    aliasName:
+        'command_receipts__command_id__account_eligibility_audits__command_id',
+  );
+
+  $$AccountEligibilityAuditsTableProcessedTableManager
+  get accountEligibilityAuditsRefs {
+    final manager =
+        $$AccountEligibilityAuditsTableTableManager(
+          $_db,
+          $_db.accountEligibilityAudits,
+        ).filter(
+          (f) => f.commandId.commandId.sqlEquals(
+            $_itemColumn<String>('command_id')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _accountEligibilityAuditsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$CommandReceiptsTableFilterComposer
@@ -8102,6 +10330,83 @@ class $$CommandReceiptsTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> savingsTargetsRefs(
+    Expression<bool> Function($$SavingsTargetsTableFilterComposer f) f,
+  ) {
+    final $$SavingsTargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.savingsTargets,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsTargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> fundingMovementsRefs(
+    Expression<bool> Function($$FundingMovementsTableFilterComposer f) f,
+  ) {
+    final $$FundingMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.fundingMovements,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FundingMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.fundingMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> accountEligibilityAuditsRefs(
+    Expression<bool> Function($$AccountEligibilityAuditsTableFilterComposer f)
+    f,
+  ) {
+    final $$AccountEligibilityAuditsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.commandId,
+          referencedTable: $db.accountEligibilityAudits,
+          getReferencedColumn: (t) => t.commandId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AccountEligibilityAuditsTableFilterComposer(
+                $db: $db,
+                $table: $db.accountEligibilityAudits,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -8259,6 +10564,83 @@ class $$CommandReceiptsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> savingsTargetsRefs<T extends Object>(
+    Expression<T> Function($$SavingsTargetsTableAnnotationComposer a) f,
+  ) {
+    final $$SavingsTargetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.savingsTargets,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsTargetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> fundingMovementsRefs<T extends Object>(
+    Expression<T> Function($$FundingMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$FundingMovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.fundingMovements,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FundingMovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.fundingMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> accountEligibilityAuditsRefs<T extends Object>(
+    Expression<T> Function($$AccountEligibilityAuditsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$AccountEligibilityAuditsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.commandId,
+          referencedTable: $db.accountEligibilityAudits,
+          getReferencedColumn: (t) => t.commandId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AccountEligibilityAuditsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.accountEligibilityAudits,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$CommandReceiptsTableTableManager
@@ -8278,6 +10660,9 @@ class $$CommandReceiptsTableTableManager
             bool openingCheckpointsRefs,
             bool ledgerEventsRefs,
             bool reservationMovementsRefs,
+            bool savingsTargetsRefs,
+            bool fundingMovementsRefs,
+            bool accountEligibilityAuditsRefs,
           })
         > {
   $$CommandReceiptsTableTableManager(
@@ -8342,6 +10727,9 @@ class $$CommandReceiptsTableTableManager
                 openingCheckpointsRefs = false,
                 ledgerEventsRefs = false,
                 reservationMovementsRefs = false,
+                savingsTargetsRefs = false,
+                fundingMovementsRefs = false,
+                accountEligibilityAuditsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -8349,6 +10737,10 @@ class $$CommandReceiptsTableTableManager
                     if (openingCheckpointsRefs) db.openingCheckpoints,
                     if (ledgerEventsRefs) db.ledgerEvents,
                     if (reservationMovementsRefs) db.reservationMovements,
+                    if (savingsTargetsRefs) db.savingsTargets,
+                    if (fundingMovementsRefs) db.fundingMovements,
+                    if (accountEligibilityAuditsRefs)
+                      db.accountEligibilityAudits,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -8413,6 +10805,66 @@ class $$CommandReceiptsTableTableManager
                           referencedColumn: 'command_id',
                           typedResults: items,
                         ),
+                      if (savingsTargetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CommandReceipt,
+                          $CommandReceiptsTable,
+                          SavingsTarget,
+                          $SavingsTargetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CommandReceiptsTableReferences
+                              ._savingsTargetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CommandReceiptsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).savingsTargetsRefs,
+                          currentColumn: 'command_id',
+                          referencedColumn: 'command_id',
+                          typedResults: items,
+                        ),
+                      if (fundingMovementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CommandReceipt,
+                          $CommandReceiptsTable,
+                          FundingMovement,
+                          $FundingMovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CommandReceiptsTableReferences
+                              ._fundingMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CommandReceiptsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).fundingMovementsRefs,
+                          currentColumn: 'command_id',
+                          referencedColumn: 'command_id',
+                          typedResults: items,
+                        ),
+                      if (accountEligibilityAuditsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          CommandReceipt,
+                          $CommandReceiptsTable,
+                          AccountEligibilityAudit,
+                          $AccountEligibilityAuditsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$CommandReceiptsTableReferences
+                              ._accountEligibilityAuditsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$CommandReceiptsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).accountEligibilityAuditsRefs,
+                          currentColumn: 'command_id',
+                          referencedColumn: 'command_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -8437,6 +10889,9 @@ typedef $$CommandReceiptsTableProcessedTableManager =
         bool openingCheckpointsRefs,
         bool ledgerEventsRefs,
         bool reservationMovementsRefs,
+        bool savingsTargetsRefs,
+        bool fundingMovementsRefs,
+        bool accountEligibilityAuditsRefs,
       })
     >;
 typedef $$FinancialAccountsTableCreateCompanionBuilder =
@@ -8531,6 +10986,53 @@ final class $$FinancialAccountsTableReferences
 
     final cache = $_typedResult.readTableOrNull(
       _reservationMovementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$FundingMovementsTable, List<FundingMovement>>
+  _fundingMovementsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.fundingMovements,
+        aliasName: 'financial_accounts__id__funding_movements__account_id',
+      );
+
+  $$FundingMovementsTableProcessedTableManager get fundingMovementsRefs {
+    final manager = $$FundingMovementsTableTableManager(
+      $_db,
+      $_db.fundingMovements,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _fundingMovementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<
+    $AccountEligibilityAuditsTable,
+    List<AccountEligibilityAudit>
+  >
+  _accountEligibilityAuditsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.accountEligibilityAudits,
+        aliasName:
+            'financial_accounts__id__account_eligibility_audits__account_id',
+      );
+
+  $$AccountEligibilityAuditsTableProcessedTableManager
+  get accountEligibilityAuditsRefs {
+    final manager = $$AccountEligibilityAuditsTableTableManager(
+      $_db,
+      $_db.accountEligibilityAudits,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _accountEligibilityAuditsRefsTable($_db),
     );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
@@ -8649,6 +11151,58 @@ class $$FinancialAccountsTableFilterComposer
                 $removeJoinBuilderFromRootComposer,
           ),
     );
+    return f(composer);
+  }
+
+  Expression<bool> fundingMovementsRefs(
+    Expression<bool> Function($$FundingMovementsTableFilterComposer f) f,
+  ) {
+    final $$FundingMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.fundingMovements,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FundingMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.fundingMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> accountEligibilityAuditsRefs(
+    Expression<bool> Function($$AccountEligibilityAuditsTableFilterComposer f)
+    f,
+  ) {
+    final $$AccountEligibilityAuditsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.accountEligibilityAudits,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AccountEligibilityAuditsTableFilterComposer(
+                $db: $db,
+                $table: $db.accountEligibilityAudits,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
     return f(composer);
   }
 }
@@ -8804,6 +11358,58 @@ class $$FinancialAccountsTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> fundingMovementsRefs<T extends Object>(
+    Expression<T> Function($$FundingMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$FundingMovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.fundingMovements,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FundingMovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.fundingMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> accountEligibilityAuditsRefs<T extends Object>(
+    Expression<T> Function($$AccountEligibilityAuditsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$AccountEligibilityAuditsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.accountEligibilityAudits,
+          getReferencedColumn: (t) => t.accountId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$AccountEligibilityAuditsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.accountEligibilityAudits,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$FinancialAccountsTableTableManager
@@ -8823,6 +11429,8 @@ class $$FinancialAccountsTableTableManager
             bool openingCheckpointsRefs,
             bool cashEffectsRefs,
             bool reservationMovementsRefs,
+            bool fundingMovementsRefs,
+            bool accountEligibilityAuditsRefs,
           })
         > {
   $$FinancialAccountsTableTableManager(
@@ -8890,6 +11498,8 @@ class $$FinancialAccountsTableTableManager
                 openingCheckpointsRefs = false,
                 cashEffectsRefs = false,
                 reservationMovementsRefs = false,
+                fundingMovementsRefs = false,
+                accountEligibilityAuditsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -8897,6 +11507,9 @@ class $$FinancialAccountsTableTableManager
                     if (openingCheckpointsRefs) db.openingCheckpoints,
                     if (cashEffectsRefs) db.cashEffects,
                     if (reservationMovementsRefs) db.reservationMovements,
+                    if (fundingMovementsRefs) db.fundingMovements,
+                    if (accountEligibilityAuditsRefs)
+                      db.accountEligibilityAudits,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -8961,6 +11574,46 @@ class $$FinancialAccountsTableTableManager
                           referencedColumn: 'account_id',
                           typedResults: items,
                         ),
+                      if (fundingMovementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FinancialAccount,
+                          $FinancialAccountsTable,
+                          FundingMovement,
+                          $FundingMovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FinancialAccountsTableReferences
+                              ._fundingMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinancialAccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).fundingMovementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
+                      if (accountEligibilityAuditsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FinancialAccount,
+                          $FinancialAccountsTable,
+                          AccountEligibilityAudit,
+                          $AccountEligibilityAuditsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$FinancialAccountsTableReferences
+                              ._accountEligibilityAuditsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$FinancialAccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).accountEligibilityAuditsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -8985,6 +11638,8 @@ typedef $$FinancialAccountsTableProcessedTableManager =
         bool openingCheckpointsRefs,
         bool cashEffectsRefs,
         bool reservationMovementsRefs,
+        bool fundingMovementsRefs,
+        bool accountEligibilityAuditsRefs,
       })
     >;
 typedef $$OpeningCheckpointsTableCreateCompanionBuilder =
@@ -15378,6 +18033,2001 @@ typedef $$FinancialRhythmsTableProcessedTableManager =
       FinancialRhythm,
       PrefetchHooks Function()
     >;
+typedef $$SavingsFundsTableCreateCompanionBuilder =
+    SavingsFundsCompanion Function({
+      required String id,
+      required String name,
+      Value<String?> archivedAtUtc,
+      required String createdAtUtc,
+      Value<int> rowid,
+    });
+typedef $$SavingsFundsTableUpdateCompanionBuilder =
+    SavingsFundsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String?> archivedAtUtc,
+      Value<String> createdAtUtc,
+      Value<int> rowid,
+    });
+
+final class $$SavingsFundsTableReferences
+    extends BaseReferences<_$BadyetDatabase, $SavingsFundsTable, SavingsFund> {
+  $$SavingsFundsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$SavingsTargetsTable, List<SavingsTarget>>
+  _savingsTargetsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.savingsTargets,
+        aliasName: 'savings_funds__id__savings_targets__fund_id',
+      );
+
+  $$SavingsTargetsTableProcessedTableManager get savingsTargetsRefs {
+    final manager = $$SavingsTargetsTableTableManager(
+      $_db,
+      $_db.savingsTargets,
+    ).filter((f) => f.fundId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_savingsTargetsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$FundingMovementsTable, List<FundingMovement>>
+  _fundingMovementsRefsTable(_$BadyetDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.fundingMovements,
+        aliasName: 'savings_funds__id__funding_movements__fund_id',
+      );
+
+  $$FundingMovementsTableProcessedTableManager get fundingMovementsRefs {
+    final manager = $$FundingMovementsTableTableManager(
+      $_db,
+      $_db.fundingMovements,
+    ).filter((f) => f.fundId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _fundingMovementsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SavingsFundsTableFilterComposer
+    extends Composer<_$BadyetDatabase, $SavingsFundsTable> {
+  $$SavingsFundsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get archivedAtUtc => $composableBuilder(
+    column: $table.archivedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> savingsTargetsRefs(
+    Expression<bool> Function($$SavingsTargetsTableFilterComposer f) f,
+  ) {
+    final $$SavingsTargetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsTargets,
+      getReferencedColumn: (t) => t.fundId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsTargetsTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> fundingMovementsRefs(
+    Expression<bool> Function($$FundingMovementsTableFilterComposer f) f,
+  ) {
+    final $$FundingMovementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.fundingMovements,
+      getReferencedColumn: (t) => t.fundId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FundingMovementsTableFilterComposer(
+            $db: $db,
+            $table: $db.fundingMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SavingsFundsTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $SavingsFundsTable> {
+  $$SavingsFundsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get archivedAtUtc => $composableBuilder(
+    column: $table.archivedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SavingsFundsTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $SavingsFundsTable> {
+  $$SavingsFundsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get archivedAtUtc => $composableBuilder(
+    column: $table.archivedAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdAtUtc => $composableBuilder(
+    column: $table.createdAtUtc,
+    builder: (column) => column,
+  );
+
+  Expression<T> savingsTargetsRefs<T extends Object>(
+    Expression<T> Function($$SavingsTargetsTableAnnotationComposer a) f,
+  ) {
+    final $$SavingsTargetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.savingsTargets,
+      getReferencedColumn: (t) => t.fundId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsTargetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsTargets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> fundingMovementsRefs<T extends Object>(
+    Expression<T> Function($$FundingMovementsTableAnnotationComposer a) f,
+  ) {
+    final $$FundingMovementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.fundingMovements,
+      getReferencedColumn: (t) => t.fundId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FundingMovementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.fundingMovements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SavingsFundsTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $SavingsFundsTable,
+          SavingsFund,
+          $$SavingsFundsTableFilterComposer,
+          $$SavingsFundsTableOrderingComposer,
+          $$SavingsFundsTableAnnotationComposer,
+          $$SavingsFundsTableCreateCompanionBuilder,
+          $$SavingsFundsTableUpdateCompanionBuilder,
+          (SavingsFund, $$SavingsFundsTableReferences),
+          SavingsFund,
+          PrefetchHooks Function({
+            bool savingsTargetsRefs,
+            bool fundingMovementsRefs,
+          })
+        > {
+  $$SavingsFundsTableTableManager(_$BadyetDatabase db, $SavingsFundsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavingsFundsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavingsFundsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavingsFundsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> archivedAtUtc = const Value.absent(),
+                Value<String> createdAtUtc = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavingsFundsCompanion(
+                id: id,
+                name: name,
+                archivedAtUtc: archivedAtUtc,
+                createdAtUtc: createdAtUtc,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String?> archivedAtUtc = const Value.absent(),
+                required String createdAtUtc,
+                Value<int> rowid = const Value.absent(),
+              }) => SavingsFundsCompanion.insert(
+                id: id,
+                name: name,
+                archivedAtUtc: archivedAtUtc,
+                createdAtUtc: createdAtUtc,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavingsFundsTable, SavingsFund>(table),
+                  $$SavingsFundsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({savingsTargetsRefs = false, fundingMovementsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (savingsTargetsRefs) db.savingsTargets,
+                    if (fundingMovementsRefs) db.fundingMovements,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (savingsTargetsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SavingsFund,
+                          $SavingsFundsTable,
+                          SavingsTarget,
+                          $SavingsTargetsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SavingsFundsTableReferences
+                              ._savingsTargetsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SavingsFundsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).savingsTargetsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'fund_id',
+                          typedResults: items,
+                        ),
+                      if (fundingMovementsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          SavingsFund,
+                          $SavingsFundsTable,
+                          FundingMovement,
+                          $FundingMovementsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SavingsFundsTableReferences
+                              ._fundingMovementsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SavingsFundsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).fundingMovementsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'fund_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$SavingsFundsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $SavingsFundsTable,
+      SavingsFund,
+      $$SavingsFundsTableFilterComposer,
+      $$SavingsFundsTableOrderingComposer,
+      $$SavingsFundsTableAnnotationComposer,
+      $$SavingsFundsTableCreateCompanionBuilder,
+      $$SavingsFundsTableUpdateCompanionBuilder,
+      (SavingsFund, $$SavingsFundsTableReferences),
+      SavingsFund,
+      PrefetchHooks Function({
+        bool savingsTargetsRefs,
+        bool fundingMovementsRefs,
+      })
+    >;
+typedef $$SavingsTargetsTableCreateCompanionBuilder =
+    SavingsTargetsCompanion Function({
+      required String id,
+      required String fundId,
+      required int targetAmountCentavos,
+      Value<String> currency,
+      Value<String?> targetLocalDate,
+      required String effectiveAtUtc,
+      required String commandId,
+      Value<int> rowid,
+    });
+typedef $$SavingsTargetsTableUpdateCompanionBuilder =
+    SavingsTargetsCompanion Function({
+      Value<String> id,
+      Value<String> fundId,
+      Value<int> targetAmountCentavos,
+      Value<String> currency,
+      Value<String?> targetLocalDate,
+      Value<String> effectiveAtUtc,
+      Value<String> commandId,
+      Value<int> rowid,
+    });
+
+final class $$SavingsTargetsTableReferences
+    extends
+        BaseReferences<_$BadyetDatabase, $SavingsTargetsTable, SavingsTarget> {
+  $$SavingsTargetsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SavingsFundsTable _fundIdTable(_$BadyetDatabase db) => db.savingsFunds
+      .createAlias('savings_targets__fund_id__savings_funds__id');
+
+  $$SavingsFundsTableProcessedTableManager get fundId {
+    final $_column = $_itemColumn<String>('fund_id')!;
+
+    final manager = $$SavingsFundsTableTableManager(
+      $_db,
+      $_db.savingsFunds,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_fundIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CommandReceiptsTable _commandIdTable(_$BadyetDatabase db) => db
+      .commandReceipts
+      .createAlias('savings_targets__command_id__command_receipts__command_id');
+
+  $$CommandReceiptsTableProcessedTableManager get commandId {
+    final $_column = $_itemColumn<String>('command_id')!;
+
+    final manager = $$CommandReceiptsTableTableManager(
+      $_db,
+      $_db.commandReceipts,
+    ).filter((f) => f.commandId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_commandIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SavingsTargetsTableFilterComposer
+    extends Composer<_$BadyetDatabase, $SavingsTargetsTable> {
+  $$SavingsTargetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetAmountCentavos => $composableBuilder(
+    column: $table.targetAmountCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetLocalDate => $composableBuilder(
+    column: $table.targetLocalDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get effectiveAtUtc => $composableBuilder(
+    column: $table.effectiveAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SavingsFundsTableFilterComposer get fundId {
+    final $$SavingsFundsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fundId,
+      referencedTable: $db.savingsFunds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsFundsTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsFunds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CommandReceiptsTableFilterComposer get commandId {
+    final $$CommandReceiptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableFilterComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavingsTargetsTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $SavingsTargetsTable> {
+  $$SavingsTargetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetAmountCentavos => $composableBuilder(
+    column: $table.targetAmountCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetLocalDate => $composableBuilder(
+    column: $table.targetLocalDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get effectiveAtUtc => $composableBuilder(
+    column: $table.effectiveAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SavingsFundsTableOrderingComposer get fundId {
+    final $$SavingsFundsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fundId,
+      referencedTable: $db.savingsFunds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsFundsTableOrderingComposer(
+            $db: $db,
+            $table: $db.savingsFunds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CommandReceiptsTableOrderingComposer get commandId {
+    final $$CommandReceiptsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableOrderingComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavingsTargetsTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $SavingsTargetsTable> {
+  $$SavingsTargetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get targetAmountCentavos => $composableBuilder(
+    column: $table.targetAmountCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get targetLocalDate => $composableBuilder(
+    column: $table.targetLocalDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get effectiveAtUtc => $composableBuilder(
+    column: $table.effectiveAtUtc,
+    builder: (column) => column,
+  );
+
+  $$SavingsFundsTableAnnotationComposer get fundId {
+    final $$SavingsFundsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fundId,
+      referencedTable: $db.savingsFunds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsFundsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsFunds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CommandReceiptsTableAnnotationComposer get commandId {
+    final $$CommandReceiptsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SavingsTargetsTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $SavingsTargetsTable,
+          SavingsTarget,
+          $$SavingsTargetsTableFilterComposer,
+          $$SavingsTargetsTableOrderingComposer,
+          $$SavingsTargetsTableAnnotationComposer,
+          $$SavingsTargetsTableCreateCompanionBuilder,
+          $$SavingsTargetsTableUpdateCompanionBuilder,
+          (SavingsTarget, $$SavingsTargetsTableReferences),
+          SavingsTarget,
+          PrefetchHooks Function({bool fundId, bool commandId})
+        > {
+  $$SavingsTargetsTableTableManager(
+    _$BadyetDatabase db,
+    $SavingsTargetsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavingsTargetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavingsTargetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavingsTargetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> fundId = const Value.absent(),
+                Value<int> targetAmountCentavos = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String?> targetLocalDate = const Value.absent(),
+                Value<String> effectiveAtUtc = const Value.absent(),
+                Value<String> commandId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavingsTargetsCompanion(
+                id: id,
+                fundId: fundId,
+                targetAmountCentavos: targetAmountCentavos,
+                currency: currency,
+                targetLocalDate: targetLocalDate,
+                effectiveAtUtc: effectiveAtUtc,
+                commandId: commandId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String fundId,
+                required int targetAmountCentavos,
+                Value<String> currency = const Value.absent(),
+                Value<String?> targetLocalDate = const Value.absent(),
+                required String effectiveAtUtc,
+                required String commandId,
+                Value<int> rowid = const Value.absent(),
+              }) => SavingsTargetsCompanion.insert(
+                id: id,
+                fundId: fundId,
+                targetAmountCentavos: targetAmountCentavos,
+                currency: currency,
+                targetLocalDate: targetLocalDate,
+                effectiveAtUtc: effectiveAtUtc,
+                commandId: commandId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavingsTargetsTable, SavingsTarget>(table),
+                  $$SavingsTargetsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({fundId = false, commandId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (fundId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.fundId,
+                        referencedTable: $$SavingsTargetsTableReferences
+                            ._fundIdTable(db),
+                        referencedColumn: $$SavingsTargetsTableReferences
+                            ._fundIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (commandId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.commandId,
+                        referencedTable: $$SavingsTargetsTableReferences
+                            ._commandIdTable(db),
+                        referencedColumn: $$SavingsTargetsTableReferences
+                            ._commandIdTable(db)
+                            .commandId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SavingsTargetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $SavingsTargetsTable,
+      SavingsTarget,
+      $$SavingsTargetsTableFilterComposer,
+      $$SavingsTargetsTableOrderingComposer,
+      $$SavingsTargetsTableAnnotationComposer,
+      $$SavingsTargetsTableCreateCompanionBuilder,
+      $$SavingsTargetsTableUpdateCompanionBuilder,
+      (SavingsTarget, $$SavingsTargetsTableReferences),
+      SavingsTarget,
+      PrefetchHooks Function({bool fundId, bool commandId})
+    >;
+typedef $$FundingMovementsTableCreateCompanionBuilder =
+    FundingMovementsCompanion Function({
+      required String id,
+      required String movementType,
+      required String fundId,
+      required String accountId,
+      required int signedAmountCentavos,
+      Value<String> currency,
+      Value<String?> groupId,
+      required String effectiveLocalDate,
+      required String timezone,
+      required String postedAtUtc,
+      required String commandId,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+typedef $$FundingMovementsTableUpdateCompanionBuilder =
+    FundingMovementsCompanion Function({
+      Value<String> id,
+      Value<String> movementType,
+      Value<String> fundId,
+      Value<String> accountId,
+      Value<int> signedAmountCentavos,
+      Value<String> currency,
+      Value<String?> groupId,
+      Value<String> effectiveLocalDate,
+      Value<String> timezone,
+      Value<String> postedAtUtc,
+      Value<String> commandId,
+      Value<String?> note,
+      Value<int> rowid,
+    });
+
+final class $$FundingMovementsTableReferences
+    extends
+        BaseReferences<
+          _$BadyetDatabase,
+          $FundingMovementsTable,
+          FundingMovement
+        > {
+  $$FundingMovementsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $SavingsFundsTable _fundIdTable(_$BadyetDatabase db) => db.savingsFunds
+      .createAlias('funding_movements__fund_id__savings_funds__id');
+
+  $$SavingsFundsTableProcessedTableManager get fundId {
+    final $_column = $_itemColumn<String>('fund_id')!;
+
+    final manager = $$SavingsFundsTableTableManager(
+      $_db,
+      $_db.savingsFunds,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_fundIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $FinancialAccountsTable _accountIdTable(_$BadyetDatabase db) => db
+      .financialAccounts
+      .createAlias('funding_movements__account_id__financial_accounts__id');
+
+  $$FinancialAccountsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$FinancialAccountsTableTableManager(
+      $_db,
+      $_db.financialAccounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CommandReceiptsTable _commandIdTable(_$BadyetDatabase db) =>
+      db.commandReceipts.createAlias(
+        'funding_movements__command_id__command_receipts__command_id',
+      );
+
+  $$CommandReceiptsTableProcessedTableManager get commandId {
+    final $_column = $_itemColumn<String>('command_id')!;
+
+    final manager = $$CommandReceiptsTableTableManager(
+      $_db,
+      $_db.commandReceipts,
+    ).filter((f) => f.commandId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_commandIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FundingMovementsTableFilterComposer
+    extends Composer<_$BadyetDatabase, $FundingMovementsTable> {
+  $$FundingMovementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get movementType => $composableBuilder(
+    column: $table.movementType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get signedAmountCentavos => $composableBuilder(
+    column: $table.signedAmountCentavos,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get effectiveLocalDate => $composableBuilder(
+    column: $table.effectiveLocalDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get postedAtUtc => $composableBuilder(
+    column: $table.postedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SavingsFundsTableFilterComposer get fundId {
+    final $$SavingsFundsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fundId,
+      referencedTable: $db.savingsFunds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsFundsTableFilterComposer(
+            $db: $db,
+            $table: $db.savingsFunds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FinancialAccountsTableFilterComposer get accountId {
+    final $$FinancialAccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.financialAccounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialAccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.financialAccounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CommandReceiptsTableFilterComposer get commandId {
+    final $$CommandReceiptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableFilterComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FundingMovementsTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $FundingMovementsTable> {
+  $$FundingMovementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get movementType => $composableBuilder(
+    column: $table.movementType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get signedAmountCentavos => $composableBuilder(
+    column: $table.signedAmountCentavos,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currency => $composableBuilder(
+    column: $table.currency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get groupId => $composableBuilder(
+    column: $table.groupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get effectiveLocalDate => $composableBuilder(
+    column: $table.effectiveLocalDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get postedAtUtc => $composableBuilder(
+    column: $table.postedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SavingsFundsTableOrderingComposer get fundId {
+    final $$SavingsFundsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fundId,
+      referencedTable: $db.savingsFunds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsFundsTableOrderingComposer(
+            $db: $db,
+            $table: $db.savingsFunds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FinancialAccountsTableOrderingComposer get accountId {
+    final $$FinancialAccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.financialAccounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialAccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.financialAccounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CommandReceiptsTableOrderingComposer get commandId {
+    final $$CommandReceiptsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableOrderingComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FundingMovementsTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $FundingMovementsTable> {
+  $$FundingMovementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get movementType => $composableBuilder(
+    column: $table.movementType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get signedAmountCentavos => $composableBuilder(
+    column: $table.signedAmountCentavos,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currency =>
+      $composableBuilder(column: $table.currency, builder: (column) => column);
+
+  GeneratedColumn<String> get groupId =>
+      $composableBuilder(column: $table.groupId, builder: (column) => column);
+
+  GeneratedColumn<String> get effectiveLocalDate => $composableBuilder(
+    column: $table.effectiveLocalDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get timezone =>
+      $composableBuilder(column: $table.timezone, builder: (column) => column);
+
+  GeneratedColumn<String> get postedAtUtc => $composableBuilder(
+    column: $table.postedAtUtc,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+
+  $$SavingsFundsTableAnnotationComposer get fundId {
+    final $$SavingsFundsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fundId,
+      referencedTable: $db.savingsFunds,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SavingsFundsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.savingsFunds,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$FinancialAccountsTableAnnotationComposer get accountId {
+    final $$FinancialAccountsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.accountId,
+          referencedTable: $db.financialAccounts,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinancialAccountsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financialAccounts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$CommandReceiptsTableAnnotationComposer get commandId {
+    final $$CommandReceiptsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FundingMovementsTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $FundingMovementsTable,
+          FundingMovement,
+          $$FundingMovementsTableFilterComposer,
+          $$FundingMovementsTableOrderingComposer,
+          $$FundingMovementsTableAnnotationComposer,
+          $$FundingMovementsTableCreateCompanionBuilder,
+          $$FundingMovementsTableUpdateCompanionBuilder,
+          (FundingMovement, $$FundingMovementsTableReferences),
+          FundingMovement,
+          PrefetchHooks Function({bool fundId, bool accountId, bool commandId})
+        > {
+  $$FundingMovementsTableTableManager(
+    _$BadyetDatabase db,
+    $FundingMovementsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FundingMovementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FundingMovementsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FundingMovementsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> movementType = const Value.absent(),
+                Value<String> fundId = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<int> signedAmountCentavos = const Value.absent(),
+                Value<String> currency = const Value.absent(),
+                Value<String?> groupId = const Value.absent(),
+                Value<String> effectiveLocalDate = const Value.absent(),
+                Value<String> timezone = const Value.absent(),
+                Value<String> postedAtUtc = const Value.absent(),
+                Value<String> commandId = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FundingMovementsCompanion(
+                id: id,
+                movementType: movementType,
+                fundId: fundId,
+                accountId: accountId,
+                signedAmountCentavos: signedAmountCentavos,
+                currency: currency,
+                groupId: groupId,
+                effectiveLocalDate: effectiveLocalDate,
+                timezone: timezone,
+                postedAtUtc: postedAtUtc,
+                commandId: commandId,
+                note: note,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String movementType,
+                required String fundId,
+                required String accountId,
+                required int signedAmountCentavos,
+                Value<String> currency = const Value.absent(),
+                Value<String?> groupId = const Value.absent(),
+                required String effectiveLocalDate,
+                required String timezone,
+                required String postedAtUtc,
+                required String commandId,
+                Value<String?> note = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FundingMovementsCompanion.insert(
+                id: id,
+                movementType: movementType,
+                fundId: fundId,
+                accountId: accountId,
+                signedAmountCentavos: signedAmountCentavos,
+                currency: currency,
+                groupId: groupId,
+                effectiveLocalDate: effectiveLocalDate,
+                timezone: timezone,
+                postedAtUtc: postedAtUtc,
+                commandId: commandId,
+                note: note,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FundingMovementsTable, FundingMovement>(table),
+                  $$FundingMovementsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({fundId = false, accountId = false, commandId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (fundId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.fundId,
+                            referencedTable: $$FundingMovementsTableReferences
+                                ._fundIdTable(db),
+                            referencedColumn: $$FundingMovementsTableReferences
+                                ._fundIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (accountId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.accountId,
+                            referencedTable: $$FundingMovementsTableReferences
+                                ._accountIdTable(db),
+                            referencedColumn: $$FundingMovementsTableReferences
+                                ._accountIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+                        if (commandId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.commandId,
+                            referencedTable: $$FundingMovementsTableReferences
+                                ._commandIdTable(db),
+                            referencedColumn: $$FundingMovementsTableReferences
+                                ._commandIdTable(db)
+                                .commandId,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$FundingMovementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $FundingMovementsTable,
+      FundingMovement,
+      $$FundingMovementsTableFilterComposer,
+      $$FundingMovementsTableOrderingComposer,
+      $$FundingMovementsTableAnnotationComposer,
+      $$FundingMovementsTableCreateCompanionBuilder,
+      $$FundingMovementsTableUpdateCompanionBuilder,
+      (FundingMovement, $$FundingMovementsTableReferences),
+      FundingMovement,
+      PrefetchHooks Function({bool fundId, bool accountId, bool commandId})
+    >;
+typedef $$AccountEligibilityAuditsTableCreateCompanionBuilder =
+    AccountEligibilityAuditsCompanion Function({
+      required String id,
+      required String accountId,
+      required bool previousIsEligible,
+      required bool newIsEligible,
+      Value<String?> reason,
+      required String effectiveLocalDate,
+      required String timezone,
+      required String postedAtUtc,
+      required String commandId,
+      Value<int> rowid,
+    });
+typedef $$AccountEligibilityAuditsTableUpdateCompanionBuilder =
+    AccountEligibilityAuditsCompanion Function({
+      Value<String> id,
+      Value<String> accountId,
+      Value<bool> previousIsEligible,
+      Value<bool> newIsEligible,
+      Value<String?> reason,
+      Value<String> effectiveLocalDate,
+      Value<String> timezone,
+      Value<String> postedAtUtc,
+      Value<String> commandId,
+      Value<int> rowid,
+    });
+
+final class $$AccountEligibilityAuditsTableReferences
+    extends
+        BaseReferences<
+          _$BadyetDatabase,
+          $AccountEligibilityAuditsTable,
+          AccountEligibilityAudit
+        > {
+  $$AccountEligibilityAuditsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $FinancialAccountsTable _accountIdTable(_$BadyetDatabase db) =>
+      db.financialAccounts.createAlias(
+        'account_eligibility_audits__account_id__financial_accounts__id',
+      );
+
+  $$FinancialAccountsTableProcessedTableManager get accountId {
+    final $_column = $_itemColumn<String>('account_id')!;
+
+    final manager = $$FinancialAccountsTableTableManager(
+      $_db,
+      $_db.financialAccounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $CommandReceiptsTable _commandIdTable(_$BadyetDatabase db) =>
+      db.commandReceipts.createAlias(
+        'account_eligibility_audits__command_id__command_receipts__command_id',
+      );
+
+  $$CommandReceiptsTableProcessedTableManager get commandId {
+    final $_column = $_itemColumn<String>('command_id')!;
+
+    final manager = $$CommandReceiptsTableTableManager(
+      $_db,
+      $_db.commandReceipts,
+    ).filter((f) => f.commandId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_commandIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AccountEligibilityAuditsTableFilterComposer
+    extends Composer<_$BadyetDatabase, $AccountEligibilityAuditsTable> {
+  $$AccountEligibilityAuditsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get previousIsEligible => $composableBuilder(
+    column: $table.previousIsEligible,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get newIsEligible => $composableBuilder(
+    column: $table.newIsEligible,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get effectiveLocalDate => $composableBuilder(
+    column: $table.effectiveLocalDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get postedAtUtc => $composableBuilder(
+    column: $table.postedAtUtc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FinancialAccountsTableFilterComposer get accountId {
+    final $$FinancialAccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.financialAccounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialAccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.financialAccounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CommandReceiptsTableFilterComposer get commandId {
+    final $$CommandReceiptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableFilterComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AccountEligibilityAuditsTableOrderingComposer
+    extends Composer<_$BadyetDatabase, $AccountEligibilityAuditsTable> {
+  $$AccountEligibilityAuditsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get previousIsEligible => $composableBuilder(
+    column: $table.previousIsEligible,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get newIsEligible => $composableBuilder(
+    column: $table.newIsEligible,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get effectiveLocalDate => $composableBuilder(
+    column: $table.effectiveLocalDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get timezone => $composableBuilder(
+    column: $table.timezone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get postedAtUtc => $composableBuilder(
+    column: $table.postedAtUtc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FinancialAccountsTableOrderingComposer get accountId {
+    final $$FinancialAccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.financialAccounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FinancialAccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.financialAccounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$CommandReceiptsTableOrderingComposer get commandId {
+    final $$CommandReceiptsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableOrderingComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AccountEligibilityAuditsTableAnnotationComposer
+    extends Composer<_$BadyetDatabase, $AccountEligibilityAuditsTable> {
+  $$AccountEligibilityAuditsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<bool> get previousIsEligible => $composableBuilder(
+    column: $table.previousIsEligible,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get newIsEligible => $composableBuilder(
+    column: $table.newIsEligible,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get effectiveLocalDate => $composableBuilder(
+    column: $table.effectiveLocalDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get timezone =>
+      $composableBuilder(column: $table.timezone, builder: (column) => column);
+
+  GeneratedColumn<String> get postedAtUtc => $composableBuilder(
+    column: $table.postedAtUtc,
+    builder: (column) => column,
+  );
+
+  $$FinancialAccountsTableAnnotationComposer get accountId {
+    final $$FinancialAccountsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.accountId,
+          referencedTable: $db.financialAccounts,
+          getReferencedColumn: (t) => t.id,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$FinancialAccountsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.financialAccounts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return composer;
+  }
+
+  $$CommandReceiptsTableAnnotationComposer get commandId {
+    final $$CommandReceiptsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.commandId,
+      referencedTable: $db.commandReceipts,
+      getReferencedColumn: (t) => t.commandId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CommandReceiptsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.commandReceipts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AccountEligibilityAuditsTableTableManager
+    extends
+        RootTableManager<
+          _$BadyetDatabase,
+          $AccountEligibilityAuditsTable,
+          AccountEligibilityAudit,
+          $$AccountEligibilityAuditsTableFilterComposer,
+          $$AccountEligibilityAuditsTableOrderingComposer,
+          $$AccountEligibilityAuditsTableAnnotationComposer,
+          $$AccountEligibilityAuditsTableCreateCompanionBuilder,
+          $$AccountEligibilityAuditsTableUpdateCompanionBuilder,
+          (AccountEligibilityAudit, $$AccountEligibilityAuditsTableReferences),
+          AccountEligibilityAudit,
+          PrefetchHooks Function({bool accountId, bool commandId})
+        > {
+  $$AccountEligibilityAuditsTableTableManager(
+    _$BadyetDatabase db,
+    $AccountEligibilityAuditsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AccountEligibilityAuditsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$AccountEligibilityAuditsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$AccountEligibilityAuditsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> accountId = const Value.absent(),
+                Value<bool> previousIsEligible = const Value.absent(),
+                Value<bool> newIsEligible = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<String> effectiveLocalDate = const Value.absent(),
+                Value<String> timezone = const Value.absent(),
+                Value<String> postedAtUtc = const Value.absent(),
+                Value<String> commandId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AccountEligibilityAuditsCompanion(
+                id: id,
+                accountId: accountId,
+                previousIsEligible: previousIsEligible,
+                newIsEligible: newIsEligible,
+                reason: reason,
+                effectiveLocalDate: effectiveLocalDate,
+                timezone: timezone,
+                postedAtUtc: postedAtUtc,
+                commandId: commandId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String accountId,
+                required bool previousIsEligible,
+                required bool newIsEligible,
+                Value<String?> reason = const Value.absent(),
+                required String effectiveLocalDate,
+                required String timezone,
+                required String postedAtUtc,
+                required String commandId,
+                Value<int> rowid = const Value.absent(),
+              }) => AccountEligibilityAuditsCompanion.insert(
+                id: id,
+                accountId: accountId,
+                previousIsEligible: previousIsEligible,
+                newIsEligible: newIsEligible,
+                reason: reason,
+                effectiveLocalDate: effectiveLocalDate,
+                timezone: timezone,
+                postedAtUtc: postedAtUtc,
+                commandId: commandId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $AccountEligibilityAuditsTable,
+                    AccountEligibilityAudit
+                  >(table),
+                  $$AccountEligibilityAuditsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({accountId = false, commandId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (accountId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.accountId,
+                        referencedTable:
+                            $$AccountEligibilityAuditsTableReferences
+                                ._accountIdTable(db),
+                        referencedColumn:
+                            $$AccountEligibilityAuditsTableReferences
+                                ._accountIdTable(db)
+                                .id,
+                      ) as T;
+                    }
+                    if (commandId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.commandId,
+                        referencedTable:
+                            $$AccountEligibilityAuditsTableReferences
+                                ._commandIdTable(db),
+                        referencedColumn:
+                            $$AccountEligibilityAuditsTableReferences
+                                ._commandIdTable(db)
+                                .commandId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AccountEligibilityAuditsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BadyetDatabase,
+      $AccountEligibilityAuditsTable,
+      AccountEligibilityAudit,
+      $$AccountEligibilityAuditsTableFilterComposer,
+      $$AccountEligibilityAuditsTableOrderingComposer,
+      $$AccountEligibilityAuditsTableAnnotationComposer,
+      $$AccountEligibilityAuditsTableCreateCompanionBuilder,
+      $$AccountEligibilityAuditsTableUpdateCompanionBuilder,
+      (AccountEligibilityAudit, $$AccountEligibilityAuditsTableReferences),
+      AccountEligibilityAudit,
+      PrefetchHooks Function({bool accountId, bool commandId})
+    >;
 
 class $BadyetDatabaseManager {
   final _$BadyetDatabase _db;
@@ -15412,4 +20062,15 @@ class $BadyetDatabaseManager {
       $$ReservationMovementsTableTableManager(_db, _db.reservationMovements);
   $$FinancialRhythmsTableTableManager get financialRhythms =>
       $$FinancialRhythmsTableTableManager(_db, _db.financialRhythms);
+  $$SavingsFundsTableTableManager get savingsFunds =>
+      $$SavingsFundsTableTableManager(_db, _db.savingsFunds);
+  $$SavingsTargetsTableTableManager get savingsTargets =>
+      $$SavingsTargetsTableTableManager(_db, _db.savingsTargets);
+  $$FundingMovementsTableTableManager get fundingMovements =>
+      $$FundingMovementsTableTableManager(_db, _db.fundingMovements);
+  $$AccountEligibilityAuditsTableTableManager get accountEligibilityAudits =>
+      $$AccountEligibilityAuditsTableTableManager(
+        _db,
+        _db.accountEligibilityAudits,
+      );
 }

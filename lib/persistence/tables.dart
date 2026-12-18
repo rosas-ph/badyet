@@ -296,3 +296,79 @@ class FinancialRhythms extends Table {
         "CHECK (frequency IN ('weekly', 'fortnightly', 'monthly', 'twice_monthly'))",
       ];
 }
+
+// =============================================================================
+// Slice 3 Tables (schemaVersion = 3): Goals, Funding Claims & Eligibility Audit
+// =============================================================================
+
+/// Savings fund purpose metadata. Strictly contains NO mutable saved-amount column (I-10).
+class SavingsFunds extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get archivedAtUtc => text().nullable()();
+  TextColumn get createdAtUtc => text()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// Append-only savings target revisions for a [SavingsFunds] entry (zero cash effect).
+class SavingsTargets extends Table {
+  TextColumn get id => text()();
+  TextColumn get fundId => text().references(SavingsFunds, #id)();
+  IntColumn get targetAmountCentavos => integer()();
+  TextColumn get currency => text().withDefault(const Constant('PHP'))();
+  TextColumn get targetLocalDate => text().nullable()();
+  TextColumn get effectiveAtUtc => text()();
+  TextColumn get commandId => text().references(CommandReceipts, #commandId)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => const <String>[
+        "CHECK (currency = 'PHP')",
+        'CHECK (target_amount_centavos > 0)',
+      ];
+}
+
+/// Append-only exclusive funding claim movements placed on one account (D1, I-10, OD-05).
+class FundingMovements extends Table {
+  TextColumn get id => text()();
+  TextColumn get movementType => text()();
+  TextColumn get fundId => text().references(SavingsFunds, #id)();
+  TextColumn get accountId => text().references(FinancialAccounts, #id)();
+  IntColumn get signedAmountCentavos => integer()();
+  TextColumn get currency => text().withDefault(const Constant('PHP'))();
+  TextColumn get groupId => text().nullable()();
+  TextColumn get effectiveLocalDate => text()();
+  TextColumn get timezone => text()();
+  TextColumn get postedAtUtc => text()();
+  TextColumn get commandId => text().references(CommandReceipts, #commandId)();
+  TextColumn get note => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+
+  @override
+  List<String> get customConstraints => const <String>[
+        "CHECK (currency = 'PHP')",
+        "CHECK (movement_type IN ('allocate', 'release', 'move_in', 'move_out', 'reassign_in', 'reassign_out'))",
+      ];
+}
+
+/// Append-only audit trail for account eligibility policy changes (OD-06, AT-10).
+class AccountEligibilityAudits extends Table {
+  TextColumn get id => text()();
+  TextColumn get accountId => text().references(FinancialAccounts, #id)();
+  BoolColumn get previousIsEligible => boolean()();
+  BoolColumn get newIsEligible => boolean()();
+  TextColumn get reason => text().nullable()();
+  TextColumn get effectiveLocalDate => text()();
+  TextColumn get timezone => text()();
+  TextColumn get postedAtUtc => text()();
+  TextColumn get commandId => text().references(CommandReceipts, #commandId)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

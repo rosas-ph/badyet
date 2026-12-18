@@ -38,6 +38,15 @@ enum DomainErrorCode {
   insufficientReservation,
   scheduleCollision,
   invalidSchedule,
+  fundNotFound,
+  fundAlreadyExists,
+  fundArchived,
+  insufficientUnassignedCash,
+  insufficientFundAllocation,
+  accountNotEligible,
+  claimBackingViolation,
+  sameFundMove,
+  sameAccountReassign,
 }
 
 /// Immutable typed domain exception thrown when an invariant or input contract fails.

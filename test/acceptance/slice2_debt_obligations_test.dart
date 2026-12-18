@@ -30,8 +30,8 @@ void main() {
   });
 
   group('Schema v2 Invariants & Append-Only Triggers', () {
-    test('schemaVersion == 2, no mutable principal/paid/reserved columns, triggers block UPDATE/DELETE on Slice 2 append-only tables', () async {
-      expect(db.schemaVersion, 2);
+    test('schemaVersion matches currentSchemaVersion, no mutable principal/paid/reserved columns, triggers block UPDATE/DELETE on Slice 2 append-only tables', () async {
+      expect(db.schemaVersion, BadyetDatabase.currentSchemaVersion);
 
       final fkRows = await db.customSelect('PRAGMA foreign_keys;').get();
       expect(fkRows.single.read<int>('foreign_keys'), 1);

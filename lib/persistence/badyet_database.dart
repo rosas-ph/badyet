@@ -5,7 +5,7 @@ import 'tables.dart';
 
 part 'badyet_database.g.dart';
 
-/// Bádyet Drift/SQLite persistence layer at `schemaVersion = 2`.
+/// Bádyet Drift/SQLite persistence layer at `schemaVersion = 3`.
 @DriftDatabase(
   tables: <Type>[
     LedgerRevisions,
@@ -23,6 +23,10 @@ part 'badyet_database.g.dart';
     PaymentApplications,
     ReservationMovements,
     FinancialRhythms,
+    SavingsFunds,
+    SavingsTargets,
+    FundingMovements,
+    AccountEligibilityAudits,
   ],
 )
 class BadyetDatabase extends _$BadyetDatabase {
@@ -32,8 +36,8 @@ class BadyetDatabase extends _$BadyetDatabase {
     this.schemaVersionOverride,
   });
 
-  /// Current approved schema version (Slice 2: Debt, Obligations & Financial Rhythm).
-  static const int currentSchemaVersion = 2;
+  /// Current approved schema version (Slice 3: Goals, Protection & Safe-to-Spend).
+  static const int currentSchemaVersion = 3;
 
   /// When true, the connection enforces SQLite `PRAGMA query_only = ON`
   /// for safe inspection in read-only recovery mode (AN-05).
@@ -50,12 +54,17 @@ class BadyetDatabase extends _$BadyetDatabase {
           await _seedInitialRevision();
           await _createSlice1Indexes();
           await _createSlice2Indexes();
+          await _createSlice3Indexes();
           await _createSlice1AppendOnlyTriggers();
           await _createSlice2AppendOnlyTriggers();
+          await _createSlice3AppendOnlyTriggers();
         },
         onUpgrade: (Migrator m, int from, int to) async {
           if (from < 2 && to >= 2) {
             await _migrateV1ToV2(m);
+          }
+          if (from < 3 && to >= 3) {
+            await _migrateV2ToV3(m);
           }
         },
         beforeOpen: (OpeningDetails details) async {
@@ -160,6 +169,21 @@ class BadyetDatabase extends _$BadyetDatabase {
     await _createSlice2AppendOnlyTriggers();
   }
 
+  /// Non-destructive additive migration from `schemaVersion = 2` to `schemaVersion = 3`.
+  ///
+  /// Adds `savings_funds`, `savings_targets`, `funding_movements`, and
+  /// `account_eligibility_audits` with indexes and append-only triggers without
+  /// touching any existing v1/v2 table or row.
+  Future<void> _migrateV2ToV3(Migrator m) async {
+    await m.createTable(savingsFunds);
+    await m.createTable(savingsTargets);
+    await m.createTable(fundingMovements);
+    await m.createTable(accountEligibilityAudits);
+
+    await _createSlice3Indexes();
+    await _createSlice3AppendOnlyTriggers();
+  }
+
   Future<void> _seedInitialRevision() async {
     final nowUtc = DateTime.now().toUtc().toIso8601String();
     await into(ledgerRevisions).insert(
@@ -223,6 +247,29 @@ class BadyetDatabase extends _$BadyetDatabase {
     await customStatement(
       'CREATE INDEX IF NOT EXISTS idx_reservation_movements_event_id '
       'ON reservation_movements(event_id);',
+    );
+  }
+
+  Future<void> _createSlice3Indexes() async {
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_savings_targets_fund_id '
+      'ON savings_targets(fund_id);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_funding_movements_fund_account '
+      'ON funding_movements(fund_id, account_id);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_funding_movements_account_id '
+      'ON funding_movements(account_id);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_funding_movements_group_id '
+      'ON funding_movements(group_id);',
+    );
+    await customStatement(
+      'CREATE INDEX IF NOT EXISTS idx_account_eligibility_audits_account_id '
+      'ON account_eligibility_audits(account_id);',
     );
   }
 
@@ -312,6 +359,37 @@ class BadyetDatabase extends _$BadyetDatabase {
       BEFORE DELETE ON reservation_movements
       BEGIN
         SELECT RAISE(ABORT, 'reservation_movements is append-only: DELETE is forbidden');
+      END;
+    ''');
+  }
+
+  Future<void> _createSlice3AppendOnlyTriggers() async {
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_funding_movements_no_update
+      BEFORE UPDATE ON funding_movements
+      BEGIN
+        SELECT RAISE(ABORT, 'funding_movements is append-only: UPDATE is forbidden');
+      END;
+    ''');
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_funding_movements_no_delete
+      BEFORE DELETE ON funding_movements
+      BEGIN
+        SELECT RAISE(ABORT, 'funding_movements is append-only: DELETE is forbidden');
+      END;
+    ''');
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_account_eligibility_audits_no_update
+      BEFORE UPDATE ON account_eligibility_audits
+      BEGIN
+        SELECT RAISE(ABORT, 'account_eligibility_audits is append-only: UPDATE is forbidden');
+      END;
+    ''');
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_account_eligibility_audits_no_delete
+      BEFORE DELETE ON account_eligibility_audits
+      BEGIN
+        SELECT RAISE(ABORT, 'account_eligibility_audits is append-only: DELETE is forbidden');
       END;
     ''');
   }
@@ -431,6 +509,64 @@ class BadyetDatabase extends _$BadyetDatabase {
   Future<FinancialRhythm?> findFinancialRhythmById(String rhythmId) {
     return (select(financialRhythms)..where((t) => t.id.equals(rhythmId)))
         .getSingleOrNull();
+  }
+
+  Future<SavingsFund?> findSavingsFundById(String fundId) {
+    return (select(savingsFunds)..where((t) => t.id.equals(fundId)))
+        .getSingleOrNull();
+  }
+
+  /// Authoritatively derives active fund allocation for ([fundId], [accountId]).
+  Future<Money> deriveFundAllocationOnAccount({
+    required String fundId,
+    required String accountId,
+  }) async {
+    if (schemaVersion < 3) return Money.zero;
+    final rows = await (select(fundingMovements)
+          ..where(
+            (t) => t.fundId.equals(fundId) & t.accountId.equals(accountId),
+          ))
+        .get();
+    var total = Money.zero;
+    for (final row in rows) {
+      total = total +
+          Money.fromCentavos(row.signedAmountCentavos, currency: row.currency);
+    }
+    return total;
+  }
+
+  /// Authoritatively derives total active savings fund claims placed on [accountId].
+  Future<Money> deriveTotalActiveFundClaimsOnAccount(String accountId) async {
+    if (schemaVersion < 3) return Money.zero;
+    final rows = await (select(fundingMovements)
+          ..where((t) => t.accountId.equals(accountId)))
+        .get();
+    var total = Money.zero;
+    for (final row in rows) {
+      total = total +
+          Money.fromCentavos(row.signedAmountCentavos, currency: row.currency);
+    }
+    return total;
+  }
+
+  /// Authoritatively derives total active claims (fund allocations + obligation reservations)
+  /// placed on [accountId] (D1, I-09).
+  Future<Money> deriveTotalActiveClaimsOnAccount(String accountId) async {
+    final fundClaims = await deriveTotalActiveFundClaimsOnAccount(accountId);
+    final obligationRes = schemaVersion >= 2
+        ? await deriveTotalActiveReservationsOnAccount(accountId)
+        : Money.zero;
+    return fundClaims + obligationRes;
+  }
+
+  /// Authoritatively derives unassigned cash on [accountId]:
+  /// `max(0, max(0, signedBalance) - activeFundClaims - activeObligationReservations)` (D2, I-09).
+  Future<Money> deriveAccountUnassignedCash(String accountId) async {
+    final signedBalance = await deriveAccountBalance(accountId);
+    final positiveBalance = signedBalance.isPositive ? signedBalance : Money.zero;
+    final activeClaims = await deriveTotalActiveClaimsOnAccount(accountId);
+    final raw = positiveBalance - activeClaims;
+    return raw.isPositive ? raw : Money.zero;
   }
 
   /// Authoritatively derives an account's current balance from opening checkpoint
@@ -607,6 +743,36 @@ class BadyetDatabase extends _$BadyetDatabase {
     final rhythmRows = includeV2
         ? await select(financialRhythms).get()
         : const <FinancialRhythm>[];
+
+    // Only query Slice 3 tables if this connection's schema is v3+.
+    final includeV3 = schemaVersion >= 3;
+    final fundRows =
+        includeV3 ? await select(savingsFunds).get() : const <SavingsFund>[];
+    final targetRows = includeV3
+        ? await (select(savingsTargets)
+              ..orderBy(<OrderingTerm Function(SavingsTargets)>[
+                (t) => OrderingTerm.asc(t.effectiveAtUtc),
+                (t) => OrderingTerm.asc(t.id),
+              ]))
+            .get()
+        : const <SavingsTarget>[];
+    final fundingMoveRows = includeV3
+        ? await (select(fundingMovements)
+              ..orderBy(<OrderingTerm Function(FundingMovements)>[
+                (t) => OrderingTerm.asc(t.effectiveLocalDate),
+                (t) => OrderingTerm.asc(t.postedAtUtc),
+                (t) => OrderingTerm.asc(t.id),
+              ]))
+            .get()
+        : const <FundingMovement>[];
+    final eligibilityAuditRows = includeV3
+        ? await (select(accountEligibilityAudits)
+              ..orderBy(<OrderingTerm Function(AccountEligibilityAudits)>[
+                (t) => OrderingTerm.asc(t.postedAtUtc),
+                (t) => OrderingTerm.asc(t.id),
+              ]))
+            .get()
+        : const <AccountEligibilityAudit>[];
 
     return LedgerSnapshot(
       committedRevision: revision,
@@ -810,6 +976,68 @@ class BadyetDatabase extends _$BadyetDatabase {
               timezone: r.timezone,
               isActive: r.isActive,
               createdAtUtc: r.createdAtUtc,
+            ),
+          )
+          .toList(growable: false),
+      savingsFunds: fundRows
+          .map(
+            (r) => SavingsFundRecord(
+              id: r.id,
+              name: r.name,
+              createdAtUtc: r.createdAtUtc,
+              archivedAtUtc: r.archivedAtUtc,
+            ),
+          )
+          .toList(growable: false),
+      savingsTargets: targetRows
+          .map(
+            (r) => SavingsTargetRecord(
+              id: r.id,
+              fundId: r.fundId,
+              targetAmount: Money.fromCentavos(
+                r.targetAmountCentavos,
+                currency: r.currency,
+              ),
+              targetLocalDate: r.targetLocalDate == null
+                  ? null
+                  : LocalDate.parse(r.targetLocalDate!),
+              effectiveAtUtc: r.effectiveAtUtc,
+              commandId: r.commandId,
+            ),
+          )
+          .toList(growable: false),
+      fundingMovements: fundingMoveRows
+          .map(
+            (r) => FundingMovementRecord(
+              id: r.id,
+              movementType: FundingMovementType.fromDbValue(r.movementType),
+              fundId: r.fundId,
+              accountId: r.accountId,
+              signedAmount: Money.fromCentavos(
+                r.signedAmountCentavos,
+                currency: r.currency,
+              ),
+              groupId: r.groupId,
+              effectiveLocalDate: LocalDate.parse(r.effectiveLocalDate),
+              timezone: r.timezone,
+              postedAtUtc: r.postedAtUtc,
+              commandId: r.commandId,
+              note: r.note,
+            ),
+          )
+          .toList(growable: false),
+      accountEligibilityAudits: eligibilityAuditRows
+          .map(
+            (r) => AccountEligibilityAuditRecord(
+              id: r.id,
+              accountId: r.accountId,
+              previousIsEligible: r.previousIsEligible,
+              newIsEligible: r.newIsEligible,
+              reason: r.reason,
+              effectiveLocalDate: LocalDate.parse(r.effectiveLocalDate),
+              timezone: r.timezone,
+              postedAtUtc: r.postedAtUtc,
+              commandId: r.commandId,
             ),
           )
           .toList(growable: false),

@@ -362,6 +362,71 @@ class LedgerCommandService {
           );
         }
         IanaTimezone.validate(command.timezone);
+      case CreateFundCommand():
+        if (command.name.trim().isEmpty) {
+          throw const DomainException(
+            DomainErrorCode.invalidInput,
+            'Savings fund name cannot be empty.',
+          );
+        }
+      case SetTargetCommand():
+        _assertPhp(command.targetAmount);
+        if (!command.targetAmount.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Savings target amount must be strictly positive.',
+          );
+        }
+      case AllocateFundingCommand():
+        _assertPhp(command.amount);
+        if (!command.amount.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Allocation amount must be strictly positive.',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case ReleaseFundingCommand():
+        _assertPhp(command.amount);
+        if (!command.amount.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Release amount must be strictly positive.',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case MoveFundingBetweenFundsCommand():
+        if (command.fromFundId == command.toFundId) {
+          throw const DomainException(
+            DomainErrorCode.sameFundMove,
+            'Source and destination funds must be distinct.',
+          );
+        }
+        _assertPhp(command.amount);
+        if (!command.amount.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Funding move amount must be strictly positive.',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case ReassignFundingAccountCommand():
+        if (command.fromAccountId == command.toAccountId) {
+          throw const DomainException(
+            DomainErrorCode.sameAccountReassign,
+            'Source and destination accounts must be distinct.',
+          );
+        }
+        _assertPhp(command.amount);
+        if (!command.amount.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Reassignment amount must be strictly positive.',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
+      case ChangeAccountEligibilityCommand():
+        IanaTimezone.validate(command.timezone);
     }
   }
 
@@ -514,6 +579,55 @@ class LedgerCommandService {
         );
       case ConfigureFinancialRhythmCommand():
         return _handleConfigureFinancialRhythm(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case CreateFundCommand():
+        return _handleCreateFund(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case SetTargetCommand():
+        return _handleSetTarget(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case AllocateFundingCommand():
+        return _handleAllocateFunding(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case ReleaseFundingCommand():
+        return _handleReleaseFunding(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case MoveFundingBetweenFundsCommand():
+        return _handleMoveFundingBetweenFunds(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case ReassignFundingAccountCommand():
+        return _handleReassignFundingAccount(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
+      case ChangeAccountEligibilityCommand():
+        return _handleChangeAccountEligibility(
           command: command,
           fingerprint: fingerprint,
           committedRevision: committedRevision,
@@ -744,20 +858,11 @@ class LedgerCommandService {
       }
     }
 
-    // OD-02: ordinary outflows cannot create overdraft.
-    final currentBalance = await _db.deriveAccountBalance(command.accountId);
-    if (currentBalance < command.amount) {
-      throw DomainException(
-        DomainErrorCode.insufficientFunds,
-        'Insufficient funds in account "${command.accountId}": '
-        'available ${currentBalance.formatPhp()}, required ${command.amount.formatPhp()}.',
-        details: <String, Object?>{
-          'accountId': command.accountId,
-          'availableCentavos': currentBalance.centavos,
-          'requiredCentavos': command.amount.centavos,
-        },
-      );
-    }
+    // OD-02 & I-09: ordinary outflows cannot create overdraft or consume protected claims.
+    await _assertOutflowPreservesBacking(
+      accountId: command.accountId,
+      outflow: command.amount,
+    );
 
     final eventId = command.eventId ?? _uuid.v4();
     final effectId = _uuid.v4();
@@ -813,20 +918,11 @@ class LedgerCommandService {
     await _requireActiveAccount(command.fromAccountId);
     await _requireActiveAccount(command.toAccountId);
 
-    // OD-02: ordinary transfers cannot create overdraft.
-    final sourceBalance = await _db.deriveAccountBalance(command.fromAccountId);
-    if (sourceBalance < command.amount) {
-      throw DomainException(
-        DomainErrorCode.insufficientFunds,
-        'Insufficient funds in source account "${command.fromAccountId}": '
-        'available ${sourceBalance.formatPhp()}, required ${command.amount.formatPhp()}.',
-        details: <String, Object?>{
-          'fromAccountId': command.fromAccountId,
-          'availableCentavos': sourceBalance.centavos,
-          'requiredCentavos': command.amount.centavos,
-        },
-      );
-    }
+    // OD-02 & I-09: ordinary transfers cannot create overdraft or consume protected claims.
+    await _assertOutflowPreservesBacking(
+      accountId: command.fromAccountId,
+      outflow: command.amount,
+    );
 
     final eventId = command.eventId ?? _uuid.v4();
     final debitEffectId = _uuid.v4();
@@ -1448,14 +1544,11 @@ class LedgerCommandService {
     await _requireActiveLiability(command.liabilityId);
     await _requireActiveAccount(command.accountId);
 
-    final currentBalance = await _db.deriveAccountBalance(command.accountId);
-    if (currentBalance < command.totalCashPaid) {
-      throw DomainException(
-        DomainErrorCode.insufficientFunds,
-        'Insufficient funds in account "${command.accountId}": '
-        'available ${currentBalance.formatPhp()}, required ${command.totalCashPaid.formatPhp()}.',
-      );
-    }
+    // OD-02 & I-09: debt repayment cannot create overdraft or consume protected claims.
+    await _assertOutflowPreservesBacking(
+      accountId: command.accountId,
+      outflow: command.totalCashPaid,
+    );
 
     final outstanding =
         await _db.deriveLiabilityOutstandingPrincipal(command.liabilityId);
@@ -1727,7 +1820,13 @@ class LedgerCommandService {
     required int committedRevision,
     required String nowUtc,
   }) async {
-    await _requireActiveAccount(command.accountId);
+    final account = await _requireActiveAccount(command.accountId);
+    if (!account.isEligible) {
+      throw DomainException(
+        DomainErrorCode.accountNotEligible,
+        'Account "${command.accountId}" is restricted and cannot accept new obligation reservations.',
+      );
+    }
     final settlement = await _db.deriveOccurrenceSettlement(command.occurrenceId);
 
     final currentOccReserved =
@@ -1740,13 +1839,11 @@ class LedgerCommandService {
       );
     }
 
-    final accountBalance = await _db.deriveAccountBalance(command.accountId);
-    final existingAccountReservations =
-        await _db.deriveTotalActiveReservationsOnAccount(command.accountId);
-    final unassignedCash = accountBalance - existingAccountReservations;
+    final unassignedCash =
+        await _db.deriveAccountUnassignedCash(command.accountId);
     if (unassignedCash < command.amount) {
       throw DomainException(
-        DomainErrorCode.insufficientFunds,
+        DomainErrorCode.insufficientUnassignedCash,
         'Insufficient unassigned cash on account "${command.accountId}": '
         'available ${unassignedCash.formatPhp()}, requested ${command.amount.formatPhp()}.',
       );
@@ -1869,15 +1966,6 @@ class LedgerCommandService {
       );
     }
 
-    final currentBalance = await _db.deriveAccountBalance(command.accountId);
-    if (currentBalance < command.paidAmount) {
-      throw DomainException(
-        DomainErrorCode.insufficientFunds,
-        'Insufficient funds in account "${command.accountId}": '
-        'available ${currentBalance.formatPhp()}, required ${command.paidAmount.formatPhp()}.',
-      );
-    }
-
     // Release reservation ONLY on the paying account (up to min(applied, activeOnPayingAccount)).
     // Never implicitly transfer or release reservation held on another account (§7).
     final activeReserveOnPayingAccount = await _db.deriveActiveReservation(
@@ -1892,6 +1980,14 @@ class LedgerCommandService {
     } else {
       releaseAmount = Money.zero;
     }
+
+    // OD-02 & I-09: net outflow after releasing this occurrence's reservation on the
+    // paying account must not create overdraft or consume other protected claims.
+    await _assertOutflowPreservesBacking(
+      accountId: command.accountId,
+      outflow: command.paidAmount,
+      reservationReleasedOnSameAccount: releaseAmount,
+    );
 
     final eventId = command.eventId ?? _uuid.v4();
     final cashEffectId = _uuid.v4();
@@ -2030,6 +2126,505 @@ class LedgerCommandService {
         ),
       );
     }
+
+    return resultData;
+  }
+
+  // ===========================================================================
+  // Slice 3 Protection Backing Guard & Command Handlers
+  // ===========================================================================
+
+  /// Enforces OD-02 (no ordinary overdraft) and I-09 / D6 (no silent consumption
+  /// of protected fund allocations or obligation reservations).
+  Future<void> _assertOutflowPreservesBacking({
+    required String accountId,
+    required Money outflow,
+    Money reservationReleasedOnSameAccount = Money.zero,
+  }) async {
+    final currentBalance = await _db.deriveAccountBalance(accountId);
+    if (currentBalance < outflow) {
+      throw DomainException(
+        DomainErrorCode.insufficientFunds,
+        'Insufficient funds in account "$accountId": '
+        'available ${currentBalance.formatPhp()}, required ${outflow.formatPhp()}.',
+        details: <String, Object?>{
+          'accountId': accountId,
+          'availableCentavos': currentBalance.centavos,
+          'requiredCentavos': outflow.centavos,
+        },
+      );
+    }
+
+    final totalClaimsBefore =
+        await _db.deriveTotalActiveClaimsOnAccount(accountId);
+    final remainingClaimsAfter =
+        totalClaimsBefore - reservationReleasedOnSameAccount;
+    final balanceAfter = currentBalance - outflow;
+
+    if (remainingClaimsAfter.isPositive && balanceAfter < remainingClaimsAfter) {
+      final shortfall = remainingClaimsAfter - balanceAfter;
+      throw DomainException(
+        DomainErrorCode.claimBackingViolation,
+        'Outflow of ${outflow.formatPhp()} from account "$accountId" would '
+        'violate protected claims by ${shortfall.formatPhp()}. Release or '
+        'reassign funding explicitly first (D6, I-09).',
+        details: <String, Object?>{
+          'accountId': accountId,
+          'outflowCentavos': outflow.centavos,
+          'balanceAfterCentavos': balanceAfter.centavos,
+          'remainingClaimsCentavos': remainingClaimsAfter.centavos,
+          'shortfallCentavos': shortfall.centavos,
+        },
+      );
+    }
+  }
+
+  Future<SavingsFund> _requireActiveFund(String fundId) async {
+    final fund = await _db.findSavingsFundById(fundId);
+    if (fund == null) {
+      throw DomainException(
+        DomainErrorCode.fundNotFound,
+        'SavingsFund "$fundId" does not exist.',
+      );
+    }
+    if (fund.archivedAtUtc != null) {
+      throw DomainException(
+        DomainErrorCode.fundArchived,
+        'SavingsFund "$fundId" is archived.',
+      );
+    }
+    return fund;
+  }
+
+  Future<Map<String, Object?>> _handleCreateFund({
+    required CreateFundCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    final fundId = command.fundId ?? _uuid.v4();
+    final existing = await _db.findSavingsFundById(fundId);
+    if (existing != null) {
+      throw DomainException(
+        DomainErrorCode.fundAlreadyExists,
+        'SavingsFund "$fundId" already exists.',
+      );
+    }
+
+    final resultData = <String, Object?>{
+      'fundId': fundId,
+      'name': command.name.trim(),
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.savingsFunds).insert(
+          SavingsFundsCompanion.insert(
+            id: fundId,
+            name: command.name.trim(),
+            createdAtUtc: nowUtc,
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleSetTarget({
+    required SetTargetCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    await _requireActiveFund(command.fundId);
+
+    final targetId = command.targetId ?? _uuid.v4();
+    final resultData = <String, Object?>{
+      'targetId': targetId,
+      'fundId': command.fundId,
+      'targetAmountCentavos': command.targetAmount.centavos,
+      'targetLocalDate': command.targetLocalDate?.toIsoString(),
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.savingsTargets).insert(
+          SavingsTargetsCompanion.insert(
+            id: targetId,
+            fundId: command.fundId,
+            targetAmountCentavos: command.targetAmount.centavos,
+            currency: const Value<String>(kPhpCurrency),
+            targetLocalDate:
+                Value<String?>(command.targetLocalDate?.toIsoString()),
+            effectiveAtUtc: nowUtc,
+            commandId: command.commandId,
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleAllocateFunding({
+    required AllocateFundingCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    await _requireActiveFund(command.fundId);
+    final account = await _requireActiveAccount(command.accountId);
+    if (!account.isEligible) {
+      throw DomainException(
+        DomainErrorCode.accountNotEligible,
+        'Account "${command.accountId}" is restricted and cannot accept new fund allocations.',
+      );
+    }
+
+    final unassigned = await _db.deriveAccountUnassignedCash(command.accountId);
+    if (unassigned < command.amount) {
+      throw DomainException(
+        DomainErrorCode.insufficientUnassignedCash,
+        'Insufficient unassigned cash on account "${command.accountId}": '
+        'available ${unassigned.formatPhp()}, requested ${command.amount.formatPhp()}.',
+        details: <String, Object?>{
+          'accountId': command.accountId,
+          'unassignedCentavos': unassigned.centavos,
+          'requestedCentavos': command.amount.centavos,
+        },
+      );
+    }
+
+    final movementId = command.movementId ?? _uuid.v4();
+    final tz = IanaTimezone.validate(command.timezone);
+    final resultData = <String, Object?>{
+      'movementId': movementId,
+      'fundId': command.fundId,
+      'accountId': command.accountId,
+      'allocatedCentavos': command.amount.centavos,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.fundingMovements).insert(
+          FundingMovementsCompanion.insert(
+            id: movementId,
+            movementType: FundingMovementType.allocate.dbValue,
+            fundId: command.fundId,
+            accountId: command.accountId,
+            signedAmountCentavos: command.amount.centavos,
+            currency: const Value<String>(kPhpCurrency),
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleReleaseFunding({
+    required ReleaseFundingCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    await _requireActiveFund(command.fundId);
+    // Explicitly allowed on restricted or underbacked accounts to resolve diagnostics (OD-06).
+    await _requireActiveAccount(command.accountId);
+
+    final active = await _db.deriveFundAllocationOnAccount(
+      fundId: command.fundId,
+      accountId: command.accountId,
+    );
+    if (active < command.amount) {
+      throw DomainException(
+        DomainErrorCode.insufficientFundAllocation,
+        'Cannot release ${command.amount.formatPhp()} from fund "${command.fundId}" '
+        'on account "${command.accountId}": active allocation is ${active.formatPhp()}.',
+      );
+    }
+
+    final movementId = command.movementId ?? _uuid.v4();
+    final tz = IanaTimezone.validate(command.timezone);
+    final resultData = <String, Object?>{
+      'movementId': movementId,
+      'fundId': command.fundId,
+      'accountId': command.accountId,
+      'releasedCentavos': command.amount.centavos,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.fundingMovements).insert(
+          FundingMovementsCompanion.insert(
+            id: movementId,
+            movementType: FundingMovementType.release.dbValue,
+            fundId: command.fundId,
+            accountId: command.accountId,
+            signedAmountCentavos: (-command.amount).centavos,
+            currency: const Value<String>(kPhpCurrency),
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleMoveFundingBetweenFunds({
+    required MoveFundingBetweenFundsCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    await _requireActiveFund(command.fromFundId);
+    await _requireActiveFund(command.toFundId);
+    await _requireActiveAccount(command.accountId);
+
+    final activeFrom = await _db.deriveFundAllocationOnAccount(
+      fundId: command.fromFundId,
+      accountId: command.accountId,
+    );
+    if (activeFrom < command.amount) {
+      throw DomainException(
+        DomainErrorCode.insufficientFundAllocation,
+        'Cannot move ${command.amount.formatPhp()} from fund "${command.fromFundId}" '
+        'on account "${command.accountId}": active allocation is ${activeFrom.formatPhp()}.',
+      );
+    }
+
+    final groupId = command.groupId ?? _uuid.v4();
+    final outId = _uuid.v4();
+    final inId = _uuid.v4();
+    final tz = IanaTimezone.validate(command.timezone);
+
+    final resultData = <String, Object?>{
+      'groupId': groupId,
+      'moveOutMovementId': outId,
+      'moveInMovementId': inId,
+      'fromFundId': command.fromFundId,
+      'toFundId': command.toFundId,
+      'accountId': command.accountId,
+      'amountCentavos': command.amount.centavos,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.fundingMovements).insert(
+          FundingMovementsCompanion.insert(
+            id: outId,
+            movementType: FundingMovementType.moveOut.dbValue,
+            fundId: command.fromFundId,
+            accountId: command.accountId,
+            signedAmountCentavos: (-command.amount).centavos,
+            currency: const Value<String>(kPhpCurrency),
+            groupId: Value<String?>(groupId),
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    await _db.into(_db.fundingMovements).insert(
+          FundingMovementsCompanion.insert(
+            id: inId,
+            movementType: FundingMovementType.moveIn.dbValue,
+            fundId: command.toFundId,
+            accountId: command.accountId,
+            signedAmountCentavos: command.amount.centavos,
+            currency: const Value<String>(kPhpCurrency),
+            groupId: Value<String?>(groupId),
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleReassignFundingAccount({
+    required ReassignFundingAccountCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    await _requireActiveFund(command.fundId);
+    // Source account may be restricted or underbacked (explicit resolution; OD-06).
+    await _requireActiveAccount(command.fromAccountId);
+    final toAccount = await _requireActiveAccount(command.toAccountId);
+    if (!toAccount.isEligible) {
+      throw DomainException(
+        DomainErrorCode.accountNotEligible,
+        'Destination account "${command.toAccountId}" is restricted and cannot receive fund placement.',
+      );
+    }
+
+    final activeSource = await _db.deriveFundAllocationOnAccount(
+      fundId: command.fundId,
+      accountId: command.fromAccountId,
+    );
+    if (activeSource < command.amount) {
+      throw DomainException(
+        DomainErrorCode.insufficientFundAllocation,
+        'Cannot reassign ${command.amount.formatPhp()} of fund "${command.fundId}" '
+        'from account "${command.fromAccountId}": active allocation is ${activeSource.formatPhp()}.',
+      );
+    }
+
+    final destUnassigned =
+        await _db.deriveAccountUnassignedCash(command.toAccountId);
+    if (destUnassigned < command.amount) {
+      throw DomainException(
+        DomainErrorCode.insufficientUnassignedCash,
+        'Destination account "${command.toAccountId}" has insufficient unassigned cash: '
+        'available ${destUnassigned.formatPhp()}, required ${command.amount.formatPhp()}.',
+      );
+    }
+
+    final groupId = command.groupId ?? _uuid.v4();
+    final outId = _uuid.v4();
+    final inId = _uuid.v4();
+    final tz = IanaTimezone.validate(command.timezone);
+
+    final resultData = <String, Object?>{
+      'groupId': groupId,
+      'reassignOutMovementId': outId,
+      'reassignInMovementId': inId,
+      'fundId': command.fundId,
+      'fromAccountId': command.fromAccountId,
+      'toAccountId': command.toAccountId,
+      'amountCentavos': command.amount.centavos,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.fundingMovements).insert(
+          FundingMovementsCompanion.insert(
+            id: outId,
+            movementType: FundingMovementType.reassignOut.dbValue,
+            fundId: command.fundId,
+            accountId: command.fromAccountId,
+            signedAmountCentavos: (-command.amount).centavos,
+            currency: const Value<String>(kPhpCurrency),
+            groupId: Value<String?>(groupId),
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    await _db.into(_db.fundingMovements).insert(
+          FundingMovementsCompanion.insert(
+            id: inId,
+            movementType: FundingMovementType.reassignIn.dbValue,
+            fundId: command.fundId,
+            accountId: command.toAccountId,
+            signedAmountCentavos: command.amount.centavos,
+            currency: const Value<String>(kPhpCurrency),
+            groupId: Value<String?>(groupId),
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleChangeAccountEligibility({
+    required ChangeAccountEligibilityCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    final account = await _requireActiveAccount(command.accountId);
+    final auditId = command.auditId ?? _uuid.v4();
+    final tz = IanaTimezone.validate(command.timezone);
+
+    final resultData = <String, Object?>{
+      'auditId': auditId,
+      'accountId': command.accountId,
+      'previousIsEligible': account.isEligible,
+      'newIsEligible': command.isEligible,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await (_db.update(_db.financialAccounts)
+          ..where((t) => t.id.equals(command.accountId)))
+        .write(
+      FinancialAccountsCompanion(
+        isEligible: Value<bool>(command.isEligible),
+      ),
+    );
+
+    await _db.into(_db.accountEligibilityAudits).insert(
+          AccountEligibilityAuditsCompanion.insert(
+            id: auditId,
+            accountId: command.accountId,
+            previousIsEligible: account.isEligible,
+            newIsEligible: command.isEligible,
+            reason: Value<String?>(command.reason),
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+          ),
+        );
 
     return resultData;
   }

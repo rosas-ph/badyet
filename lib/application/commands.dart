@@ -676,3 +676,243 @@ class ConfigureFinancialRhythmCommand extends LedgerCommand {
         'timezone': timezone.trim(),
       };
 }
+
+// =============================================================================
+// Slice 3 Commands: Savings Funds, Targets, Funding Claims & Eligibility Policy
+// =============================================================================
+
+/// Creates a savings fund purpose with zero cash effect (I-10).
+class CreateFundCommand extends LedgerCommand {
+  const CreateFundCommand({
+    required super.commandId,
+    required this.name,
+    this.fundId,
+  });
+
+  final String? fundId;
+  final String name;
+
+  @override
+  String get commandType => 'CreateFund';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'fundId': fundId,
+        'name': name.trim(),
+      };
+}
+
+/// Sets an optional savings target amount/date for an existing fund with zero cash effect.
+class SetTargetCommand extends LedgerCommand {
+  const SetTargetCommand({
+    required super.commandId,
+    required this.fundId,
+    required this.targetAmount,
+    this.targetLocalDate,
+    this.targetId,
+  });
+
+  final String? targetId;
+  final String fundId;
+  final Money targetAmount;
+  final LocalDate? targetLocalDate;
+
+  @override
+  String get commandType => 'SetTarget';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'targetId': targetId,
+        'fundId': fundId,
+        'targetAmountCentavos': targetAmount.centavos,
+        'currency': targetAmount.currency,
+        'targetLocalDate': targetLocalDate?.toIsoString(),
+      };
+}
+
+/// Allocates unassigned eligible cash on [accountId] to [fundId] with zero cash effect (D1, I-09, I-10).
+class AllocateFundingCommand extends LedgerCommand {
+  const AllocateFundingCommand({
+    required super.commandId,
+    required this.fundId,
+    required this.accountId,
+    required this.amount,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.movementId,
+    this.note,
+  });
+
+  final String? movementId;
+  final String fundId;
+  final String accountId;
+  final Money amount;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final String? note;
+
+  @override
+  String get commandType => 'AllocateFunding';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'movementId': movementId,
+        'fundId': fundId,
+        'accountId': accountId,
+        'amountCentavos': amount.centavos,
+        'currency': amount.currency,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'note': note,
+      };
+}
+
+/// Explicitly releases savings funding on [accountId] for [fundId] with zero cash effect (D6, I-10).
+class ReleaseFundingCommand extends LedgerCommand {
+  const ReleaseFundingCommand({
+    required super.commandId,
+    required this.fundId,
+    required this.accountId,
+    required this.amount,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.movementId,
+    this.note,
+  });
+
+  final String? movementId;
+  final String fundId;
+  final String accountId;
+  final Money amount;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final String? note;
+
+  @override
+  String get commandType => 'ReleaseFunding';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'movementId': movementId,
+        'fundId': fundId,
+        'accountId': accountId,
+        'amountCentavos': amount.centavos,
+        'currency': amount.currency,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'note': note,
+      };
+}
+
+/// Moves funding purpose between two funds on the SAME account placement; conserves total funding and zero cash effect (OD-05, Q-03, AN-04).
+class MoveFundingBetweenFundsCommand extends LedgerCommand {
+  const MoveFundingBetweenFundsCommand({
+    required super.commandId,
+    required this.fromFundId,
+    required this.toFundId,
+    required this.accountId,
+    required this.amount,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.groupId,
+    this.note,
+  });
+
+  final String? groupId;
+  final String fromFundId;
+  final String toFundId;
+  final String accountId;
+  final Money amount;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final String? note;
+
+  @override
+  String get commandType => 'MoveFundingBetweenFunds';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'groupId': groupId,
+        'fromFundId': fromFundId,
+        'toFundId': toFundId,
+        'accountId': accountId,
+        'amountCentavos': amount.centavos,
+        'currency': amount.currency,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'note': note,
+      };
+}
+
+/// Reassigns claim placement for [fundId] from [fromAccountId] to eligible [toAccountId] with zero cash effect (OD-05, Q-03).
+class ReassignFundingAccountCommand extends LedgerCommand {
+  const ReassignFundingAccountCommand({
+    required super.commandId,
+    required this.fundId,
+    required this.fromAccountId,
+    required this.toAccountId,
+    required this.amount,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.groupId,
+    this.note,
+  });
+
+  final String? groupId;
+  final String fundId;
+  final String fromAccountId;
+  final String toAccountId;
+  final Money amount;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final String? note;
+
+  @override
+  String get commandType => 'ReassignFundingAccount';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'groupId': groupId,
+        'fundId': fundId,
+        'fromAccountId': fromAccountId,
+        'toAccountId': toAccountId,
+        'amountCentavos': amount.centavos,
+        'currency': amount.currency,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'note': note,
+      };
+}
+
+/// Audited policy change updating an account's Safe-to-Spend eligibility with zero cash effect; retains existing claims (OD-06, AT-10, Q-05).
+class ChangeAccountEligibilityCommand extends LedgerCommand {
+  const ChangeAccountEligibilityCommand({
+    required super.commandId,
+    required this.accountId,
+    required this.isEligible,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.reason,
+    this.auditId,
+  });
+
+  final String? auditId;
+  final String accountId;
+  final bool isEligible;
+  final String? reason;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+
+  @override
+  String get commandType => 'ChangeAccountEligibility';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'auditId': auditId,
+        'accountId': accountId,
+        'isEligible': isEligible,
+        'reason': reason,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+      };
+}

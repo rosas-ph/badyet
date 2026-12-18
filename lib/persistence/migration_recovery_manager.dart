@@ -148,7 +148,13 @@ class MigrationRecoveryManager {
     );
 
     // Step 2: Attempt migration & post-migration integrity/FK/replay verification.
-    final migratingDb = BadyetDatabase(openBadyetExplicitFileExecutor(dbFile));
+    final migratingDb = BadyetDatabase(
+      openBadyetExplicitFileExecutor(dbFile),
+      schemaVersionOverride:
+          targetSchemaVersion <= BadyetDatabase.currentSchemaVersion
+              ? targetSchemaVersion
+              : null,
+    );
     try {
       await migratingDb.readCommittedRevision();
       if (onUpgrade != null) {

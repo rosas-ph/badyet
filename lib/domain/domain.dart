@@ -2,6 +2,7 @@ export 'database_access_mode.dart';
 export 'debt_and_obligations.dart';
 export 'domain_failure.dart';
 export 'financial_rhythm.dart';
+export 'goals_and_protection.dart';
 export 'ledger_types.dart';
 export 'local_date.dart';
 export 'money.dart';

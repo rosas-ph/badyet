@@ -36,6 +36,14 @@ const List<String> kRequiredSlice2Tables = <String>[
   'financial_rhythms',
 ];
 
+/// Additional Slice 3 tables required when `schemaVersion >= 3`.
+const List<String> kRequiredSlice3Tables = <String>[
+  'savings_funds',
+  'savings_targets',
+  'funding_movements',
+  'account_eligibility_audits',
+];
+
 /// Authenticated metadata embedded inside an encrypted Bádyet backup archive.
 class BackupManifest {
   const BackupManifest({
@@ -547,6 +555,16 @@ class BackupRestoreService {
             throw DomainException(
               DomainErrorCode.restoreValidationFailed,
               'Staged v2 database is missing required table "$requiredTable".',
+            );
+          }
+        }
+      }
+      if (userVersion >= 3) {
+        for (final requiredTable in kRequiredSlice3Tables) {
+          if (!existingTables.contains(requiredTable)) {
+            throw DomainException(
+              DomainErrorCode.restoreValidationFailed,
+              'Staged v3 database is missing required table "$requiredTable".',
             );
           }
         }

@@ -1,5 +1,6 @@
 import 'debt_and_obligations.dart';
 import 'domain_failure.dart';
+import 'goals_and_protection.dart';
 import 'local_date.dart';
 import 'money.dart';
 
@@ -190,6 +191,10 @@ class LedgerSnapshot {
     this.paymentApplications = const <PaymentApplicationRecord>[],
     this.reservationMovements = const <ReservationMovementRecord>[],
     this.financialRhythms = const <FinancialRhythmRecord>[],
+    this.savingsFunds = const <SavingsFundRecord>[],
+    this.savingsTargets = const <SavingsTargetRecord>[],
+    this.fundingMovements = const <FundingMovementRecord>[],
+    this.accountEligibilityAudits = const <AccountEligibilityAuditRecord>[],
   });
 
   final int committedRevision;
@@ -206,4 +211,8 @@ class LedgerSnapshot {
   final List<PaymentApplicationRecord> paymentApplications;
   final List<ReservationMovementRecord> reservationMovements;
   final List<FinancialRhythmRecord> financialRhythms;
+  final List<SavingsFundRecord> savingsFunds;
+  final List<SavingsTargetRecord> savingsTargets;
+  final List<FundingMovementRecord> fundingMovements;
+  final List<AccountEligibilityAuditRecord> accountEligibilityAudits;
 }
