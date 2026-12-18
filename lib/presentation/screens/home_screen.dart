@@ -37,16 +37,20 @@ class HomeScreen extends StatelessWidget {
       children: <Widget>[
         Text(
           state.displayName.isEmpty
-              ? 'Home'
+              ? 'Bádyet'
               : 'Hello, ${state.displayName}',
           style: textTheme.headlineSmall,
         ),
         const SizedBox(height: 4),
-        RevisionBadge(
-          key: const Key('home_revision_badge'),
+        CommittedRevisionTag(
+          key: const Key('home_revision_tag'),
           committedRevision: bundle.committedRevision,
-          windowLabel:
-              '${bundle.context.window.startInclusive} to ${bundle.context.window.endInclusive}',
+        ),
+        Text(
+          '${bundle.context.window.startInclusive} to ${bundle.context.window.endInclusive}',
+          style: textTheme.labelMedium?.copyWith(
+            color: colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 12),
         Wrap(

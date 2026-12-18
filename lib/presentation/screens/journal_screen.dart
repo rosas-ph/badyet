@@ -1045,9 +1045,8 @@ class JournalScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: <Widget>[
         Text('Journal', style: textTheme.headlineSmall),
-        const SizedBox(height: 4),
-        RevisionBadge(
-          key: const Key('journal_revision_badge'),
+        CommittedRevisionTag(
+          key: const Key('journal_revision_tag'),
           committedRevision: bundle.committedRevision,
         ),
         const SizedBox(height: 12),

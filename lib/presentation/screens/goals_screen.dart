@@ -581,9 +581,8 @@ class GoalsScreen extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: <Widget>[
         Text('Goals', style: textTheme.headlineSmall),
-        const SizedBox(height: 4),
-        RevisionBadge(
-          key: const Key('goals_revision_badge'),
+        CommittedRevisionTag(
+          key: const Key('goals_revision_tag'),
           committedRevision: bundle.committedRevision,
         ),
         const SizedBox(height: 12),

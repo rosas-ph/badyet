@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../state/badyet_app_state.dart';
@@ -29,6 +30,8 @@ class BadyetShell extends StatefulWidget {
 
 class _BadyetShellState extends State<BadyetShell> {
   static const int _destinationCount = 5;
+  static const double _navIconSize = 24.0;
+  static const double _navBarHeight = 56.0;
 
   late final PageController _pageController;
   int _selectedIndex = 0;
@@ -62,6 +65,15 @@ class _BadyetShellState extends State<BadyetShell> {
     if (_selectedIndex != index) {
       setState(() => _selectedIndex = index);
     }
+  }
+
+  Widget _buildHomeSvgIcon(Color color) {
+    return SvgPicture.asset(
+      'assets/icons/badyet_nav_logo.svg',
+      width: _navIconSize,
+      height: _navIconSize,
+      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+    );
   }
 
   @override
@@ -99,9 +111,6 @@ class _BadyetShellState extends State<BadyetShell> {
               YouScreen(state: widget.state),
             ];
 
-            final baseLabelStyle =
-                Theme.of(context).textTheme.labelMedium ?? const TextStyle(fontSize: 12);
-
             return Scaffold(
               backgroundColor: Colors.transparent,
               body: SafeArea(
@@ -137,6 +146,7 @@ class _BadyetShellState extends State<BadyetShell> {
                 ),
                 child: NavigationBarTheme(
                   data: NavigationBarThemeData(
+                    height: _navBarHeight,
                     backgroundColor: tokens.paperColor.withValues(alpha: 0.92),
                     surfaceTintColor: Colors.transparent,
                     shadowColor: Colors.transparent,
@@ -147,66 +157,97 @@ class _BadyetShellState extends State<BadyetShell> {
                     ),
                     iconTheme: WidgetStateProperty.resolveWith<IconThemeData>(
                       (Set<WidgetState> states) => IconThemeData(
+                        size: _navIconSize,
                         color: states.contains(WidgetState.selected)
                             ? tokens.primaryInk
                             : tokens.mutedInk,
                       ),
                     ),
-                    labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
-                      (Set<WidgetState> states) {
-                        final selected = states.contains(WidgetState.selected);
-                        return baseLabelStyle.copyWith(
-                          color: selected ? tokens.primaryInk : tokens.mutedInk,
-                          fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w400,
-                        );
-                      },
-                    ),
                   ),
                   child: NavigationBar(
                     key: const Key('badyet_navigation_bar'),
+                    height: _navBarHeight,
+                    labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
                     selectedIndex: _selectedIndex,
                     onDestinationSelected: _selectTab,
                     destinations: <NavigationDestination>[
                       NavigationDestination(
-                        icon: const Icon(Icons.home_outlined),
-                        selectedIcon: _SelectedPaperNavIcon(
-                          icon: Icons.home,
+                        key: const Key('nav_dest_home'),
+                        icon: _buildHomeSvgIcon(tokens.mutedInk),
+                        selectedIcon: _SelectedPaperNavBadge(
                           inkColor: tokens.primaryInk,
+                          child: _buildHomeSvgIcon(tokens.primaryInk),
                         ),
                         label: 'Home',
+                        tooltip: 'Home',
                       ),
                       NavigationDestination(
-                        icon: const Icon(Icons.receipt_long_outlined),
-                        selectedIcon: _SelectedPaperNavIcon(
-                          icon: Icons.receipt_long,
+                        key: const Key('nav_dest_spending'),
+                        icon: const Icon(
+                          Icons.receipt_long_outlined,
+                          size: _navIconSize,
+                        ),
+                        selectedIcon: _SelectedPaperNavBadge(
                           inkColor: tokens.primaryInk,
+                          child: Icon(
+                            Icons.receipt_long,
+                            size: _navIconSize,
+                            color: tokens.primaryInk,
+                          ),
                         ),
                         label: 'Spending',
+                        tooltip: 'Spending',
                       ),
                       NavigationDestination(
-                        icon: const Icon(Icons.book_outlined),
-                        selectedIcon: _SelectedPaperNavIcon(
-                          icon: Icons.book,
+                        key: const Key('nav_dest_journal'),
+                        icon: const Icon(
+                          Icons.book_outlined,
+                          size: _navIconSize,
+                        ),
+                        selectedIcon: _SelectedPaperNavBadge(
                           inkColor: tokens.primaryInk,
+                          child: Icon(
+                            Icons.book,
+                            size: _navIconSize,
+                            color: tokens.primaryInk,
+                          ),
                         ),
                         label: 'Journal',
+                        tooltip: 'Journal',
                       ),
                       NavigationDestination(
-                        icon: const Icon(Icons.savings_outlined),
-                        selectedIcon: _SelectedPaperNavIcon(
-                          icon: Icons.savings,
+                        key: const Key('nav_dest_goals'),
+                        icon: const Icon(
+                          Icons.savings_outlined,
+                          size: _navIconSize,
+                        ),
+                        selectedIcon: _SelectedPaperNavBadge(
                           inkColor: tokens.primaryInk,
+                          child: Icon(
+                            Icons.savings,
+                            size: _navIconSize,
+                            color: tokens.primaryInk,
+                          ),
                         ),
                         label: 'Goals',
+                        tooltip: 'Goals',
                       ),
                       NavigationDestination(
-                        icon: const Icon(Icons.person_outline),
-                        selectedIcon: _SelectedPaperNavIcon(
-                          icon: Icons.person,
+                        key: const Key('nav_dest_you'),
+                        icon: const Icon(
+                          Icons.person_outline,
+                          size: _navIconSize,
+                        ),
+                        selectedIcon: _SelectedPaperNavBadge(
                           inkColor: tokens.primaryInk,
+                          child: Icon(
+                            Icons.person,
+                            size: _navIconSize,
+                            color: tokens.primaryInk,
+                          ),
                         ),
                         label: 'You',
+                        tooltip: 'You',
                       ),
                     ],
                   ),
@@ -220,13 +261,13 @@ class _BadyetShellState extends State<BadyetShell> {
   }
 }
 
-class _SelectedPaperNavIcon extends StatelessWidget {
-  const _SelectedPaperNavIcon({
-    required this.icon,
+class _SelectedPaperNavBadge extends StatelessWidget {
+  const _SelectedPaperNavBadge({
+    required this.child,
     required this.inkColor,
   });
 
-  final IconData icon;
+  final Widget child;
   final Color inkColor;
 
   @override
@@ -235,9 +276,9 @@ class _SelectedPaperNavIcon extends StatelessWidget {
       clipBehavior: Clip.none,
       alignment: Alignment.center,
       children: <Widget>[
-        Icon(icon, color: inkColor),
+        child,
         Positioned(
-          bottom: -4,
+          bottom: -6,
           child: Container(
             width: 18,
             height: 2,

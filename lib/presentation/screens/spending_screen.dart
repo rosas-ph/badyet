@@ -145,11 +145,15 @@ class SpendingScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text('Spending', style: textTheme.headlineSmall),
-                RevisionBadge(
-                  key: const Key('spending_revision_badge'),
+                CommittedRevisionTag(
+                  key: const Key('spending_revision_tag'),
                   committedRevision: bundle.committedRevision,
-                  windowLabel:
-                      '${bundle.context.window.startInclusive} to ${bundle.context.window.endInclusive}',
+                ),
+                Text(
+                  '${bundle.context.window.startInclusive} to ${bundle.context.window.endInclusive}',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),

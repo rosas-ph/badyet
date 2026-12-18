@@ -44,6 +44,7 @@ dependencies:
   uuid: ^4.7.0
   crypto: ^3.0.8
   cryptography: ^2.9.0
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -75,6 +76,7 @@ flutter:
 
   assets:
     - assets/icons/
+    - assets/branding/
 
   # To add assets to your application, add an assets section, like this:
   # assets:
@@ -116,9 +118,11 @@ flutter_launcher_icons:
 flutter_native_splash:
   color: "#FBFBFA"
   color_dark: "#161618"
-  image: "assets/icons/badyet_appicon.png"
+  image: "assets/branding/splash_light.png"
+  image_dark: "assets/branding/splash_dark.png"
   android_12:
     color: "#FBFBFA"
     color_dark: "#161618"
-    image: "assets/icons/badyet_appicon.png"
+    image: "assets/branding/splash_light.png"
+    image_dark: "assets/branding/splash_dark.png"
   web: false

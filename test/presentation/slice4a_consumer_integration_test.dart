@@ -3,6 +3,7 @@ import 'package:badyet/domain/domain.dart';
 import 'package:badyet/main.dart';
 import 'package:badyet/persistence/persistence.dart';
 import 'package:badyet/presentation/state/badyet_app_state.dart';
+import 'package:badyet/presentation/widgets/status_banners.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -151,23 +152,48 @@ void main() {
       await tester.pumpWidget(BadyetApp(injectedState: env.state));
       await tester.pumpAndSettle();
 
-      // Home tab: Rev #4, STS = 10,000 - 1,200 - 3,000 = ₱5,800.00.
-      expect(find.text('Rev #$expectedRev'), findsOneWidget);
+      // Home tab: Rev #4 (via non-visual CommittedRevisionTag), title Bádyet, STS = ₱5,800.00.
+      expect(find.text('Bádyet'), findsOneWidget);
+      expect(find.textContaining('Rev #'), findsNothing);
+      expect(
+        tester
+            .widget<CommittedRevisionTag>(
+              find.byKey(const Key('home_revision_tag')),
+            )
+            .committedRevision,
+        expectedRev,
+      );
       expect(
         tester.widget<Text>(find.byKey(const Key('home_sts_value'))).data,
         '₱5,800.00',
       );
 
       // Switch to Journal tab: exact same Rev #4 and -₱1,200.00 expense.
-      await tester.tap(find.text('Journal'));
+      await tester.tap(find.byKey(const Key('nav_dest_journal')));
       await tester.pumpAndSettle();
-      expect(find.text('Rev #$expectedRev'), findsOneWidget);
+      expect(find.textContaining('Rev #'), findsNothing);
+      expect(
+        tester
+            .widget<CommittedRevisionTag>(
+              find.byKey(const Key('journal_revision_tag')),
+            )
+            .committedRevision,
+        expectedRev,
+      );
       expect(find.text('-₱1,200.00'), findsOneWidget);
 
       // Switch to Goals tab: exact same Rev #4 and ₱3,000.00 fund allocation.
-      await tester.tap(find.text('Goals'));
+      await tester.tap(find.byKey(const Key('nav_dest_goals')));
       await tester.pumpAndSettle();
-      expect(find.text('Rev #$expectedRev'), findsOneWidget);
+      expect(find.textContaining('Rev #'), findsNothing);
+      expect(
+        tester
+            .widget<CommittedRevisionTag>(
+              find.byKey(const Key('goals_revision_tag')),
+            )
+            .committedRevision,
+        expectedRev,
+      );
       expect(find.text('Emergency Fund'), findsOneWidget);
       expect(find.text('₱3,000.00'), findsWidgets);
     });
@@ -199,7 +225,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Navigate to Journal and open Expense dialog.
-      await tester.tap(find.text('Journal'));
+      await tester.tap(find.byKey(const Key('nav_dest_journal')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('journal_add_expense_btn')));
       await tester.pumpAndSettle();
@@ -270,7 +296,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Attempt ₱2,000 expense in Journal -> must be rejected cleanly with error banner.
-      await tester.tap(find.text('Journal'));
+      await tester.tap(find.byKey(const Key('nav_dest_journal')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('journal_add_expense_btn')));
       await tester.pumpAndSettle();
@@ -286,12 +312,7 @@ void main() {
       expect(env.state.bundle!.replay.balanceOf('bank').centavos, 500000);
 
       // Go to Goals and explicitly release ₱1,000.
-      await tester.tap(
-        find.descendant(
-          of: find.byType(NavigationBar),
-          matching: find.text('Goals'),
-        ),
-      );
+      await tester.tap(find.byKey(const Key('nav_dest_goals')));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.byKey(const Key('goals_release_ef')));
       await tester.pumpAndSettle();
@@ -310,7 +331,7 @@ void main() {
       );
 
       // Retry ₱2,000 expense in Journal -> succeeds cleanly!
-      await tester.tap(find.text('Journal'));
+      await tester.tap(find.byKey(const Key('nav_dest_journal')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('journal_add_expense_btn')));
       await tester.pumpAndSettle();
@@ -476,19 +497,19 @@ void main() {
         await tester.pumpAndSettle();
 
         // Verify all 5 destinations pump cleanly at 320x640 with 1.5x text scale.
-        for (final tabLabel in const <String>[
-          'Home',
-          'Spending',
-          'Journal',
-          'Goals',
-          'You',
+        for (final entry in const <({String key, String label})>[
+          (key: 'nav_dest_home', label: 'Home'),
+          (key: 'nav_dest_spending', label: 'Spending'),
+          (key: 'nav_dest_journal', label: 'Journal'),
+          (key: 'nav_dest_goals', label: 'Goals'),
+          (key: 'nav_dest_you', label: 'You'),
         ]) {
-          await tester.tap(
-            find.descendant(
-              of: find.byType(NavigationBar),
-              matching: find.text(tabLabel),
-            ),
+          final dest = find.byKey(Key(entry.key));
+          expect(
+            tester.widget<NavigationDestination>(dest).label,
+            entry.label,
           );
+          await tester.tap(dest);
           await tester.pumpAndSettle();
           expect(find.byType(NavigationBar), findsOneWidget);
         }

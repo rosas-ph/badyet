@@ -180,42 +180,22 @@ class KeyValueRow extends StatelessWidget {
   }
 }
 
-/// Subtle committed-revision header pill displayed consistently across all 5 destinations (AN-06).
-class RevisionBadge extends StatelessWidget {
-  const RevisionBadge({
+/// Non-visual committed-revision marker attached to each destination so automated
+/// verification (AN-06) can confirm single-revision consistency without showing
+/// internal revision numbers in the consumer UI.
+class CommittedRevisionTag extends StatelessWidget {
+  const CommittedRevisionTag({
     required this.committedRevision,
     super.key,
-    this.windowLabel,
   });
 
   final int committedRevision;
-  final String? windowLabel;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return Semantics(
       label: 'Committed revision $committedRevision',
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: <Widget>[
-          Text(
-            'Rev #$committedRevision',
-            style: textTheme.labelMedium?.copyWith(
-              color: muted,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          if (windowLabel != null)
-            Text(
-              '• $windowLabel',
-              style: textTheme.labelMedium?.copyWith(color: muted),
-            ),
-        ],
-      ),
+      child: const SizedBox.shrink(),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:badyet/domain/domain.dart';
 import 'package:badyet/main.dart';
 import 'package:badyet/persistence/persistence.dart';
 import 'package:badyet/presentation/state/badyet_app_state.dart';
+import 'package:badyet/presentation/widgets/status_banners.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -140,12 +141,7 @@ void main() {
           await tester.pumpAndSettle();
 
           // Attempt ₱2,000 expense -> MUST reject with claimBackingViolation.
-          await tester.tap(
-            find.descendant(
-              of: find.byType(NavigationBar),
-              matching: find.text('Journal'),
-            ),
-          );
+          await tester.tap(find.byKey(const Key('nav_dest_journal')));
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(const Key('journal_add_expense_btn')));
           await tester.pumpAndSettle();
@@ -166,12 +162,7 @@ void main() {
           );
 
           // Explicitly release ₱1,000 in Goals.
-          await tester.tap(
-            find.descendant(
-              of: find.byType(NavigationBar),
-              matching: find.text('Goals'),
-            ),
-          );
+          await tester.tap(find.byKey(const Key('nav_dest_goals')));
           await tester.pumpAndSettle();
           await tester.ensureVisible(find.byKey(const Key('goals_release_dev-ef')));
           await tester.pumpAndSettle();
@@ -187,12 +178,7 @@ void main() {
           );
 
           // Retry ₱2,000 expense in Journal -> MUST succeed cleanly.
-          await tester.tap(
-            find.descendant(
-              of: find.byType(NavigationBar),
-              matching: find.text('Journal'),
-            ),
-          );
+          await tester.tap(find.byKey(const Key('nav_dest_journal')));
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(const Key('journal_add_expense_btn')));
           await tester.pumpAndSettle();
@@ -216,29 +202,44 @@ void main() {
           );
 
           // Verify AN-06 single committed revision across Journal, Home, and Goals.
-          expect(find.text('Rev #$revAfterExpense'), findsOneWidget);
-
-          await tester.tap(
-            find.descendant(
-              of: find.byType(NavigationBar),
-              matching: find.text('Home'),
-            ),
+          expect(find.textContaining('Rev #'), findsNothing);
+          expect(
+            tester
+                .widget<CommittedRevisionTag>(
+                  find.byKey(const Key('journal_revision_tag')),
+                )
+                .committedRevision,
+            revAfterExpense,
           );
+
+          await tester.tap(find.byKey(const Key('nav_dest_home')));
           await tester.pumpAndSettle();
-          expect(find.text('Rev #$revAfterExpense'), findsOneWidget);
+          expect(find.text('Bádyet'), findsOneWidget);
+          expect(find.textContaining('Rev #'), findsNothing);
+          expect(
+            tester
+                .widget<CommittedRevisionTag>(
+                  find.byKey(const Key('home_revision_tag')),
+                )
+                .committedRevision,
+            revAfterExpense,
+          );
           expect(
             tester.widget<Text>(find.byKey(const Key('home_sts_value'))).data,
             '₱0.00',
           );
 
-          await tester.tap(
-            find.descendant(
-              of: find.byType(NavigationBar),
-              matching: find.text('Goals'),
-            ),
-          );
+          await tester.tap(find.byKey(const Key('nav_dest_goals')));
           await tester.pumpAndSettle();
-          expect(find.text('Rev #$revAfterExpense'), findsOneWidget);
+          expect(find.textContaining('Rev #'), findsNothing);
+          expect(
+            tester
+                .widget<CommittedRevisionTag>(
+                  find.byKey(const Key('goals_revision_tag')),
+                )
+                .committedRevision,
+            revAfterExpense,
+          );
           expect(find.text('₱3,000.00'), findsWidgets);
 
           // 4. Export consistent encrypted backup (AT-13).

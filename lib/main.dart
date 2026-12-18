@@ -148,6 +148,9 @@ class _BootstrapPaperSplash extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = BadyetPaperTokens.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final splashAsset = tokens.brightness == Brightness.dark
+        ? 'assets/branding/splash_dark.png'
+        : 'assets/branding/splash_light.png';
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: tokens.systemUiOverlayStyle,
@@ -161,7 +164,7 @@ class _BootstrapPaperSplash extends StatelessWidget {
                   ? Semantics(
                       label: 'Bádyet loading',
                       child: Image.asset(
-                        'assets/icons/badyet_appicon.png',
+                        splashAsset,
                         width: 96,
                         height: 96,
                       ),
@@ -172,7 +175,7 @@ class _BootstrapPaperSplash extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Image.asset(
-                            'assets/icons/badyet_appicon.png',
+                            splashAsset,
                             width: 64,
                             height: 64,
                           ),

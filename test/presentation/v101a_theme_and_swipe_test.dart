@@ -8,6 +8,7 @@ import 'package:badyet/presentation/state/badyet_app_state.dart';
 import 'package:badyet/presentation/theme/badyet_paper_theme.dart';
 import 'package:badyet/presentation/theme/badyet_theme.dart';
 import 'package:badyet/presentation/widgets/paper_canvas.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -281,15 +282,22 @@ void main() {
         await tester.pumpWidget(BadyetApp(injectedState: env.state));
         await tester.pumpAndSettle();
 
-        Future<void> tapTab(String label) async {
-          await tester.tap(
-            find.descendant(
-              of: find.byType(NavigationBar),
-              matching: find.text(label),
-            ),
-          );
+        Future<void> tapTab(String keyName) async {
+          await tester.tap(find.byKey(Key(keyName)));
           await tester.pumpAndSettle();
         }
+
+        final navBar = tester.widget<NavigationBar>(
+          find.byKey(const Key('badyet_navigation_bar')),
+        );
+        expect(navBar.height, 56.0);
+        expect(
+          navBar.labelBehavior,
+          NavigationDestinationLabelBehavior.alwaysHide,
+        );
+        expect(find.byType(SvgPicture), findsOneWidget);
+        expect(find.text('Bádyet'), findsOneWidget);
+        expect(find.textContaining('Rev #'), findsNothing);
 
         int currentNavIndex() => tester
             .widget<NavigationBar>(
@@ -297,15 +305,15 @@ void main() {
             )
             .selectedIndex;
 
-        await tapTab('Goals');
+        await tapTab('nav_dest_goals');
         expect(currentNavIndex(), 3);
         expect(find.byKey(const Key('goals_screen_list')), findsOneWidget);
 
-        await tapTab('You');
+        await tapTab('nav_dest_you');
         expect(currentNavIndex(), 4);
         expect(find.byKey(const Key('you_screen_list')), findsOneWidget);
 
-        await tapTab('Home');
+        await tapTab('nav_dest_home');
         expect(currentNavIndex(), 0);
         expect(find.byKey(const Key('home_sts_value')), findsOneWidget);
       },
@@ -405,12 +413,7 @@ void main() {
           await tester.pumpAndSettle();
 
           // Navigate to You tab.
-          await tester.tap(
-            find.descendant(
-              of: find.byType(NavigationBar),
-              matching: find.text('You'),
-            ),
-          );
+          await tester.tap(find.byKey(const Key('nav_dest_you')));
           await tester.pumpAndSettle();
 
           // Scroll Personal > Paper Theme switcher into view.
