@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../application/application.dart';
 import '../../domain/domain.dart';
 import '../state/badyet_app_state.dart';
+import '../theme/badyet_paper_theme.dart';
 import '../widgets/form_dialog_host.dart';
 import '../widgets/money_input_field.dart';
 import '../widgets/status_banners.dart';
@@ -788,6 +789,24 @@ class YouScreen extends StatelessWidget {
                 onPressed: () => _showPersonalNameDialog(context),
                 child: const Text('Edit Name'),
               ),
+              const SizedBox(height: 12),
+              const Divider(),
+              const SizedBox(height: 12),
+              Text('Paper Theme', style: textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                key: const Key('you_paper_theme_switcher'),
+                spacing: 8,
+                runSpacing: 8,
+                children: <Widget>[
+                  for (final style in BadyetPaperStyle.values)
+                    _PaperThemeSwatch(
+                      style: style,
+                      isSelected: state.paperStyle == style,
+                      onTap: () => state.setPaperStyle(style),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -829,6 +848,93 @@ class YouScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PaperThemeSwatch extends StatelessWidget {
+  const _PaperThemeSwatch({
+    required this.style,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  final BadyetPaperStyle style;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final activeTokens = BadyetPaperTokens.of(context);
+    final swatchTokens = BadyetPaperTokens.fromStyle(style);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '${style.displayName} paper theme',
+      child: InkWell(
+        key: Key('paper_swatch_${style.storageKey}'),
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? activeTokens.highlightWash : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected
+                  ? activeTokens.primaryInk
+                  : activeTokens.rulingColor,
+              width: isSelected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: 24,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: swatchTokens.paperColor,
+                  borderRadius: BorderRadius.circular(6),
+                  border: Border.all(
+                    color: isSelected
+                        ? swatchTokens.primaryInk
+                        : swatchTokens.rulingColor,
+                    width: isSelected ? 1.8 : 1.2,
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: isSelected
+                    ? Icon(
+                        Icons.check,
+                        size: 14,
+                        color: swatchTokens.primaryInk,
+                      )
+                    : Container(
+                        width: 12,
+                        height: 1.5,
+                        color: swatchTokens.primaryInk.withValues(alpha: 0.45),
+                      ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  style.displayName,
+                  softWrap: true,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: isSelected
+                        ? activeTokens.primaryInk
+                        : activeTokens.secondaryInk,
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

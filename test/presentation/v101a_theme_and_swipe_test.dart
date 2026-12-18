@@ -369,5 +369,119 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'You > Personal paper theme switcher switches live theme & PaperCanvas without overflow at 320x640 @ 1.5x',
+      (WidgetTester tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final env = await createSeededAppState();
+        addTearDown(() async {
+          await env.state.disposeDatabase();
+          env.state.dispose();
+        });
+
+        final overflowErrors = <FlutterErrorDetails>[];
+        final oldHandler = FlutterError.onError;
+        FlutterError.onError = (FlutterErrorDetails details) {
+          overflowErrors.add(details);
+        };
+
+        try {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 640),
+                textScaler: TextScaler.linear(1.5),
+              ),
+              child: BadyetApp(injectedState: env.state),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Navigate to You tab.
+          await tester.tap(
+            find.descendant(
+              of: find.byType(NavigationBar),
+              matching: find.text('You'),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Scroll Personal > Paper Theme switcher into view.
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('you_paper_theme_switcher')),
+            200,
+            scrollable: find.descendant(
+              of: find.byKey(const Key('you_screen_list')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Verify all 7 swatches are present.
+          for (final style in BadyetPaperStyle.values) {
+            expect(
+              find.byKey(Key('paper_swatch_${style.storageKey}')),
+              findsOneWidget,
+            );
+          }
+
+          BuildContext navContext() =>
+              tester.element(find.byKey(const Key('badyet_navigation_bar')));
+
+          // Tap Yellow Pad swatch and verify state, Theme extension, and PaperCanvas.
+          final yellowSwatch = find.byKey(const Key('paper_swatch_yellow_pad'));
+          await tester.ensureVisible(yellowSwatch);
+          await tester.pumpAndSettle();
+          await tester.tap(yellowSwatch);
+          await tester.pumpAndSettle();
+
+          expect(env.state.paperStyle, BadyetPaperStyle.yellowPad);
+          expect(
+            Theme.of(navContext()).extension<BadyetPaperTokens>()?.style,
+            BadyetPaperStyle.yellowPad,
+          );
+          expect(
+            find.byKey(const ValueKey<String>('paper_canvas_yellow_pad')),
+            findsOneWidget,
+          );
+
+          // Tap Illustration Dark swatch and verify dark paper tokens.
+          final darkSwatch =
+              find.byKey(const Key('paper_swatch_illustration_dark'));
+          await tester.ensureVisible(darkSwatch);
+          await tester.pumpAndSettle();
+          await tester.tap(darkSwatch);
+          await tester.pumpAndSettle();
+
+          expect(env.state.paperStyle, BadyetPaperStyle.illustrationDark);
+          expect(
+            Theme.of(navContext()).extension<BadyetPaperTokens>()?.brightness,
+            Brightness.dark,
+          );
+          expect(
+            find.byKey(
+              const ValueKey<String>('paper_canvas_illustration_dark'),
+            ),
+            findsOneWidget,
+          );
+        } finally {
+          FlutterError.onError = oldHandler;
+        }
+
+        expect(
+          overflowErrors,
+          isEmpty,
+          reason: 'Unexpected overflow in You > Personal switcher at 320x640 @ 1.5x: '
+              '${overflowErrors.map((e) => e.exceptionAsString()).join('; ')}',
+        );
+      },
+    );
   });
 }
