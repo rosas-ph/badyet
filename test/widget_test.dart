@@ -1,30 +1,31 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
+import 'package:badyet/domain/domain.dart';
 import 'package:badyet/main.dart';
+import 'package:badyet/persistence/persistence.dart';
+import 'package:badyet/presentation/state/badyet_app_state.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('BadyetApp launches progressive setup when no accounts exist', (
+    WidgetTester tester,
+  ) async {
+    final db = BadyetDatabase(openBadyetInMemoryExecutor());
+    final state = BadyetAppState(
+      handle: ManagedDatabaseHandle(
+        database: db,
+        accessMode: DatabaseAccessMode.readWrite,
+      ),
+      clock: () => DateTime.utc(2027, 3, 15, 8, 0, 0),
+    );
+    await state.refresh();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    await tester.pumpWidget(BadyetApp(injectedState: state));
+    await tester.pumpAndSettle();
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    expect(find.text('Start Your Bádyet'), findsOneWidget);
+    expect(find.text('Money I already have'), findsOneWidget);
+    expect(find.text('Newly received income'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    await state.disposeDatabase();
+    state.dispose();
   });
 }

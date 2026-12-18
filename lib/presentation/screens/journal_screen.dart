@@ -1,0 +1,1192 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../application/application.dart';
+import '../../domain/domain.dart';
+import '../state/badyet_app_state.dart';
+import '../widgets/form_dialog_host.dart';
+import '../widgets/money_input_field.dart';
+import '../widgets/status_banners.dart';
+
+/// Journal destination: "What actually happened?" (§3).
+///
+/// Displays the chronological append-only ledger feed and submits typed commands
+/// with single-intent idempotent `commandId`s (AN-07).
+class JournalScreen extends StatelessWidget {
+  const JournalScreen({
+    required this.state,
+    super.key,
+  });
+
+  final BadyetAppState state;
+
+  Future<void> _showExpenseDialog(BuildContext context) async {
+    final bundle = state.bundle;
+    if (bundle == null || bundle.snapshot.accounts.isEmpty) return;
+
+    final formKey = GlobalKey<FormState>();
+    var selectedAccountId = bundle.snapshot.accounts.first.id;
+    String? selectedCategoryId;
+    final commandId = state.nextCommandId();
+    var submitting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 2,
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final amountController = controllers[0];
+            final noteController = controllers[1];
+            return AlertDialog(
+              title: const Text('Record Expense'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      DropdownButtonFormField<String>(
+                        key: const Key('expense_account_dropdown'),
+                        initialValue: selectedAccountId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Account'),
+                        items: bundle.snapshot.accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) {
+                            setModalState(() => selectedAccountId = v);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        key: const Key('expense_amount_field'),
+                        controller: amountController,
+                        labelText: 'Amount (PHP)',
+                      ),
+                      if (bundle.snapshot.spendingCategories.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String?>(
+                          initialValue: selectedCategoryId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Category (optional)',
+                          ),
+                          items: <DropdownMenuItem<String?>>[
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('Uncategorized'),
+                            ),
+                            ...bundle.snapshot.spendingCategories.map(
+                              (c) => DropdownMenuItem<String?>(
+                                value: c.id,
+                                child: Text(
+                                  c.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (String? v) =>
+                              setModalState(() => selectedCategoryId = v),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      TextField(
+                        key: const Key('expense_note_field'),
+                        controller: noteController,
+                        decoration: const InputDecoration(
+                          labelText: 'Note (optional)',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  key: const Key('expense_submit_button'),
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (submitting) return;
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final amount =
+                              MoneyInputField.tryParse(amountController.text);
+                          if (amount == null) return;
+
+                          setModalState(() => submitting = true);
+                          await state.submitCommand(
+                            RecordExpenseCommand(
+                              commandId: commandId,
+                              accountId: selectedAccountId,
+                              amount: amount,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                              categoryId: selectedCategoryId,
+                              note: noteController.text.trim().isEmpty
+                                  ? null
+                                  : noteController.text.trim(),
+                            ),
+                            successMessage:
+                                'Expense ${amount.formatPhp()} recorded.',
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext).pop();
+                          }
+                        },
+                  child: const Text('Save Expense'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showIncomeDialog(BuildContext context) async {
+    final bundle = state.bundle;
+    if (bundle == null || bundle.snapshot.accounts.isEmpty) return;
+
+    final formKey = GlobalKey<FormState>();
+    var selectedAccountId = bundle.snapshot.accounts.first.id;
+    String? selectedSourceId;
+    final commandId = state.nextCommandId();
+    var submitting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 2,
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final amountController = controllers[0];
+            final noteController = controllers[1];
+            return AlertDialog(
+              title: const Text('Record Income'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedAccountId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Account'),
+                        items: bundle.snapshot.accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) {
+                            setModalState(() => selectedAccountId = v);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        key: const Key('income_amount_field'),
+                        controller: amountController,
+                        labelText: 'Amount (PHP)',
+                      ),
+                      if (bundle.snapshot.incomeSources.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String?>(
+                          initialValue: selectedSourceId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Income source (optional)',
+                          ),
+                          items: <DropdownMenuItem<String?>>[
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('One-time / Unassigned'),
+                            ),
+                            ...bundle.snapshot.incomeSources.map(
+                              (s) => DropdownMenuItem<String?>(
+                                value: s.id,
+                                child: Text(
+                                  s.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (String? v) =>
+                              setModalState(() => selectedSourceId = v),
+                        ),
+                      ],
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: noteController,
+                        decoration: const InputDecoration(
+                          labelText: 'Note (optional)',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  key: const Key('income_submit_button'),
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final amount =
+                              MoneyInputField.tryParse(amountController.text);
+                          if (amount == null) return;
+                          setModalState(() => submitting = true);
+                          await state.submitCommand(
+                            RecordIncomeCommand(
+                              commandId: commandId,
+                              accountId: selectedAccountId,
+                              amount: amount,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                              incomeSourceId: selectedSourceId,
+                              note: noteController.text.trim().isEmpty
+                                  ? null
+                                  : noteController.text.trim(),
+                            ),
+                            successMessage:
+                                'Income ${amount.formatPhp()} recorded.',
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext).pop();
+                          }
+                        },
+                  child: const Text('Save Income'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showTransferDialog(BuildContext context) async {
+    final bundle = state.bundle;
+    if (bundle == null || bundle.snapshot.accounts.length < 2) return;
+
+    final formKey = GlobalKey<FormState>();
+    var fromId = bundle.snapshot.accounts[0].id;
+    var toId = bundle.snapshot.accounts[1].id;
+    final commandId = state.nextCommandId();
+    var submitting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 1,
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final amountController = controllers[0];
+            return AlertDialog(
+              title: const Text('Transfer Cash'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      DropdownButtonFormField<String>(
+                        initialValue: fromId,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'From account'),
+                        items: bundle.snapshot.accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) setModalState(() => fromId = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: toId,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'To account'),
+                        items: bundle.snapshot.accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) setModalState(() => toId = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        controller: amountController,
+                        labelText: 'Transfer amount (PHP)',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final amount =
+                              MoneyInputField.tryParse(amountController.text);
+                          if (amount == null) return;
+                          setModalState(() => submitting = true);
+                          await state.submitCommand(
+                            TransferCashCommand(
+                              commandId: commandId,
+                              fromAccountId: fromId,
+                              toAccountId: toId,
+                              amount: amount,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                            ),
+                            successMessage:
+                                'Transfer ${amount.formatPhp()} posted.',
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext).pop();
+                          }
+                        },
+                  child: const Text('Transfer'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showReconcileDialog(BuildContext context) async {
+    final bundle = state.bundle;
+    if (bundle == null || bundle.snapshot.accounts.isEmpty) return;
+
+    final formKey = GlobalKey<FormState>();
+    var accountId = bundle.snapshot.accounts.first.id;
+    final commandId = state.nextCommandId();
+    var submitting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 1,
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final observedController = controllers[0];
+            return AlertDialog(
+              title: const Text('Reconcile Account Balance'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      DropdownButtonFormField<String>(
+                        initialValue: accountId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Account'),
+                        items: bundle.snapshot.accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) setModalState(() => accountId = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        controller: observedController,
+                        labelText: 'Observed balance (PHP)',
+                        allowZero: true,
+                        allowNegative: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final observed = MoneyInputField.tryParse(
+                            observedController.text,
+                            allowZero: true,
+                            allowNegative: true,
+                          );
+                          if (observed == null) return;
+                          setModalState(() => submitting = true);
+                          await state.submitCommand(
+                            ReconcileBalanceCommand(
+                              commandId: commandId,
+                              accountId: accountId,
+                              observedBalance: observed,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                            ),
+                            successMessage: 'Balance reconciliation recorded.',
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext).pop();
+                          }
+                        },
+                  child: const Text('Reconcile'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showPayObligationDialog(BuildContext context) async {
+    final bundle = state.bundle;
+    if (bundle == null || bundle.snapshot.accounts.isEmpty) return;
+    final unpaidOccs = bundle.obligations.occurrencesById.values
+        .where((o) => o.unpaidAmount.isPositive)
+        .toList();
+    if (unpaidOccs.isEmpty) return;
+
+    final formKey = GlobalKey<FormState>();
+    var occId = unpaidOccs.first.occurrenceId;
+    var accountId = bundle.snapshot.accounts.first.id;
+    final commandId = state.nextCommandId();
+    var submitting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 1,
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final amountController = controllers[0];
+            return AlertDialog(
+              title: const Text('Pay Bill / Obligation'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      DropdownButtonFormField<String>(
+                        initialValue: occId,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'Obligation'),
+                        items: unpaidOccs
+                            .map(
+                              (o) => DropdownMenuItem<String>(
+                                value: o.occurrenceId,
+                                child: Text(
+                                  '${o.dueLocalDate} (${o.unpaidAmount.formatPhp()} unpaid)',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) setModalState(() => occId = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: accountId,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'Paying account'),
+                        items: bundle.snapshot.accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) setModalState(() => accountId = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        controller: amountController,
+                        labelText: 'Payment amount (PHP)',
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final amt =
+                              MoneyInputField.tryParse(amountController.text);
+                          if (amt == null) return;
+                          setModalState(() => submitting = true);
+                          await state.submitCommand(
+                            PayObligationCommand(
+                              commandId: commandId,
+                              occurrenceId: occId,
+                              accountId: accountId,
+                              paidAmount: amt,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                            ),
+                            successMessage:
+                                'Obligation payment ${amt.formatPhp()} recorded.',
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext).pop();
+                          }
+                        },
+                  child: const Text('Pay'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showBorrowDialog(BuildContext context) async {
+    final bundle = state.bundle;
+    if (bundle == null) return;
+
+    final formKey = GlobalKey<FormState>();
+    String? disburseAccountId;
+    final commandId = state.nextCommandId();
+    var submitting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 2,
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final nameController = controllers[0];
+            final principalController = controllers[1];
+            return AlertDialog(
+              title: const Text('Borrow Money'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      TextFormField(
+                        controller: nameController,
+                        decoration:
+                            const InputDecoration(labelText: 'Loan name'),
+                        validator: (String? v) =>
+                            (v ?? '').trim().isEmpty ? 'Enter a name.' : null,
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        controller: principalController,
+                        labelText: 'Principal amount (PHP)',
+                        helperText: 'Increases debt; never counts as income.',
+                      ),
+                      if (bundle.snapshot.accounts.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String?>(
+                          initialValue: disburseAccountId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Disburse to account (optional)',
+                          ),
+                          items: <DropdownMenuItem<String?>>[
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('No cash disbursement'),
+                            ),
+                            ...bundle.snapshot.accounts.map(
+                              (a) => DropdownMenuItem<String?>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (String? v) =>
+                              setModalState(() => disburseAccountId = v),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final principal =
+                              MoneyInputField.tryParse(principalController.text);
+                          if (principal == null) return;
+                          setModalState(() => submitting = true);
+                          await state.submitCommand(
+                            BorrowMoneyCommand(
+                              commandId: commandId,
+                              name: nameController.text.trim(),
+                              principal: principal,
+                              disburseToAccountId: disburseAccountId,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                            ),
+                            successMessage:
+                                'Borrowing ${principal.formatPhp()} recorded.',
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext).pop();
+                          }
+                        },
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showRepayDebtDialog(BuildContext context) async {
+    final bundle = state.bundle;
+    if (bundle == null || bundle.snapshot.accounts.isEmpty) return;
+    final activeLoans = bundle.debt.liabilitiesById.values
+        .where((l) => l.outstandingPrincipal.isPositive)
+        .toList();
+    if (activeLoans.isEmpty) return;
+
+    final formKey = GlobalKey<FormState>();
+    var liabilityId = activeLoans.first.liabilityId;
+    var accountId = bundle.snapshot.accounts.first.id;
+    final commandId = state.nextCommandId();
+    var submitting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 3,
+          initialTexts: const <String>['', '0', '0'],
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final principalController = controllers[0];
+            final interestController = controllers[1];
+            final feesController = controllers[2];
+            return AlertDialog(
+              title: const Text('Repay Debt'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      DropdownButtonFormField<String>(
+                        initialValue: liabilityId,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'Liability'),
+                        items: activeLoans
+                            .map(
+                              (l) => DropdownMenuItem<String>(
+                                value: l.liabilityId,
+                                child: Text(
+                                  '${l.name} (${l.outstandingPrincipal.formatPhp()})',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) setModalState(() => liabilityId = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: accountId,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'Paying account'),
+                        items: bundle.snapshot.accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) setModalState(() => accountId = v);
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        controller: principalController,
+                        labelText: 'Principal (PHP)',
+                        allowZero: true,
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        controller: interestController,
+                        labelText: 'Interest (PHP)',
+                        allowZero: true,
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        controller: feesController,
+                        labelText: 'Fees (PHP)',
+                        allowZero: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final principal = MoneyInputField.tryParse(
+                            principalController.text,
+                            allowZero: true,
+                          );
+                          final interest = MoneyInputField.tryParse(
+                            interestController.text,
+                            allowZero: true,
+                          );
+                          final fees = MoneyInputField.tryParse(
+                            feesController.text,
+                            allowZero: true,
+                          );
+                          if (principal == null ||
+                              interest == null ||
+                              fees == null) {
+                            return;
+                          }
+                          final total = principal + interest + fees;
+                          if (!total.isPositive) return;
+                          setModalState(() => submitting = true);
+                          await state.submitCommand(
+                            RepayDebtCommand(
+                              commandId: commandId,
+                              liabilityId: liabilityId,
+                              accountId: accountId,
+                              totalCashPaid: total,
+                              principalAmount: principal,
+                              interestAmount: interest,
+                              feesAmount: fees,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                            ),
+                            successMessage:
+                                'Debt repayment ${total.formatPhp()} recorded.',
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext).pop();
+                          }
+                        },
+                  child: const Text('Repay'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showCorrectDialog(
+    BuildContext context,
+    LedgerEventRecord event,
+  ) async {
+    final canReplace = event.eventType == LedgerEventType.income ||
+        event.eventType == LedgerEventType.expense ||
+        event.eventType == LedgerEventType.transfer;
+    final commandId = state.nextCommandId();
+    var submitting = false;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 1,
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final replacementController = controllers[0];
+            return AlertDialog(
+              title: const Text('Correct Event'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Appends an immutable reversal for ${event.eventType.dbValue} '
+                      '(${event.effectiveLocalDate}). Original record is preserved.',
+                    ),
+                    if (canReplace) ...<Widget>[
+                      const SizedBox(height: 12),
+                      TextField(
+                        controller: replacementController,
+                        decoration: const InputDecoration(
+                          labelText: 'Replacement PHP amount (optional)',
+                          helperText: 'Leave blank for reversal only.',
+                          prefixText: '₱ ',
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          EventReplacement? replacement;
+                          final raw = replacementController.text.trim();
+                          if (canReplace && raw.isNotEmpty) {
+                            final parsed = MoneyInputField.tryParse(raw);
+                            if (parsed == null) return;
+                            replacement = EventReplacement(amount: parsed);
+                          }
+                          setModalState(() => submitting = true);
+                          await state.submitCommand(
+                            CorrectEventCommand(
+                              commandId: commandId,
+                              targetEventId: event.id,
+                              replacement: replacement,
+                            ),
+                            successMessage: 'Correction committed.',
+                          );
+                          if (dialogContext.mounted) {
+                            Navigator.of(dialogContext).pop();
+                          }
+                        },
+                  child: const Text('Commit Correction'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bundle = state.bundle;
+    if (bundle == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final reversedIds = bundle.snapshot.events
+        .map((e) => e.reversesEventId)
+        .whereType<String>()
+        .toSet();
+    final effectsByEvent = <String, List<CashEffectRecord>>{};
+    for (final eff in bundle.snapshot.cashEffects) {
+      effectsByEvent
+          .putIfAbsent(eff.eventId, () => <CashEffectRecord>[])
+          .add(eff);
+    }
+    final accountsById = <String, String>{
+      for (final a in bundle.snapshot.accounts) a.id: a.name,
+    };
+    final eventsNewestFirst = bundle.snapshot.events.reversed.toList();
+    final hasUnpaidBills = bundle.obligations.occurrencesById.values
+        .any((o) => o.unpaidAmount.isPositive);
+    final hasActiveDebt = bundle.debt.liabilitiesById.values
+        .any((l) => l.outstandingPrincipal.isPositive);
+
+    return ListView(
+      key: const Key('journal_screen_list'),
+      padding: const EdgeInsets.all(16),
+      children: <Widget>[
+        Text('Journal', style: textTheme.headlineSmall),
+        const SizedBox(height: 4),
+        RevisionBadge(
+          key: const Key('journal_revision_badge'),
+          committedRevision: bundle.committedRevision,
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            FilledButton.tonalIcon(
+              key: const Key('journal_add_expense_btn'),
+              onPressed: state.isReadOnlyRecovery
+                  ? null
+                  : () => _showExpenseDialog(context),
+              icon: const Icon(Icons.remove_circle_outline),
+              label: const Text('Expense'),
+            ),
+            FilledButton.tonalIcon(
+              key: const Key('journal_add_income_btn'),
+              onPressed: state.isReadOnlyRecovery
+                  ? null
+                  : () => _showIncomeDialog(context),
+              icon: const Icon(Icons.add_circle_outline),
+              label: const Text('Income'),
+            ),
+            if (bundle.snapshot.accounts.length >= 2)
+              OutlinedButton(
+                onPressed: state.isReadOnlyRecovery
+                    ? null
+                    : () => _showTransferDialog(context),
+                child: const Text('Transfer'),
+              ),
+            if (hasUnpaidBills)
+              OutlinedButton(
+                onPressed: state.isReadOnlyRecovery
+                    ? null
+                    : () => _showPayObligationDialog(context),
+                child: const Text('Pay Bill'),
+              ),
+            OutlinedButton(
+              onPressed: state.isReadOnlyRecovery
+                  ? null
+                  : () => _showBorrowDialog(context),
+              child: const Text('Borrow'),
+            ),
+            if (hasActiveDebt)
+              OutlinedButton(
+                onPressed: state.isReadOnlyRecovery
+                    ? null
+                    : () => _showRepayDebtDialog(context),
+                child: const Text('Repay Debt'),
+              ),
+            OutlinedButton(
+              onPressed: state.isReadOnlyRecovery
+                  ? null
+                  : () => _showReconcileDialog(context),
+              child: const Text('Reconcile'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (eventsNewestFirst.isEmpty)
+          PaperCard(
+            child: Text(
+              'No ledger events yet. Opening checkpoints appear on Home; record actual receipts, expenses, or transfers here.',
+              style: textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          )
+        else
+          for (final event in eventsNewestFirst) ...<Widget>[
+            PaperCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: <Widget>[
+                      Text(
+                        event.eventType.dbValue.replaceAll('_', ' '),
+                        style: textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        event.effectiveLocalDate.toIsoString(),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  for (final eff
+                      in effectsByEvent[event.id] ?? const <CashEffectRecord>[])
+                    KeyValueRow(
+                      label: accountsById[eff.accountId] ?? eff.accountId,
+                      value: eff.signedAmount.formatPhp(),
+                      valueColor: eff.signedAmount.isNegative
+                          ? colorScheme.error
+                          : colorScheme.primary,
+                    ),
+                  if (event.note != null && event.note!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        event.note!,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  if (reversedIds.contains(event.id))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        'Reversed (preserved in history)',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  else if (event.eventType !=
+                          LedgerEventType.correctionReversal &&
+                      !state.isReadOnlyRecovery)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => _showCorrectDialog(context, event),
+                        child: const Text('Correct'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+      ],
+    );
+  }
+}
