@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -10,20 +12,24 @@ import 'presentation/theme/badyet_paper_theme.dart';
 import 'presentation/theme/badyet_theme.dart';
 import 'presentation/widgets/paper_canvas.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
   // Hide Android bottom navigation bar while keeping the top status bar visible.
-  await SystemChrome.setEnabledSystemUIMode(
-    SystemUiMode.manual,
-    overlays: const <SystemUiOverlay>[SystemUiOverlay.top],
+  unawaited(
+    SystemChrome.setEnabledSystemUIMode(
+      SystemUiMode.manual,
+      overlays: const <SystemUiOverlay>[SystemUiOverlay.top],
+    ),
   );
+  // Paint frame 1 immediately; DB, timezone, and UI prefs initialize asynchronously.
   runApp(const BadyetApp());
 }
 
 /// Root Bádyet Flutter application.
 ///
 /// Opens the local file-backed Drift/SQLite ledger via [MigrationRecoveryManager]
-/// on startup, or accepts an injected [BadyetAppState] for isolated widget tests.
+/// asynchronously after frame 1 behind a seamless paper splash screen, or accepts
+/// an injected [BadyetAppState] for deterministic widget/integration tests.
 class BadyetApp extends StatefulWidget {
   const BadyetApp({
     super.key,
@@ -39,6 +45,7 @@ class BadyetApp extends StatefulWidget {
 class _BadyetAppState extends State<BadyetApp> {
   BadyetAppState? _ownedState;
   String? _startupError;
+  bool _initializing = false;
 
   BadyetAppState? get _activeState => widget.injectedState ?? _ownedState;
 
@@ -46,14 +53,22 @@ class _BadyetAppState extends State<BadyetApp> {
   void initState() {
     super.initState();
     if (widget.injectedState == null) {
-      _initializeLocalDatabase();
+      unawaited(_initializeLocalDatabase());
     } else if (widget.injectedState!.bundle == null) {
-      widget.injectedState!.refresh();
+      unawaited(widget.injectedState!.refresh());
     }
   }
 
   Future<void> _initializeLocalDatabase() async {
+    if (_initializing) return;
+    _initializing = true;
+    if (_startupError != null && mounted) {
+      setState(() => _startupError = null);
+    }
+
     try {
+      // Yield once so the matching paper splash frame renders before I/O & tzdata load.
+      await Future<void>.delayed(Duration.zero);
       final docsDir = await getApplicationDocumentsDirectory();
       final dbPath = p.join(docsDir.path, 'badyet_ledger.sqlite');
       final manager = MigrationRecoveryManager();
@@ -76,6 +91,8 @@ class _BadyetAppState extends State<BadyetApp> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _startupError = 'Failed to open local ledger: $e');
+    } finally {
+      _initializing = false;
     }
   }
 
@@ -83,7 +100,7 @@ class _BadyetAppState extends State<BadyetApp> {
   void dispose() {
     final owned = _ownedState;
     if (owned != null) {
-      owned.disposeDatabase();
+      unawaited(owned.disposeDatabase());
       owned.dispose();
     }
     super.dispose();
@@ -93,26 +110,13 @@ class _BadyetAppState extends State<BadyetApp> {
   Widget build(BuildContext context) {
     final activeState = _activeState;
     if (activeState == null) {
-      const defaultTokens = BadyetPaperTokens.illustrationWhite;
       return MaterialApp(
         title: 'Bádyet',
-        theme: BadyetTheme.fromTokens(defaultTokens),
-        home: AnnotatedRegion<SystemUiOverlayStyle>(
-          value: defaultTokens.systemUiOverlayStyle,
-          child: PaperCanvas(
-            tokens: defaultTokens,
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              body: _startupError != null
-                  ? SafeArea(
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Center(child: Text(_startupError!)),
-                      ),
-                    )
-                  : const Center(child: CircularProgressIndicator()),
-            ),
-          ),
+        theme: BadyetTheme.fromTokens(BadyetPaperTokens.illustrationWhite),
+        darkTheme: BadyetTheme.fromTokens(BadyetPaperTokens.illustrationDark),
+        home: _BootstrapPaperSplash(
+          errorMessage: _startupError,
+          onRetry: _initializeLocalDatabase,
         ),
       );
     }
@@ -127,6 +131,71 @@ class _BadyetAppState extends State<BadyetApp> {
           home: BadyetShell(state: activeState),
         );
       },
+    );
+  }
+}
+
+class _BootstrapPaperSplash extends StatelessWidget {
+  const _BootstrapPaperSplash({
+    required this.errorMessage,
+    required this.onRetry,
+  });
+
+  final String? errorMessage;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = BadyetPaperTokens.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: tokens.systemUiOverlayStyle,
+      child: PaperCanvas(
+        tokens: tokens,
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: SafeArea(
+            child: Center(
+              child: errorMessage == null
+                  ? Semantics(
+                      label: 'Bádyet loading',
+                      child: Image.asset(
+                        'assets/icons/badyet_appicon.png',
+                        width: 96,
+                        height: 96,
+                      ),
+                    )
+                  : Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Image.asset(
+                            'assets/icons/badyet_appicon.png',
+                            width: 64,
+                            height: 64,
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            errorMessage!,
+                            textAlign: TextAlign.center,
+                            style: textTheme.bodyMedium?.copyWith(
+                              color: tokens.primaryInk,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          OutlinedButton(
+                            onPressed: onRetry,
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
