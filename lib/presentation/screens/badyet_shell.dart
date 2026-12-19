@@ -34,11 +34,20 @@ class _BadyetShellState extends State<BadyetShell> {
   late final PageController _pageController;
   int _selectedIndex = 0;
   int? _animatingTargetIndex;
+  bool _isHorizontalScrolling = false;
+  bool _hasFractionalPageOffset = false;
+
+  bool get _isPageSwiping =>
+      _isHorizontalScrolling || _hasFractionalPageOffset;
+
+  bool _showBottomActionsFor(int index) =>
+      !_isPageSwiping && _selectedIndex == index;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _selectedIndex);
+    _pageController.addListener(_handlePageScroll);
     widget.state.requestedShellTab.addListener(_handleRequestedShellTab);
   }
 
@@ -54,8 +63,46 @@ class _BadyetShellState extends State<BadyetShell> {
   @override
   void dispose() {
     widget.state.requestedShellTab.removeListener(_handleRequestedShellTab);
+    _pageController.removeListener(_handlePageScroll);
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _handlePageScroll() {
+    if (!_pageController.hasClients || !_pageController.position.haveDimensions) {
+      return;
+    }
+    final page = _pageController.page ?? _selectedIndex.toDouble();
+    final fractionalDelta = (page - page.round()).abs();
+    final hasOffset = fractionalDelta > 0.01;
+    if (_hasFractionalPageOffset != hasOffset) {
+      setState(() => _hasFractionalPageOffset = hasOffset);
+    }
+  }
+
+  bool _handlePageScrollNotification(ScrollNotification notification) {
+    if (notification.depth != 0 ||
+        notification.metrics.axis != Axis.horizontal) {
+      return false;
+    }
+    if (notification is ScrollStartNotification) {
+      if (!_isHorizontalScrolling) {
+        setState(() => _isHorizontalScrolling = true);
+      }
+    } else if (notification is ScrollEndNotification) {
+      final page = _pageController.hasClients &&
+              _pageController.position.haveDimensions
+          ? (_pageController.page ?? _selectedIndex.toDouble())
+          : _selectedIndex.toDouble();
+      final hasOffset = (page - page.round()).abs() > 0.01;
+      if (_isHorizontalScrolling || _hasFractionalPageOffset != hasOffset) {
+        setState(() {
+          _isHorizontalScrolling = false;
+          _hasFractionalPageOffset = hasOffset;
+        });
+      }
+    }
+    return false;
   }
 
   void _handleRequestedShellTab() {
@@ -126,10 +173,20 @@ class _BadyetShellState extends State<BadyetShell> {
               HomeScreen(
                 state: widget.state,
                 onNavigateTab: _selectTab,
+                showBottomActions: _showBottomActionsFor(0),
               ),
-              SpendingScreen(state: widget.state),
-              JournalScreen(state: widget.state),
-              GoalsScreen(state: widget.state),
+              SpendingScreen(
+                state: widget.state,
+                showBottomActions: _showBottomActionsFor(1),
+              ),
+              JournalScreen(
+                state: widget.state,
+                showBottomActions: _showBottomActionsFor(2),
+              ),
+              GoalsScreen(
+                state: widget.state,
+                showBottomActions: _showBottomActionsFor(3),
+              ),
               YouScreen(state: widget.state),
             ];
 
@@ -151,11 +208,14 @@ class _BadyetShellState extends State<BadyetShell> {
                         onDismiss: widget.state.clearMessages,
                       ),
                     Expanded(
-                      child: PageView(
-                        key: const Key('badyet_page_view'),
-                        controller: _pageController,
-                        onPageChanged: _handlePageChanged,
-                        children: destinations,
+                      child: NotificationListener<ScrollNotification>(
+                        onNotification: _handlePageScrollNotification,
+                        child: PageView(
+                          key: const Key('badyet_page_view'),
+                          controller: _pageController,
+                          onPageChanged: _handlePageChanged,
+                          children: destinations,
+                        ),
                       ),
                     ),
                   ],

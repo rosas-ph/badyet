@@ -51,7 +51,7 @@ class PaperSectionHeader extends StatelessWidget {
           width: 2,
           height: 12,
           decoration: BoxDecoration(
-            color: tickColor ?? titleColor ?? tokens.functionalAccent,
+            color: tickColor ?? titleColor ?? tokens.sectionBarColor,
             borderRadius: BorderRadius.circular(1),
           ),
         ),
@@ -132,14 +132,14 @@ class _PaperInkButtonState extends State<PaperInkButton> {
     switch (widget.variant) {
       case PaperButtonVariant.primary:
         bgColor =
-            enabled ? tokens.functionalAccent : tokens.disabledAccentFill;
-        fgColor = enabled ? tokens.onFunctionalAccent : tokens.mutedInk;
+            enabled ? tokens.actionButtonColor : tokens.disabledAccentFill;
+        fgColor = enabled ? tokens.onActionButtonColor : tokens.mutedInk;
         border = Border.all(color: bgColor, width: 1);
         padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 6);
       case PaperButtonVariant.solidCta:
         bgColor =
-            enabled ? tokens.functionalAccent : tokens.disabledAccentFill;
-        fgColor = enabled ? tokens.onFunctionalAccent : tokens.mutedInk;
+            enabled ? tokens.actionButtonColor : tokens.disabledAccentFill;
+        fgColor = enabled ? tokens.onActionButtonColor : tokens.mutedInk;
         border = Border.all(color: bgColor, width: 1);
         padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8);
       case PaperButtonVariant.secondary:
@@ -440,6 +440,63 @@ class PaperHeaderIconButton extends StatelessWidget {
       highlightColor: Colors.transparent,
       constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
       padding: EdgeInsets.zero,
+    );
+  }
+}
+
+/// Bottom-left overlay host for primary page action bars and the Journal FAB.
+///
+/// Positioned `26 dp` above the bottom navigation bar for comfortable thumb
+/// clearance. Fades out quickly (`90 ms`) with [IgnorePointer] while swiping
+/// between pages, then reveals smoothly (`200 ms`, [Curves.easeOutCubic]) with
+/// a gentle upward slide once the active destination settles.
+class PaperBottomActionOverlay extends StatelessWidget {
+  const PaperBottomActionOverlay({
+    required this.visible,
+    required this.child,
+    this.left = 16,
+    this.right = 16,
+    this.bottom = defaultBottomOffset,
+    super.key,
+  });
+
+  static const double defaultBottomOffset = 26.0;
+  static const double listBottomClearance = 92.0;
+
+  final bool visible;
+  final Widget child;
+  final double left;
+  final double? right;
+  final double bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final duration = visible
+        ? const Duration(milliseconds: 200)
+        : const Duration(milliseconds: 90);
+    final curve = visible ? Curves.easeOutCubic : Curves.easeOut;
+
+    return Positioned(
+      left: left,
+      right: right,
+      bottom: bottom,
+      child: IgnorePointer(
+        ignoring: !visible,
+        child: AnimatedSlide(
+          offset: visible ? Offset.zero : const Offset(0, 0.22),
+          duration: duration,
+          curve: curve,
+          child: AnimatedOpacity(
+            opacity: visible ? 1.0 : 0.0,
+            duration: duration,
+            curve: curve,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: child,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

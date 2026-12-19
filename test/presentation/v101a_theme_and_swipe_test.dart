@@ -53,8 +53,9 @@ void main() {
             ({
           int paper,
           int secondarySurface,
-          int functionalAccent,
-          int onFunctionalAccent,
+          int sectionBarColor,
+          int actionButtonColor,
+          int onActionButtonColor,
           int ink,
           Brightness brightness,
           bool hasMargin,
@@ -62,8 +63,9 @@ void main() {
           BadyetPaperStyle.illustrationWhite: (
             paper: 0xFFFBFBFA,
             secondarySurface: 0xFFF3F3F0,
-            functionalAccent: 0xFF12294D,
-            onFunctionalAccent: 0xFFFFFFFF,
+            sectionBarColor: 0xFF343C46,
+            actionButtonColor: 0xFF386A83,
+            onActionButtonColor: 0xFFFFFFFF,
             ink: 0xFF1A1A1A,
             brightness: Brightness.light,
             hasMargin: false,
@@ -71,8 +73,9 @@ void main() {
           BadyetPaperStyle.illustrationDark: (
             paper: 0xFF161618,
             secondarySurface: 0xFF202327,
-            functionalAccent: 0xFFA6AEB6,
-            onFunctionalAccent: 0xFF16181A,
+            sectionBarColor: 0xFFE6A477,
+            actionButtonColor: 0xFF9ABBA9,
+            onActionButtonColor: 0xFF16181A,
             ink: 0xFFF5F6F8,
             brightness: Brightness.dark,
             hasMargin: false,
@@ -80,8 +83,9 @@ void main() {
           BadyetPaperStyle.yellowPad: (
             paper: 0xFFFFF5B8,
             secondarySurface: 0xFFF7EC94,
-            functionalAccent: 0xFFC86464,
-            onFunctionalAccent: 0xFF16181A,
+            sectionBarColor: 0xFF1640A0,
+            actionButtonColor: 0xFF76513D,
+            onActionButtonColor: 0xFFFFFFFF,
             ink: 0xFF122876,
             brightness: Brightness.light,
             hasMargin: true,
@@ -89,8 +93,9 @@ void main() {
           BadyetPaperStyle.graphPaper: (
             paper: 0xFFF0F8F5,
             secondarySurface: 0xFFE8F2F2,
-            functionalAccent: 0xFF007A78,
-            onFunctionalAccent: 0xFFFFFFFF,
+            sectionBarColor: 0xFF276B78,
+            actionButtonColor: 0xFF485F92,
+            onActionButtonColor: 0xFFFFFFFF,
             ink: 0xFF1A2530,
             brightness: Brightness.light,
             hasMargin: false,
@@ -98,8 +103,9 @@ void main() {
           BadyetPaperStyle.stickyPink: (
             paper: 0xFFFFD6E0,
             secondarySurface: 0xFFF7CFD9,
-            functionalAccent: 0xFF9E1B52,
-            onFunctionalAccent: 0xFFFFFFFF,
+            sectionBarColor: 0xFFA13759,
+            actionButtonColor: 0xFF66518A,
+            onActionButtonColor: 0xFFFFFFFF,
             ink: 0xFF2E1528,
             brightness: Brightness.light,
             hasMargin: true,
@@ -107,8 +113,9 @@ void main() {
           BadyetPaperStyle.stickyMint: (
             paper: 0xFFD2F2E2,
             secondarySurface: 0xFFCBE8DA,
-            functionalAccent: 0xFF0B6E4F,
-            onFunctionalAccent: 0xFFFFFFFF,
+            sectionBarColor: 0xFF25694F,
+            actionButtonColor: 0xFF3D668E,
+            onActionButtonColor: 0xFFFFFFFF,
             ink: 0xFF0C3A2F,
             brightness: Brightness.light,
             hasMargin: true,
@@ -116,8 +123,9 @@ void main() {
           BadyetPaperStyle.stickyLavender: (
             paper: 0xFFE6DDF2,
             secondarySurface: 0xFFDDD2F2,
-            functionalAccent: 0xFF5B32A3,
-            onFunctionalAccent: 0xFFFFFFFF,
+            sectionBarColor: 0xFF62439B,
+            actionButtonColor: 0xFF92516E,
+            onActionButtonColor: 0xFFFFFFFF,
             ink: 0xFF251648,
             brightness: Brightness.light,
             hasMargin: true,
@@ -141,20 +149,25 @@ void main() {
           expect(tokens.style, style);
           expect(tokens.paperColor, Color(expected.paper));
           expect(tokens.secondarySurface, Color(expected.secondarySurface));
-          expect(tokens.functionalAccent, Color(expected.functionalAccent));
-          expect(tokens.onFunctionalAccent, Color(expected.onFunctionalAccent));
+          expect(tokens.sectionBarColor, Color(expected.sectionBarColor));
+          expect(tokens.actionButtonColor, Color(expected.actionButtonColor));
+          expect(
+            tokens.onActionButtonColor,
+            Color(expected.onActionButtonColor),
+          );
           expect(tokens.primaryInk, Color(expected.ink));
           expect(tokens.brightness, expected.brightness);
           expect(tokens.marginColor != null, expected.hasMargin);
 
           // Solid 100% opaque button fills & WCAG AA (≥ 4.5:1) contrast on all 7 themes.
-          expect(tokens.functionalAccent.a, 1.0);
+          expect(tokens.sectionBarColor.a, 1.0);
+          expect(tokens.actionButtonColor.a, 1.0);
           expect(tokens.secondarySurface.a, 1.0);
           expect(
-            contrastRatio(tokens.onFunctionalAccent, tokens.functionalAccent),
+            contrastRatio(tokens.onActionButtonColor, tokens.actionButtonColor),
             greaterThanOrEqualTo(4.5),
             reason:
-                '${style.displayName} Functional Accent contrast must be >= 4.5:1',
+                '${style.displayName} Action Button contrast must be >= 4.5:1',
           );
           expect(
             contrastRatio(tokens.secondaryInk, tokens.secondarySurface),

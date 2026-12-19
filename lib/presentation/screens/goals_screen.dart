@@ -18,10 +18,12 @@ import '../widgets/status_banners.dart';
 class GoalsScreen extends StatelessWidget {
   const GoalsScreen({
     required this.state,
+    this.showBottomActions = true,
     super.key,
   });
 
   final BadyetAppState state;
+  final bool showBottomActions;
 
   Future<void> _showActionableNotice(
     BuildContext context, {
@@ -883,7 +885,12 @@ class GoalsScreen extends StatelessWidget {
       children: <Widget>[
         ListView(
           key: const Key('goals_screen_list'),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            PaperBottomActionOverlay.listBottomClearance,
+          ),
           children: <Widget>[
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -1059,20 +1066,16 @@ class GoalsScreen extends StatelessWidget {
               ],
           ],
         ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: 14,
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: PaperInkButton(
-              key: const Key('goals_new_fund_btn'),
-              label: 'New Fund',
-              variant: PaperButtonVariant.primary,
-              onPressed: state.isReadOnlyRecovery
-                  ? null
-                  : () => _showCreateFundDialog(context),
-            ),
+        PaperBottomActionOverlay(
+          key: const Key('goals_bottom_actions_overlay'),
+          visible: showBottomActions,
+          child: PaperInkButton(
+            key: const Key('goals_new_fund_btn'),
+            label: 'New Fund',
+            variant: PaperButtonVariant.primary,
+            onPressed: state.isReadOnlyRecovery
+                ? null
+                : () => _showCreateFundDialog(context),
           ),
         ),
       ],

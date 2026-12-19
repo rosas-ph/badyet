@@ -18,11 +18,13 @@ class HomeScreen extends StatelessWidget {
   const HomeScreen({
     required this.state,
     required this.onNavigateTab,
+    this.showBottomActions = true,
     super.key,
   });
 
   final BadyetAppState state;
   final ValueChanged<int> onNavigateTab;
+  final bool showBottomActions;
 
   static String _accountTypeLabel(AccountType type) {
     switch (type) {
@@ -225,7 +227,12 @@ class HomeScreen extends StatelessWidget {
       children: <Widget>[
         ListView(
           key: const Key('home_screen_list'),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            PaperBottomActionOverlay.listBottomClearance,
+          ),
           children: <Widget>[
             Text(
               'Bádyet',
@@ -467,21 +474,17 @@ class HomeScreen extends StatelessWidget {
             ],
           ],
         ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: 14,
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: PaperInkButton(
-              key: const Key('home_balance_check_btn'),
-              label: 'Balance check',
-              variant: PaperButtonVariant.primary,
-              onPressed: state.isReadOnlyRecovery ||
-                      bundle.replay.accountsById.isEmpty
-                  ? null
-                  : () => _showBalanceCheckDialog(context),
-            ),
+        PaperBottomActionOverlay(
+          key: const Key('home_bottom_actions_overlay'),
+          visible: showBottomActions,
+          child: PaperInkButton(
+            key: const Key('home_balance_check_btn'),
+            label: 'Balance check',
+            variant: PaperButtonVariant.primary,
+            onPressed: state.isReadOnlyRecovery ||
+                    bundle.replay.accountsById.isEmpty
+                ? null
+                : () => _showBalanceCheckDialog(context),
           ),
         ),
       ],

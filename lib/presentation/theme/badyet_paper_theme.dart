@@ -34,7 +34,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     required this.brightness,
     required this.paperColor,
     required this.secondarySurface,
-    required this.functionalAccent,
+    required this.sectionBarColor,
+    required this.actionButtonColor,
     required this.primaryInk,
     required this.secondaryInk,
     required this.mutedInk,
@@ -49,7 +50,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
   final Brightness brightness;
   final Color paperColor;
   final Color secondarySurface;
-  final Color functionalAccent;
+  final Color sectionBarColor;
+  final Color actionButtonColor;
   final Color primaryInk;
   final Color secondaryInk;
   final Color mutedInk;
@@ -64,7 +66,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     brightness: Brightness.light,
     paperColor: Color(0xFFFBFBFA),
     secondarySurface: Color(0xFFF3F3F0),
-    functionalAccent: Color(0xFF12294D),
+    sectionBarColor: Color(0xFF343C46),
+    actionButtonColor: Color(0xFF386A83),
     primaryInk: Color(0xFF1A1A1A),
     secondaryInk: Color(0xFF2D3238),
     mutedInk: Color(0xFF6B7280),
@@ -80,7 +83,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     brightness: Brightness.dark,
     paperColor: Color(0xFF161618),
     secondarySurface: Color(0xFF202327),
-    functionalAccent: Color(0xFFA6AEB6),
+    sectionBarColor: Color(0xFFE6A477),
+    actionButtonColor: Color(0xFF9ABBA9),
     primaryInk: Color(0xFFF5F6F8),
     secondaryInk: Color(0xFFBCC1C8),
     mutedInk: Color(0xFF8A9099),
@@ -96,7 +100,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     brightness: Brightness.light,
     paperColor: Color(0xFFFFF5B8),
     secondarySurface: Color(0xFFF7EC94),
-    functionalAccent: Color(0xFFC86464),
+    sectionBarColor: Color(0xFF1640A0),
+    actionButtonColor: Color(0xFF76513D),
     primaryInk: Color(0xFF122876),
     secondaryInk: Color(0xFF1B365D),
     mutedInk: Color(0xFF56657D),
@@ -112,7 +117,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     brightness: Brightness.light,
     paperColor: Color(0xFFF0F8F5),
     secondarySurface: Color(0xFFE8F2F2),
-    functionalAccent: Color(0xFF007A78),
+    sectionBarColor: Color(0xFF276B78),
+    actionButtonColor: Color(0xFF485F92),
     primaryInk: Color(0xFF1A2530),
     secondaryInk: Color(0xFF003366),
     mutedInk: Color(0xFF52667A),
@@ -128,7 +134,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     brightness: Brightness.light,
     paperColor: Color(0xFFFFD6E0),
     secondarySurface: Color(0xFFF7CFD9),
-    functionalAccent: Color(0xFF9E1B52),
+    sectionBarColor: Color(0xFFA13759),
+    actionButtonColor: Color(0xFF66518A),
     primaryInk: Color(0xFF2E1528),
     secondaryInk: Color(0xFF4C1D3A),
     mutedInk: Color(0xFF7D4B69),
@@ -144,7 +151,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     brightness: Brightness.light,
     paperColor: Color(0xFFD2F2E2),
     secondarySurface: Color(0xFFCBE8DA),
-    functionalAccent: Color(0xFF0B6E4F),
+    sectionBarColor: Color(0xFF25694F),
+    actionButtonColor: Color(0xFF3D668E),
     primaryInk: Color(0xFF0C3A2F),
     secondaryInk: Color(0xFF143D30),
     mutedInk: Color(0xFF436B5E),
@@ -160,7 +168,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     brightness: Brightness.light,
     paperColor: Color(0xFFE6DDF2),
     secondarySurface: Color(0xFFDDD2F2),
-    functionalAccent: Color(0xFF5B32A3),
+    sectionBarColor: Color(0xFF62439B),
+    actionButtonColor: Color(0xFF92516E),
     primaryInk: Color(0xFF251648),
     secondaryInk: Color(0xFF321A5C),
     mutedInk: Color(0xFF624E87),
@@ -194,15 +203,17 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     return Theme.of(context).extension<BadyetPaperTokens>() ?? illustrationWhite;
   }
 
-  /// High-contrast foreground color rendered on solid [functionalAccent] fills.
+  /// Primary interactive accent color (alias of [actionButtonColor]).
+  Color get functionalAccent => actionButtonColor;
+
+  /// High-contrast foreground color rendered on solid [actionButtonColor] fills.
   ///
-  /// Selects whichever of `#16181A` or `#FFFFFF` yields the higher WCAG 2.1
-  /// contrast ratio against [functionalAccent] (guaranteed ≥ 4.5:1 across all
-  /// 7 themes, including `Illustration Dark` `#A6AEB6` and `Yellow Pad` `#C86464`).
-  Color get onFunctionalAccent {
+  /// Uses dark ink (`#16181A`) on `Illustration Dark`'s `#9ABBA9` button and
+  /// crisp white (`#FFFFFF`) on the 6 darker button colors (all ≥ 5.7:1).
+  Color get onActionButtonColor {
     const darkInk = Color(0xFF16181A);
     const white = Color(0xFFFFFFFF);
-    final accentLum = functionalAccent.computeLuminance();
+    final accentLum = actionButtonColor.computeLuminance();
     final darkContrast =
         (accentLum + 0.05) / (darkInk.computeLuminance() + 0.05);
     final whiteContrast =
@@ -210,15 +221,18 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     return darkContrast > whiteContrast ? darkInk : white;
   }
 
+  /// High-contrast foreground color alias for [onActionButtonColor].
+  Color get onFunctionalAccent => onActionButtonColor;
+
   /// 100% opaque solid fill for primary / active actions and selected chips.
-  Color get primaryButtonFill => functionalAccent;
+  Color get primaryButtonFill => actionButtonColor;
 
   /// Crisp 1dp border for primary ink actions.
-  Color get primaryButtonBorder => functionalAccent;
+  Color get primaryButtonBorder => actionButtonColor;
 
-  /// 100% opaque disabled fill blended between [functionalAccent] and [secondarySurface].
+  /// 100% opaque disabled fill blended between [actionButtonColor] and [secondarySurface].
   Color get disabledAccentFill =>
-      Color.lerp(functionalAccent, secondarySurface, 0.55) ?? secondarySurface;
+      Color.lerp(actionButtonColor, secondarySurface, 0.55) ?? secondarySurface;
 
   /// Subtle hairline border for dialogs, sheets, and dividers.
   Color get subtleBorderColor =>
@@ -243,7 +257,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     Brightness? brightness,
     Color? paperColor,
     Color? secondarySurface,
-    Color? functionalAccent,
+    Color? sectionBarColor,
+    Color? actionButtonColor,
     Color? primaryInk,
     Color? secondaryInk,
     Color? mutedInk,
@@ -258,7 +273,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
       brightness: brightness ?? this.brightness,
       paperColor: paperColor ?? this.paperColor,
       secondarySurface: secondarySurface ?? this.secondarySurface,
-      functionalAccent: functionalAccent ?? this.functionalAccent,
+      sectionBarColor: sectionBarColor ?? this.sectionBarColor,
+      actionButtonColor: actionButtonColor ?? this.actionButtonColor,
       primaryInk: primaryInk ?? this.primaryInk,
       secondaryInk: secondaryInk ?? this.secondaryInk,
       mutedInk: mutedInk ?? this.mutedInk,
@@ -283,9 +299,12 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
       secondarySurface:
           Color.lerp(secondarySurface, other.secondarySurface, t) ??
               secondarySurface,
-      functionalAccent:
-          Color.lerp(functionalAccent, other.functionalAccent, t) ??
-              functionalAccent,
+      sectionBarColor:
+          Color.lerp(sectionBarColor, other.sectionBarColor, t) ??
+              sectionBarColor,
+      actionButtonColor:
+          Color.lerp(actionButtonColor, other.actionButtonColor, t) ??
+              actionButtonColor,
       primaryInk: Color.lerp(primaryInk, other.primaryInk, t) ?? primaryInk,
       secondaryInk:
           Color.lerp(secondaryInk, other.secondaryInk, t) ?? secondaryInk,
@@ -310,7 +329,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
             other.brightness == brightness &&
             other.paperColor == paperColor &&
             other.secondarySurface == secondarySurface &&
-            other.functionalAccent == functionalAccent &&
+            other.sectionBarColor == sectionBarColor &&
+            other.actionButtonColor == actionButtonColor &&
             other.primaryInk == primaryInk &&
             other.secondaryInk == secondaryInk &&
             other.mutedInk == mutedInk &&
@@ -327,7 +347,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
         brightness,
         paperColor,
         secondarySurface,
-        functionalAccent,
+        sectionBarColor,
+        actionButtonColor,
         primaryInk,
         secondaryInk,
         mutedInk,

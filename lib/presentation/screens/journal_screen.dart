@@ -18,10 +18,12 @@ import '../widgets/status_banners.dart';
 class JournalScreen extends StatefulWidget {
   const JournalScreen({
     required this.state,
+    this.showBottomActions = true,
     super.key,
   });
 
   final BadyetAppState state;
+  final bool showBottomActions;
 
   @override
   State<JournalScreen> createState() => _JournalScreenState();
@@ -47,6 +49,17 @@ class _JournalScreenState extends State<JournalScreen>
       curve: Curves.easeOutCubic,
       reverseCurve: Curves.easeInCubic,
     );
+  }
+
+  @override
+  void didUpdateWidget(covariant JournalScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.showBottomActions && !widget.showBottomActions) {
+      if (_isMenuOpen || !_menuController.isDismissed) {
+        _isMenuOpen = false;
+        _menuController.reverse();
+      }
+    }
   }
 
   @override
@@ -839,7 +852,12 @@ class _JournalScreenState extends State<JournalScreen>
       children: <Widget>[
         ListView(
           key: const Key('journal_screen_list'),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            PaperBottomActionOverlay.listBottomClearance,
+          ),
           children: <Widget>[
             Text('Journal', style: textTheme.headlineSmall),
             CommittedRevisionTag(
@@ -1058,7 +1076,7 @@ class _JournalScreenState extends State<JournalScreen>
               ],
           ],
         ),
-        if (_isMenuOpen)
+        if (_isMenuOpen && widget.showBottomActions)
           Positioned.fill(
             child: GestureDetector(
               key: const Key('journal_fab_scrim'),
@@ -1067,9 +1085,10 @@ class _JournalScreenState extends State<JournalScreen>
               child: const ColoredBox(color: Colors.transparent),
             ),
           ),
-        Positioned(
-          left: 16,
-          bottom: 14,
+        PaperBottomActionOverlay(
+          key: const Key('journal_bottom_actions_overlay'),
+          visible: widget.showBottomActions,
+          right: null,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1165,7 +1184,7 @@ class _JournalScreenState extends State<JournalScreen>
                 child: Material(
                   color: fabDisabled
                       ? tokens.disabledAccentFill
-                      : tokens.functionalAccent,
+                      : tokens.actionButtonColor,
                   shape: const CircleBorder(),
                   elevation: 2,
                   shadowColor: Colors.black.withValues(alpha: 0.22),
@@ -1175,7 +1194,7 @@ class _JournalScreenState extends State<JournalScreen>
                     onTap: fabDisabled ? null : _toggleMenu,
                     customBorder: const CircleBorder(),
                     splashColor:
-                        tokens.onFunctionalAccent.withValues(alpha: 0.16),
+                        tokens.onActionButtonColor.withValues(alpha: 0.16),
                     highlightColor: Colors.transparent,
                     child: SizedBox(
                       width: 48,
@@ -1189,7 +1208,7 @@ class _JournalScreenState extends State<JournalScreen>
                             size: 24,
                             color: fabDisabled
                                 ? tokens.mutedInk
-                                : tokens.onFunctionalAccent,
+                                : tokens.onActionButtonColor,
                           ),
                         ),
                       ),

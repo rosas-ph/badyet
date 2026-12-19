@@ -23,10 +23,12 @@ import '../widgets/status_banners.dart';
 class SpendingScreen extends StatelessWidget {
   const SpendingScreen({
     required this.state,
+    this.showBottomActions = true,
     super.key,
   });
 
   final BadyetAppState state;
+  final bool showBottomActions;
 
   static String _formatEditablePhp(Money money) {
     final absCentavos = money.centavos.abs();
@@ -1811,7 +1813,12 @@ class SpendingScreen extends StatelessWidget {
       children: <Widget>[
         ListView(
           key: const Key('spending_screen_list'),
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
+          padding: const EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            PaperBottomActionOverlay.listBottomClearance,
+          ),
           children: <Widget>[
             Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -1835,7 +1842,7 @@ class SpendingScreen extends StatelessWidget {
             _MinimalUnderlineTabBar(
               key: const Key('spending_tab_switcher'),
               activeIndex: activeTab,
-              accentColor: tokens.functionalAccent,
+              accentColor: tokens.actionButtonColor,
               onSelectTab: state.setSpendingTabIndex,
             ),
             const SizedBox(height: 16),
@@ -1845,54 +1852,50 @@ class SpendingScreen extends StatelessWidget {
               ..._buildCommitmentsTab(context, bundle),
           ],
         ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: 14,
-          child: Align(
-            alignment: Alignment.bottomLeft,
-            child: activeTab == 0
-                ? PaperInkButton(
-                    key: const Key('spending_log_spending_btn'),
-                    label: 'Log Spending',
-                    variant: PaperButtonVariant.primary,
-                    onPressed: state.isReadOnlyRecovery ||
-                            bundle.snapshot.accounts.isEmpty
-                        ? null
-                        : () => showRecordExpenseDialog(context, state),
-                  )
-                : Wrap(
-                    key: const Key('commitments_bottom_actions'),
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: <Widget>[
-                      PaperInkButton(
-                        key: const Key('commitments_pay_bill_btn'),
-                        label: 'Pay Bill',
-                        variant: PaperButtonVariant.primary,
-                        onPressed: state.isReadOnlyRecovery
-                            ? null
-                            : () => _showSelectAndPayBillDialog(context),
-                      ),
-                      PaperInkButton(
-                        key: const Key('commitments_add_bill_btn'),
-                        label: 'Add Bill',
-                        variant: PaperButtonVariant.secondary,
-                        onPressed: state.isReadOnlyRecovery
-                            ? null
-                            : () => _showAddBillDialog(context),
-                      ),
-                      PaperInkButton(
-                        key: const Key('commitments_add_debt_btn'),
-                        label: 'Add Debt',
-                        variant: PaperButtonVariant.secondary,
-                        onPressed: state.isReadOnlyRecovery
-                            ? null
-                            : () => _showAddDebtDialog(context),
-                      ),
-                    ],
-                  ),
-          ),
+        PaperBottomActionOverlay(
+          key: const Key('spending_bottom_actions_overlay'),
+          visible: showBottomActions,
+          child: activeTab == 0
+              ? PaperInkButton(
+                  key: const Key('spending_log_spending_btn'),
+                  label: 'Log Spending',
+                  variant: PaperButtonVariant.primary,
+                  onPressed: state.isReadOnlyRecovery ||
+                          bundle.snapshot.accounts.isEmpty
+                      ? null
+                      : () => showRecordExpenseDialog(context, state),
+                )
+              : Wrap(
+                  key: const Key('commitments_bottom_actions'),
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    PaperInkButton(
+                      key: const Key('commitments_pay_bill_btn'),
+                      label: 'Pay Bill',
+                      variant: PaperButtonVariant.primary,
+                      onPressed: state.isReadOnlyRecovery
+                          ? null
+                          : () => _showSelectAndPayBillDialog(context),
+                    ),
+                    PaperInkButton(
+                      key: const Key('commitments_add_bill_btn'),
+                      label: 'Add Bill',
+                      variant: PaperButtonVariant.primary,
+                      onPressed: state.isReadOnlyRecovery
+                          ? null
+                          : () => _showAddBillDialog(context),
+                    ),
+                    PaperInkButton(
+                      key: const Key('commitments_add_debt_btn'),
+                      label: 'Add Debt',
+                      variant: PaperButtonVariant.primary,
+                      onPressed: state.isReadOnlyRecovery
+                          ? null
+                          : () => _showAddDebtDialog(context),
+                    ),
+                  ],
+                ),
         ),
       ],
     );

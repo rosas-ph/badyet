@@ -478,7 +478,8 @@ void main() {
           contains(const FontFeature.tabularFigures()),
         );
 
-        // Section header vertical bar uses updated Functional Accent (#A6AEB6).
+        // Section header vertical bar uses dedicated sectionBarColor (#E6A477),
+        // distinct from actionButtonColor (#9ABBA9).
         final accountsHeader = find.ancestor(
           of: find.text('Accounts'),
           matching: find.byType(PaperSectionHeader),
@@ -493,10 +494,15 @@ void main() {
         );
         expect(
           (sectionBar.decoration! as BoxDecoration).color,
-          BadyetPaperTokens.illustrationDark.functionalAccent,
+          BadyetPaperTokens.illustrationDark.sectionBarColor,
+        );
+        expect(
+          BadyetPaperTokens.illustrationDark.sectionBarColor,
+          isNot(BadyetPaperTokens.illustrationDark.actionButtonColor),
         );
 
-        // Bottom-left text-only 'Balance check' sits cleanly above bottom nav.
+        // Bottom-left text-only 'Balance check' sits 24-28dp above bottom nav
+        // and uses actionButtonColor (#9ABBA9).
         final navRect =
             tester.getRect(find.byKey(const Key('badyet_navigation_bar')));
         final balanceCheckFinder =
@@ -506,9 +512,16 @@ void main() {
           find.descendant(of: balanceCheckFinder, matching: find.byType(Icon)),
           findsNothing,
         );
+        final balanceCheckInk = tester.widget<Ink>(
+          find.descendant(of: balanceCheckFinder, matching: find.byType(Ink)),
+        );
+        expect(
+          (balanceCheckInk.decoration! as BoxDecoration).color,
+          BadyetPaperTokens.illustrationDark.actionButtonColor,
+        );
         final balanceCheckRect = tester.getRect(balanceCheckFinder);
         expect(balanceCheckRect.left, closeTo(16.0, 1.0));
-        expect(navRect.top - balanceCheckRect.bottom, inInclusiveRange(10, 20));
+        expect(navRect.top - balanceCheckRect.bottom, inInclusiveRange(24, 28));
 
         // Tapping Balance check opens dialog with account selector defaulting to first account.
         await tester.tap(balanceCheckFinder);
@@ -581,6 +594,13 @@ void main() {
           expect(
             find.descendant(of: f, matching: find.byType(Icon)),
             findsNothing,
+          );
+          final btnInk = tester.widget<Ink>(
+            find.descendant(of: f, matching: find.byType(Ink)),
+          );
+          expect(
+            (btnInk.decoration! as BoxDecoration).color,
+            BadyetPaperTokens.illustrationDark.actionButtonColor,
           );
         }
         final payBillRect = tester.getRect(payBillFinder);
@@ -686,6 +706,131 @@ void main() {
           (themeRowContainer.decoration! as BoxDecoration).border,
           isNull,
         );
+      },
+    );
+
+    testWidgets(
+      'bottom-left actions hide immediately during horizontal swipes, reveal smoothly once settled, and auto-collapse Journal speed-dial',
+      (WidgetTester tester) async {
+        final env = await createState(
+          initialPaperStyle: BadyetPaperStyle.illustrationWhite,
+        );
+        addTearDown(() async {
+          await env.state.disposeDatabase();
+          env.state.dispose();
+        });
+
+        await tester.pumpWidget(BadyetApp(injectedState: env.state));
+        await tester.pumpAndSettle();
+
+        // Initially settled on Home: bottom-left action overlay is visible.
+        expect(
+          tester
+              .widget<PaperBottomActionOverlay>(
+                find.byKey(const Key('home_bottom_actions_overlay')),
+              )
+              .visible,
+          isTrue,
+        );
+
+        // Begin a horizontal drag from Home toward Spending without releasing yet.
+        final pageViewRect =
+            tester.getRect(find.byKey(const Key('badyet_page_view')));
+        final drag = await tester.startGesture(
+          Offset(pageViewRect.right - 40, pageViewRect.center.dy),
+        );
+        // Exceed touch slop, then drag partway (~220px) into the transition.
+        await drag.moveBy(const Offset(-40, 0));
+        await tester.pump();
+        await drag.moveBy(const Offset(-220, 0));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        // While swiping, bottom-left overlays are hidden (visible == false & IgnorePointer active).
+        final homeOverlayMidSwipe = tester.widget<PaperBottomActionOverlay>(
+          find.byKey(const Key('home_bottom_actions_overlay')),
+        );
+        expect(homeOverlayMidSwipe.visible, isFalse);
+        final homeIgnoreMidSwipe = tester.widget<IgnorePointer>(
+          find
+              .descendant(
+                of: find.byKey(const Key('home_bottom_actions_overlay')),
+                matching: find.byType(IgnorePointer),
+              )
+              .first,
+        );
+        expect(homeIgnoreMidSwipe.ignoring, isTrue);
+
+        if (find
+            .byKey(const Key('spending_bottom_actions_overlay'))
+            .evaluate()
+            .isNotEmpty) {
+          expect(
+            tester
+                .widget<PaperBottomActionOverlay>(
+                  find.byKey(const Key('spending_bottom_actions_overlay')),
+                )
+                .visible,
+            isFalse,
+          );
+        }
+
+        // Complete the swipe past 50% (> 400px) to Spending and settle.
+        await drag.moveBy(const Offset(-320, 0));
+        await tester.pump();
+        await drag.up();
+        await tester.pumpAndSettle();
+
+        expect(find.byKey(const Key('spending_screen_list')), findsOneWidget);
+        expect(
+          tester
+              .widget<PaperBottomActionOverlay>(
+                find.byKey(const Key('spending_bottom_actions_overlay')),
+              )
+              .visible,
+          isTrue,
+        );
+
+        // Navigate to Journal and open speed-dial menu.
+        await tester.tap(find.byKey(const Key('nav_dest_journal')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('journal_speed_dial_fab')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('journal_add_expense_btn')), findsOneWidget);
+
+        // Swipe away from Journal to Goals -> speed-dial auto-collapses and Goals reveals.
+        await tester.fling(
+          find.byKey(const Key('badyet_page_view')),
+          const Offset(-400, 0),
+          1200,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('goals_screen_list')), findsOneWidget);
+        expect(
+          tester
+              .widget<PaperBottomActionOverlay>(
+                find.byKey(const Key('goals_bottom_actions_overlay')),
+              )
+              .visible,
+          isTrue,
+        );
+
+        // Swipe back to Journal -> speed-dial remains collapsed while FAB is visible.
+        await tester.fling(
+          find.byKey(const Key('badyet_page_view')),
+          const Offset(400, 0),
+          1200,
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester
+              .widget<PaperBottomActionOverlay>(
+                find.byKey(const Key('journal_bottom_actions_overlay')),
+              )
+              .visible,
+          isTrue,
+        );
+        expect(find.byKey(const Key('journal_add_expense_btn')), findsNothing);
       },
     );
   });
