@@ -8,6 +8,7 @@ import '../state/badyet_app_state.dart';
 import '../theme/badyet_paper_theme.dart';
 import '../widgets/form_dialog_host.dart';
 import '../widgets/money_input_field.dart';
+import '../widgets/paper_components.dart';
 import '../widgets/status_banners.dart';
 import 'how_badyet_works_screen.dart';
 
@@ -29,7 +30,7 @@ class YouScreen extends StatelessWidget {
     final commandId = state.nextCommandId();
     var submitting = false;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -64,10 +65,10 @@ class YouScreen extends StatelessWidget {
                         runSpacing: 8,
                         children: <Widget>[
                           for (final t in AccountType.values)
-                            ChoiceChip(
-                              label: Text(t.dbValue),
+                            PaperFilterChip(
+                              label: t.dbValue,
                               selected: accountType == t,
-                              onSelected: (_) =>
+                              onSelected: () =>
                                   setModalState(() => accountType = t),
                             ),
                         ],
@@ -129,7 +130,7 @@ class YouScreen extends StatelessWidget {
     final commandId = state.nextCommandId();
     var submitting = false;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -212,7 +213,7 @@ class YouScreen extends StatelessWidget {
     required AccountBalanceProjection account,
     required bool nextEligible,
   }) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showPaperDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
@@ -273,7 +274,7 @@ class YouScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -396,7 +397,7 @@ class YouScreen extends StatelessWidget {
     final commandId = state.nextCommandId();
     var submitting = false;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -420,17 +421,17 @@ class YouScreen extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: <Widget>[
-                        ChoiceChip(
-                          label: const Text('Twice-Monthly'),
+                        PaperFilterChip(
+                          label: 'Twice-Monthly',
                           selected: frequency == RecurrenceFrequency.twiceMonthly,
-                          onSelected: (_) => setModalState(
+                          onSelected: () => setModalState(
                             () => frequency = RecurrenceFrequency.twiceMonthly,
                           ),
                         ),
-                        ChoiceChip(
-                          label: const Text('Monthly'),
+                        PaperFilterChip(
+                          label: 'Monthly',
                           selected: frequency == RecurrenceFrequency.monthly,
-                          onSelected: (_) => setModalState(
+                          onSelected: () => setModalState(
                             () => frequency = RecurrenceFrequency.monthly,
                           ),
                         ),
@@ -515,7 +516,7 @@ class YouScreen extends StatelessWidget {
   }
 
   Future<void> _showPersonalNameDialog(BuildContext context) async {
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -580,7 +581,7 @@ class YouScreen extends StatelessWidget {
 
   Future<void> _showAboutBadyetDialog(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         final tokens = BadyetPaperTokens.of(dialogContext);
@@ -588,9 +589,21 @@ class YouScreen extends StatelessWidget {
         return AlertDialog(
           key: const Key('about_badyet_dialog'),
           backgroundColor: tokens.paperColor,
-          title: Text(
-            'Bádyet',
-            style: textTheme.titleLarge?.copyWith(color: tokens.primaryInk),
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              const BadyetAdaptiveLogo(
+                key: Key('about_adaptive_logo'),
+                size: 28,
+              ),
+              const SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  'Bádyet',
+                  style: textTheme.titleLarge?.copyWith(color: tokens.primaryInk),
+                ),
+              ),
+            ],
           ),
           content: SingleChildScrollView(
             child: Column(
@@ -624,6 +637,8 @@ class YouScreen extends StatelessWidget {
                 InkWell(
                   key: const Key('about_badyet_url_btn'),
                   borderRadius: BorderRadius.circular(4),
+                  splashColor: tokens.highlightWash,
+                  highlightColor: Colors.transparent,
                   onTap: () async {
                     await Clipboard.setData(
                       const ClipboardData(text: 'https://rosas.ph/badyet'),
@@ -670,7 +685,7 @@ class YouScreen extends StatelessWidget {
         : '${state.liveDbPath!}.backup.enc.json';
     var submitting = false;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -729,7 +744,7 @@ class YouScreen extends StatelessWidget {
                           if (path.isEmpty || pass.isEmpty) return;
 
                           if (!isExport) {
-                            final confirmed = await showDialog<bool>(
+                            final confirmed = await showPaperDialog<bool>(
                               context: dialogContext,
                               builder: (BuildContext confirmCtx) {
                                 return AlertDialog(
@@ -797,13 +812,12 @@ class YouScreen extends StatelessWidget {
 
     final tokens = BadyetPaperTokens.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
     final displayNameText =
         state.displayName.isEmpty ? 'Your Name' : state.displayName;
 
     return ListView(
       key: const Key('you_screen_list'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: <Widget>[
         CommittedRevisionTag(
           key: const Key('you_revision_tag'),
@@ -812,7 +826,7 @@ class YouScreen extends StatelessWidget {
         // 1. Identity Header (CR-2)
         PaperCard(
           key: const Key('you_identity_header'),
-          padding: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -828,15 +842,10 @@ class YouScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  IconButton(
+                  PaperHeaderIconButton(
                     key: const Key('you_edit_name_btn'),
-                    icon: Icon(
-                      Icons.edit_outlined,
-                      size: 20,
-                      color: tokens.mutedInk,
-                    ),
+                    icon: Icons.edit_outlined,
                     tooltip: 'Edit display name',
-                    visualDensity: VisualDensity.compact,
                     onPressed: () => _showPersonalNameDialog(context),
                   ),
                 ],
@@ -852,15 +861,15 @@ class YouScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 28),
         // 2. Your Money (Accounts, Income Sources, Budget Cycle) (CR-2, CR-3)
         PaperCard(
           key: const Key('you_your_money_section'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('Your Money', style: textTheme.titleMedium),
-              const SizedBox(height: 10),
+              const PaperSectionHeader(title: 'Your Money'),
+              const SizedBox(height: 12),
               for (final acc in bundle.replay.accountsById.values) ...<Widget>[
                 KeyValueRow(
                   label: acc.accountName,
@@ -880,12 +889,12 @@ class YouScreen extends StatelessWidget {
                           child: Text(
                             'Include in Safe-to-Spend',
                             style: textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                              color: tokens.mutedInk,
                             ),
                           ),
                         ),
                         const SizedBox(width: 4),
-                        Switch(
+                        PaperSlimSwitch(
                           key: Key('you_eligibility_switch_${acc.accountId}'),
                           value: acc.isEligible,
                           onChanged: state.isReadOnlyRecovery
@@ -899,37 +908,43 @@ class YouScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    TextButton(
+                    PaperInkButton(
                       key: Key('you_balance_check_${acc.accountId}'),
+                      label: 'Balance check',
+                      variant: PaperButtonVariant.tertiary,
                       onPressed: state.isReadOnlyRecovery
                           ? null
                           : () => _showBalanceCheckDialog(
                                 context,
                                 account: acc,
                               ),
-                      child: const Text('Balance check'),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
               ],
               const SizedBox(height: 4),
-              OutlinedButton(
+              PaperInkButton(
+                label: 'Add Account',
+                variant: PaperButtonVariant.secondary,
                 onPressed: state.isReadOnlyRecovery
                     ? null
                     : () => _showOpenAccountDialog(context),
-                child: const Text('Add Account'),
               ),
-              const SizedBox(height: 16),
-              Divider(color: tokens.rulingColor),
-              const SizedBox(height: 16),
-              Text('Income Sources', style: textTheme.titleSmall),
+              const SizedBox(height: 24),
+              Text(
+                'Income Sources',
+                style: textTheme.titleSmall?.copyWith(
+                  color: tokens.primaryInk,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: 6),
               if (bundle.snapshot.incomeSources.isEmpty)
                 Text(
                   'No income sources saved yet.',
                   style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                    color: tokens.mutedInk,
                   ),
                 )
               else
@@ -943,22 +958,28 @@ class YouScreen extends StatelessWidget {
                     value: src.expectedAmount == null
                         ? 'Variable'
                         : src.expectedAmount!.formatPhp(),
+                    leadingMarker: '◦',
                   ),
               const SizedBox(height: 10),
-              OutlinedButton(
+              PaperInkButton(
+                label: 'Add Income Source',
+                variant: PaperButtonVariant.secondary,
                 onPressed: state.isReadOnlyRecovery
                     ? null
                     : () => _showCreateIncomeSourceDialog(context),
-                child: const Text('Add Income Source'),
               ),
-              const SizedBox(height: 16),
-              Divider(color: tokens.rulingColor),
-              const SizedBox(height: 16),
+              const SizedBox(height: 24),
               Column(
                 key: const Key('you_budget_cycle_section'),
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('Budget Cycle', style: textTheme.titleSmall),
+                  Text(
+                    'Budget Cycle',
+                    style: textTheme.titleSmall?.copyWith(
+                      color: tokens.primaryInk,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                   const SizedBox(height: 6),
                   Text(
                     bundle.snapshot.financialRhythms.isEmpty
@@ -970,27 +991,28 @@ class YouScreen extends StatelessWidget {
                     style: textTheme.bodyMedium,
                   ),
                   const SizedBox(height: 10),
-                  OutlinedButton(
+                  PaperInkButton(
                     key: const Key('you_set_cycle_btn'),
+                    label: 'Set Cycle',
+                    variant: PaperButtonVariant.secondary,
                     onPressed: state.isReadOnlyRecovery
                         ? null
                         : () => _showConfigureRhythmDialog(context),
-                    child: const Text('Set Cycle'),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 28),
         // 3. Paper Theme (standalone borderless group) (CR-2)
         PaperCard(
           key: const Key('you_paper_theme_section'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('Paper Theme', style: textTheme.titleMedium),
-              const SizedBox(height: 10),
+              const PaperSectionHeader(title: 'Paper Theme'),
+              const SizedBox(height: 12),
               Column(
                 key: const Key('you_paper_theme_switcher'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1017,15 +1039,15 @@ class YouScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 28),
         // 4. Backup & Recovery (standalone borderless group) (CR-2)
         PaperCard(
           key: const Key('you_backup_section'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('Backup & Recovery', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
+              const PaperSectionHeader(title: 'Backup & Recovery'),
+              const SizedBox(height: 10),
               if (state.isReadOnlyRecovery) ...<Widget>[
                 const KeyValueRow(
                   label: 'Database mode',
@@ -1035,59 +1057,68 @@ class YouScreen extends StatelessWidget {
                   label: 'Schema version',
                   value: 'v${state.database.schemaVersion}',
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
               ] else ...<Widget>[
                 Text(
                   'Your records stay on this device. Export an encrypted backup anytime.',
                   style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
+                    color: tokens.mutedInk,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
               ],
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: <Widget>[
-                  OutlinedButton(
+                  PaperInkButton(
                     key: const Key('you_export_backup_btn'),
+                    label: 'Export Backup',
+                    variant: PaperButtonVariant.secondary,
                     onPressed: () =>
                         _showBackupRestoreDialog(context, isExport: true),
-                    child: const Text('Export Backup'),
                   ),
-                  OutlinedButton(
+                  PaperInkButton(
                     key: const Key('you_restore_backup_btn'),
+                    label: 'Restore Backup',
+                    variant: PaperButtonVariant.secondary,
                     onPressed: () =>
                         _showBackupRestoreDialog(context, isExport: false),
-                    child: const Text('Restore Backup'),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 28),
         // 5. App (bottom borderless group) (CR-2, CR-4, CR-5)
         PaperCard(
           key: const Key('you_app_section'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('App', style: textTheme.titleMedium),
-              const SizedBox(height: 4),
+              const PaperSectionHeader(title: 'App'),
+              const SizedBox(height: 6),
               ListTile(
                 key: const Key('you_how_it_works_btn'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text('How Bádyet works'),
-                trailing: const Icon(Icons.chevron_right, size: 20),
+                trailing: Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: tokens.mutedInk,
+                ),
                 onTap: () => _openHowBadyetWorks(context),
               ),
-              Divider(color: tokens.rulingColor),
               ListTile(
                 key: const Key('you_about_badyet_btn'),
                 contentPadding: EdgeInsets.zero,
                 title: const Text('About Bádyet'),
-                trailing: const Icon(Icons.chevron_right, size: 20),
+                trailing: Icon(
+                  Icons.chevron_right,
+                  size: 20,
+                  color: tokens.mutedInk,
+                ),
                 onTap: () => _showAboutBadyetDialog(context),
               ),
             ],
@@ -1116,22 +1147,18 @@ class _PaperSwatchDot extends StatelessWidget {
         color: tokens.paperColor,
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color: isSelected ? tokens.primaryInk : tokens.rulingColor,
-          width: isSelected ? 1.8 : 1.2,
+          color: isSelected
+              ? tokens.primaryInk.withValues(alpha: 0.7)
+              : tokens.subtleBorderColor,
+          width: 1,
         ),
       ),
       alignment: Alignment.center,
-      child: isSelected
-          ? Icon(
-              Icons.check,
-              size: 14,
-              color: tokens.primaryInk,
-            )
-          : Container(
-              width: 12,
-              height: 1.5,
-              color: tokens.primaryInk.withValues(alpha: 0.45),
-            ),
+      child: Container(
+        width: 12,
+        height: 1.5,
+        color: tokens.primaryInk.withValues(alpha: isSelected ? 0.75 : 0.45),
+      ),
     );
   }
 }
@@ -1161,16 +1188,21 @@ class _PaperThemeRow extends StatelessWidget {
         key: Key('paper_swatch_${style.storageKey}'),
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
-        child: Container(
+        splashColor: activeTokens.highlightWash,
+        highlightColor: Colors.transparent,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOutCubic,
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           decoration: BoxDecoration(
-            color: isSelected ? activeTokens.highlightWash : Colors.transparent,
+            color:
+                isSelected ? activeTokens.primaryButtonFill : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected
-                  ? activeTokens.primaryInk
-                  : activeTokens.rulingColor,
-              width: isSelected ? 1.5 : 1,
+                  ? activeTokens.subtleBorderColor
+                  : activeTokens.subtleBorderColor.withValues(alpha: 0.5),
+              width: 1,
             ),
           ),
           child: Row(
@@ -1237,18 +1269,21 @@ class _StickyNotesThemeGroup extends StatelessWidget {
       _isAnyStickyActive ? activeStyle : BadyetPaperStyle.stickyPink,
     );
 
-    return Container(
+    return AnimatedContainer(
       key: const Key('paper_group_sticky_notes'),
+      duration: const Duration(milliseconds: 180),
+      curve: Curves.easeOutCubic,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color:
-            _isAnyStickyActive ? activeTokens.highlightWash : Colors.transparent,
+        color: _isAnyStickyActive
+            ? activeTokens.primaryButtonFill
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: _isAnyStickyActive
-              ? activeTokens.primaryInk
-              : activeTokens.rulingColor,
-          width: _isAnyStickyActive ? 1.5 : 1,
+              ? activeTokens.subtleBorderColor
+              : activeTokens.subtleBorderColor.withValues(alpha: 0.5),
+          width: 1,
         ),
       ),
       child: Column(
@@ -1331,18 +1366,22 @@ class _StickyModeChip extends StatelessWidget {
         key: Key('paper_swatch_${style.storageKey}'),
         onTap: onTap,
         borderRadius: BorderRadius.circular(8),
+        splashColor: activeTokens.highlightWash,
+        highlightColor: Colors.transparent,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: isSelected
-                ? activeTokens.paperColor.withValues(alpha: 0.75)
+                ? activeTokens.paperColor.withValues(alpha: 0.7)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isSelected
-                  ? activeTokens.primaryInk
-                  : activeTokens.rulingColor,
-              width: isSelected ? 1.5 : 1,
+            border: Border(
+              bottom: BorderSide(
+                color: isSelected
+                    ? activeTokens.primaryInk
+                    : activeTokens.subtleBorderColor,
+                width: isSelected ? 2 : 1,
+              ),
             ),
           ),
           child: Row(

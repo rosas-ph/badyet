@@ -40,10 +40,10 @@ class _PaperBackgroundPainter extends CustomPainter {
   final BadyetPaperTokens tokens;
 
   static const double _ruledLineSpacing = 28.0;
-  static const double _yellowPadMarginX = 36.0;
+  static const double _yellowPadMarginX = 12.0;
   static const double _graphGridSpacing = 24.0;
-  static const double _stickyDashWidth = 6.0;
-  static const double _stickyDashGap = 5.0;
+  static const double _stickyDashWidth = 5.0;
+  static const double _stickyDashGap = 6.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -74,8 +74,8 @@ class _PaperBackgroundPainter extends CustomPainter {
 
   void _paintYellowPad(Canvas canvas, Size size) {
     final rulePaint = Paint()
-      ..color = tokens.rulingColor
-      ..strokeWidth = 1.0;
+      ..color = tokens.rulingColor.withValues(alpha: 0.22)
+      ..strokeWidth = 0.65;
 
     for (double y = _ruledLineSpacing; y < size.height; y += _ruledLineSpacing) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), rulePaint);
@@ -84,8 +84,8 @@ class _PaperBackgroundPainter extends CustomPainter {
     final marginColor = tokens.marginColor;
     if (marginColor != null && size.width > _yellowPadMarginX) {
       final marginPaint = Paint()
-        ..color = marginColor
-        ..strokeWidth = 1.2;
+        ..color = marginColor.withValues(alpha: 0.28)
+        ..strokeWidth = 0.9;
       canvas.drawLine(
         const Offset(_yellowPadMarginX, 0),
         Offset(_yellowPadMarginX, size.height),
@@ -96,8 +96,8 @@ class _PaperBackgroundPainter extends CustomPainter {
 
   void _paintGraphPaper(Canvas canvas, Size size) {
     final gridPaint = Paint()
-      ..color = tokens.rulingColor
-      ..strokeWidth = 0.8;
+      ..color = tokens.rulingColor.withValues(alpha: 0.18)
+      ..strokeWidth = 0.55;
 
     for (double x = _graphGridSpacing; x < size.width; x += _graphGridSpacing) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
@@ -109,8 +109,8 @@ class _PaperBackgroundPainter extends CustomPainter {
 
   void _paintStickyNote(Canvas canvas, Size size) {
     final dashPaint = Paint()
-      ..color = tokens.rulingColor
-      ..strokeWidth = 1.0;
+      ..color = tokens.rulingColor.withValues(alpha: 0.22)
+      ..strokeWidth = 0.65;
 
     final step = _stickyDashWidth + _stickyDashGap;
     for (double y = _ruledLineSpacing; y < size.height; y += _ruledLineSpacing) {

@@ -7,6 +7,7 @@ import '../theme/badyet_paper_theme.dart';
 import '../widgets/date_formatting.dart';
 import '../widgets/form_dialog_host.dart';
 import '../widgets/money_input_field.dart';
+import '../widgets/paper_components.dart';
 import '../widgets/status_banners.dart';
 
 /// Journal destination: "What actually happened?" (§3).
@@ -31,7 +32,7 @@ class JournalScreen extends StatelessWidget {
     final commandId = state.nextCommandId();
     var submitting = false;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -177,7 +178,7 @@ class JournalScreen extends StatelessWidget {
     final commandId = state.nextCommandId();
     var submitting = false;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -320,7 +321,7 @@ class JournalScreen extends StatelessWidget {
     final commandId = state.nextCommandId();
     var submitting = false;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -467,7 +468,7 @@ class JournalScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -515,7 +516,8 @@ class JournalScreen extends StatelessWidget {
                               (o) => DropdownMenuItem<String>(
                                 value: o.occurrenceId,
                                 child: Text(
-                                  '${o.dueLocalDate} (${o.unpaidAmount.formatPhp()} unpaid)',
+                                  '${BadyetDateFormatting.formatDueDate(o.dueLocalDate, referenceYear: bundle.context.evaluationDate.year)} '
+                                  '(${o.unpaidAmount.formatPhp()} unpaid)',
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
@@ -663,7 +665,7 @@ class JournalScreen extends StatelessWidget {
     final commandId = state.nextCommandId();
     var submitting = false;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -783,7 +785,7 @@ class JournalScreen extends StatelessWidget {
     final commandId = state.nextCommandId();
     var submitting = false;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -960,10 +962,8 @@ class JournalScreen extends StatelessWidget {
     required Map<String, String> accountsById,
     required int refYear,
   }) async {
-    await showModalBottomSheet<void>(
+    await showPaperModalBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (BuildContext sheetContext) {
         final textTheme = Theme.of(sheetContext).textTheme;
         final colorScheme = Theme.of(sheetContext).colorScheme;
@@ -1070,7 +1070,7 @@ class JournalScreen extends StatelessWidget {
     final commandId = state.nextCommandId();
     var submitting = false;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -1285,65 +1285,71 @@ class JournalScreen extends StatelessWidget {
 
     return ListView(
       key: const Key('journal_screen_list'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: <Widget>[
         Text('Journal', style: textTheme.headlineSmall),
         CommittedRevisionTag(
           key: const Key('journal_revision_tag'),
           committedRevision: bundle.committedRevision,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: <Widget>[
-            FilledButton.tonalIcon(
+            PaperInkButton(
               key: const Key('journal_add_expense_btn'),
+              label: 'Expense',
+              icon: Icons.remove_circle_outline,
+              variant: PaperButtonVariant.primary,
               onPressed: state.isReadOnlyRecovery
                   ? null
                   : () => _showExpenseDialog(context),
-              icon: const Icon(Icons.remove_circle_outline),
-              label: const Text('Expense'),
             ),
-            FilledButton.tonalIcon(
+            PaperInkButton(
               key: const Key('journal_add_income_btn'),
+              label: 'Income',
+              icon: Icons.add_circle_outline,
+              variant: PaperButtonVariant.primary,
               onPressed: state.isReadOnlyRecovery
                   ? null
                   : () => _showIncomeDialog(context),
-              icon: const Icon(Icons.add_circle_outline),
-              label: const Text('Income'),
             ),
             if (bundle.snapshot.accounts.length >= 2)
-              OutlinedButton(
+              PaperInkButton(
+                label: 'Transfer',
+                variant: PaperButtonVariant.secondary,
                 onPressed: state.isReadOnlyRecovery
                     ? null
                     : () => _showTransferDialog(context),
-                child: const Text('Transfer'),
               ),
             if (hasUnpaidBills)
-              OutlinedButton(
+              PaperInkButton(
                 key: const Key('journal_pay_bill_btn'),
+                label: 'Pay Bill',
+                variant: PaperButtonVariant.secondary,
                 onPressed: state.isReadOnlyRecovery
                     ? null
                     : () => _showPayObligationDialog(context),
-                child: const Text('Pay Bill'),
               ),
-            OutlinedButton(
+            PaperInkButton(
+              label: 'Borrow',
+              variant: PaperButtonVariant.secondary,
               onPressed: state.isReadOnlyRecovery
                   ? null
                   : () => _showBorrowDialog(context),
-              child: const Text('Borrow'),
             ),
             if (hasActiveDebt)
-              OutlinedButton(
+              PaperInkButton(
+                label: 'Repay Debt',
+                variant: PaperButtonVariant.secondary,
                 onPressed: state.isReadOnlyRecovery
                     ? null
                     : () => _showRepayDebtDialog(context),
-                child: const Text('Repay Debt'),
               ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
         if (groupedDates.isEmpty)
           PaperCard(
             child: Text(
@@ -1354,19 +1360,25 @@ class JournalScreen extends StatelessWidget {
             ),
           )
         else
-          for (final date in groupedDates) ...<Widget>[
+          for (var dIdx = 0; dIdx < groupedDates.length; dIdx++) ...<Widget>[
+            if (dIdx > 0) const SizedBox(height: 20),
             Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              padding: const EdgeInsets.only(bottom: 6),
               child: Text(
-                BadyetDateFormatting.formatJournalDayHeader(date, evalDate),
-                key: Key('journal_day_header_${date.toIsoString()}'),
+                BadyetDateFormatting.formatJournalDayHeader(
+                  groupedDates[dIdx],
+                  evalDate,
+                ),
+                key: Key(
+                  'journal_day_header_${groupedDates[dIdx].toIsoString()}',
+                ),
                 style: textTheme.titleSmall?.copyWith(
                   color: tokens.mutedInk,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ),
-            for (final item in entriesByDate[date]!) ...<Widget>[
+            for (final item in entriesByDate[groupedDates[dIdx]]!) ...<Widget>[
               Builder(
                 builder: (BuildContext ctx) {
                   final event = item.event;
@@ -1394,67 +1406,88 @@ class JournalScreen extends StatelessWidget {
                           : (item.isRemoved ? originalForRemoved?.note : null);
 
                   final cardContent = PaperCard(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 4,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: <Widget>[
-                            Text(
-                              categoryName == null
-                                  ? displayTitle
-                                  : '$displayTitle • $categoryName',
-                              style: textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                decoration: item.isRemoved
-                                    ? TextDecoration.lineThrough
-                                    : null,
+                            Expanded(
+                              child: Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: <Widget>[
+                                  Text(
+                                    categoryName == null
+                                        ? displayTitle
+                                        : '$displayTitle • $categoryName',
+                                    style: textTheme.titleSmall?.copyWith(
+                                      color: tokens.primaryInk,
+                                      fontWeight: FontWeight.w700,
+                                      decoration: item.isRemoved
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                                  ),
+                                  if (item.isEdited)
+                                    Container(
+                                      key: Key('journal_edited_tag_${event.id}'),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: tokens.primaryButtonFill,
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: tokens.subtleBorderColor,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'Edited',
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: tokens.primaryInk,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    )
+                                  else if (item.isRemoved)
+                                    Container(
+                                      key: Key(
+                                        'journal_removed_tag_${event.id}',
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(
+                                          color: tokens.subtleBorderColor,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        'Removed',
+                                        style: textTheme.labelSmall?.copyWith(
+                                          color: tokens.mutedInk,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
-                            if (item.isEdited)
-                              Container(
-                                key: Key('journal_edited_tag_${event.id}'),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: tokens.highlightWash,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: tokens.rulingColor),
-                                ),
-                                child: Text(
-                                  'Edited',
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: tokens.primaryInk,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              )
-                            else if (item.isRemoved)
-                              Container(
-                                key: Key('journal_removed_tag_${event.id}'),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(color: tokens.rulingColor),
-                                ),
-                                child: Text(
-                                  'Removed',
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: tokens.mutedInk,
-                                  ),
-                                ),
+                            if (!item.isRemoved && !state.isReadOnlyRecovery)
+                              PaperInkButton(
+                                key: Key('journal_edit_${event.id}'),
+                                label: 'Edit',
+                                variant: PaperButtonVariant.tertiary,
+                                onPressed: () =>
+                                    _showCorrectDialog(context, event),
                               ),
                           ],
                         ),
-                        const SizedBox(height: 6),
                         for (final eff in displayEffects)
                           KeyValueRow(
                             label:
@@ -1464,15 +1497,15 @@ class JournalScreen extends StatelessWidget {
                                 ? tokens.mutedInk
                                 : eff.signedAmount.isNegative
                                     ? colorScheme.error
-                                    : colorScheme.primary,
+                                    : tokens.primaryInk,
                           ),
                         if (displayNote != null &&
                             displayNote.isNotEmpty) ...<Widget>[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text(
                             displayNote,
                             style: textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
+                              color: tokens.mutedInk,
                             ),
                           ),
                         ],
@@ -1485,22 +1518,12 @@ class JournalScreen extends StatelessWidget {
                             ),
                           ),
                         ],
-                        if (!item.isRemoved && !state.isReadOnlyRecovery)
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              key: Key('journal_edit_${event.id}'),
-                              onPressed: () =>
-                                  _showCorrectDialog(context, event),
-                              child: const Text('Edit'),
-                            ),
-                          ),
                       ],
                     ),
                   );
 
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
+                    padding: const EdgeInsets.only(bottom: 10),
                     child: canInspectHistory
                         ? InkWell(
                             key: Key('journal_entry_${event.id}'),
@@ -1512,7 +1535,9 @@ class JournalScreen extends StatelessWidget {
                               accountsById: accountsById,
                               refYear: evalDate.year,
                             ),
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(8),
+                            splashColor: tokens.highlightWash,
+                            highlightColor: Colors.transparent,
                             child: cardContent,
                           )
                         : cardContent,

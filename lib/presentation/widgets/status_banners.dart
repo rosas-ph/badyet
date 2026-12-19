@@ -115,7 +115,9 @@ class PaperCard extends StatelessWidget {
   }
 }
 
-/// Narrow-screen-safe label/value row that wraps cleanly at high font scales (AN-08).
+/// Narrow-screen-safe label/value row with consistent right-aligned tabular peso
+/// amounts, optional subtle Pen & Paper leading markers (`·` / `◦`), and safe
+/// wrapping at high font scales (AN-08).
 class KeyValueRow extends StatelessWidget {
   const KeyValueRow({
     required this.label,
@@ -124,6 +126,8 @@ class KeyValueRow extends StatelessWidget {
     this.subtitle,
     this.valueColor,
     this.bold = false,
+    this.leadingMarker,
+    this.indent = 0.0,
   });
 
   final String label;
@@ -131,27 +135,45 @@ class KeyValueRow extends StatelessWidget {
   final String? subtitle;
   final Color? valueColor;
   final bool bold;
+  final String? leadingMarker;
+  final double indent;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final valueStyle = (bold ? textTheme.titleSmall : textTheme.bodyMedium)
+        ?.copyWith(
+      fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+      color: valueColor,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+    );
+
     return Semantics(
       label: '$label: $value',
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          runSpacing: 2,
-          spacing: 8,
+        padding: EdgeInsets.fromLTRB(indent, 6, 0, 6),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 120),
+            if (leadingMarker != null) ...<Widget>[
+              Text(
+                leadingMarker!,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 6),
+            ],
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
                   Text(
                     label,
+                    softWrap: true,
                     style: bold
                         ? textTheme.bodyMedium
                             ?.copyWith(fontWeight: FontWeight.w600)
@@ -160,20 +182,19 @@ class KeyValueRow extends StatelessWidget {
                   if (subtitle != null && subtitle!.isNotEmpty)
                     Text(
                       subtitle!,
+                      softWrap: true,
                       style: textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                 ],
               ),
             ),
+            const SizedBox(width: 12),
             Text(
               value,
-              style: (bold ? textTheme.titleSmall : textTheme.bodyMedium)
-                  ?.copyWith(
-                fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
-                color: valueColor,
-              ),
+              textAlign: TextAlign.right,
+              style: valueStyle,
             ),
           ],
         ),

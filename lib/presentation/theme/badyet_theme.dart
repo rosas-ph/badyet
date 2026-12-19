@@ -24,11 +24,13 @@ class BadyetTheme {
       onPrimary: tokens.paperColor,
       secondary: tokens.secondaryInk,
       onSecondary: tokens.paperColor,
+      secondaryContainer: tokens.primaryButtonFill,
+      onSecondaryContainer: tokens.primaryInk,
       surface: tokens.paperColor,
       onSurface: tokens.primaryInk,
       onSurfaceVariant: tokens.mutedInk,
-      outline: tokens.rulingColor,
-      outlineVariant: tokens.rulingColor,
+      outline: tokens.subtleBorderColor,
+      outlineVariant: tokens.subtleBorderColor,
       error: tokens.committedColor,
       surfaceContainerLowest: tokens.paperColor,
       surfaceContainerLow: tokens.paperColor,
@@ -72,15 +74,14 @@ class BadyetTheme {
       labelSmall: withInk(baseTextTheme.labelSmall, tokens.mutedInk, tabular: true),
     );
 
-    final cardFill = tokens.brightness == Brightness.dark
-        ? tokens.paperColor.withValues(alpha: 0.72)
-        : tokens.paperColor.withValues(alpha: 0.68);
-
     return ThemeData(
       useMaterial3: true,
       brightness: tokens.brightness,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: Colors.transparent,
+      splashColor: tokens.highlightWash,
+      highlightColor: Colors.transparent,
+      hoverColor: tokens.highlightWash.withValues(alpha: 0.08),
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
@@ -90,38 +91,97 @@ class BadyetTheme {
         foregroundColor: tokens.primaryInk,
         systemOverlayStyle: tokens.systemUiOverlayStyle,
       ),
-      cardTheme: CardThemeData(
-        color: cardFill,
+      cardTheme: const CardThemeData(
+        color: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: tokens.rulingColor),
-        ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: tokens.paperColor,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleTextStyle: textTheme.titleLarge?.copyWith(color: tokens.primaryInk),
+        contentTextStyle:
+            textTheme.bodyMedium?.copyWith(color: tokens.secondaryInk),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: tokens.rulingColor),
+          side: BorderSide(color: tokens.subtleBorderColor, width: 1),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: tokens.paperColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        dragHandleColor: tokens.subtleBorderColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+          side: BorderSide(color: tokens.subtleBorderColor, width: 1),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: tokens.paperColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 2,
+        textStyle: textTheme.bodyMedium?.copyWith(color: tokens.primaryInk),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(10),
+          side: BorderSide(color: tokens.subtleBorderColor, width: 1),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: tokens.primaryInk,
+          foregroundColor: tokens.paperColor,
+          elevation: 0,
+          minimumSize: const Size(44, 44),
+          overlayColor: tokens.paperColor.withValues(alpha: 0.14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.transparent,
+          foregroundColor: tokens.secondaryInk,
+          elevation: 0,
+          minimumSize: const Size(44, 44),
+          overlayColor: tokens.highlightWash,
+          side: BorderSide(color: tokens.subtleBorderColor, width: 1),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: tokens.secondaryInk,
+          minimumSize: const Size(44, 44),
+          overlayColor: tokens.highlightWash,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+          ),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: tokens.rulingColor,
+        color: tokens.subtleBorderColor,
         thickness: 1,
         space: 1,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: false,
+        helperMaxLines: 2,
+        errorMaxLines: 2,
         hintStyle: TextStyle(color: tokens.mutedInk),
+        helperStyle: TextStyle(color: tokens.mutedInk),
         labelStyle: TextStyle(color: tokens.secondaryInk),
         border: UnderlineInputBorder(
-          borderSide: BorderSide(color: tokens.rulingColor),
+          borderSide: BorderSide(color: tokens.subtleBorderColor),
         ),
         enabledBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: tokens.rulingColor),
+          borderSide: BorderSide(color: tokens.subtleBorderColor),
         ),
         focusedBorder: UnderlineInputBorder(
           borderSide: BorderSide(color: tokens.primaryInk, width: 1.5),
@@ -135,8 +195,8 @@ class BadyetTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: Colors.transparent,
-        selectedColor: tokens.highlightWash,
-        side: BorderSide(color: tokens.rulingColor),
+        selectedColor: tokens.primaryButtonFill,
+        side: BorderSide(color: tokens.subtleBorderColor),
         labelStyle: TextStyle(color: tokens.primaryInk),
         secondaryLabelStyle: TextStyle(color: tokens.primaryInk),
       ),

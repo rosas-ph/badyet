@@ -78,6 +78,8 @@ class MoneyInputField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: labelText,
         helperText: helperText,
+        helperMaxLines: 2,
+        errorMaxLines: 2,
         prefixText: '₱ ',
       ),
       validator: (String? value) => validateInput(

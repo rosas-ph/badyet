@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../application/application.dart';
 import '../../engines/engines.dart';
 import '../state/badyet_app_state.dart';
+import '../theme/badyet_paper_theme.dart';
 import '../widgets/date_formatting.dart';
 import '../widgets/form_dialog_host.dart';
 import '../widgets/money_input_field.dart';
+import '../widgets/paper_components.dart';
 import '../widgets/status_banners.dart';
 
 /// Goals destination: "What am I saving for and where is it?" (§3).
@@ -27,7 +29,7 @@ class GoalsScreen extends StatelessWidget {
     required String title,
     required String message,
   }) async {
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
@@ -67,7 +69,7 @@ class GoalsScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -172,7 +174,7 @@ class GoalsScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -309,7 +311,7 @@ class GoalsScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -484,7 +486,7 @@ class GoalsScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -690,7 +692,7 @@ class GoalsScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -867,8 +869,8 @@ class GoalsScreen extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
+    final tokens = BadyetPaperTokens.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final colorScheme = Theme.of(context).colorScheme;
     final accountsById = <String, String>{
       for (final a in bundle.snapshot.accounts) a.id: a.name,
     };
@@ -879,37 +881,48 @@ class GoalsScreen extends StatelessWidget {
 
     return ListView(
       key: const Key('goals_screen_list'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: <Widget>[
         Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
             Expanded(
               child: Text('Goals', style: textTheme.headlineSmall),
             ),
             if (!state.isReadOnlyRecovery &&
                 (canMovePurpose || canReassignAccount))
-              PopupMenuButton<String>(
-                key: const Key('goals_overflow_menu'),
-                tooltip: 'More goal actions',
-                onSelected: (String action) {
-                  if (action == 'move') {
-                    _showMoveBetweenFundsDialog(context);
-                  } else if (action == 'reassign') {
-                    _showReassignAccountDialog(context);
-                  }
-                },
-                itemBuilder: (BuildContext ctx) => <PopupMenuEntry<String>>[
-                  if (canMovePurpose)
-                    const PopupMenuItem<String>(
-                      value: 'move',
-                      child: Text('Move Purpose'),
-                    ),
-                  if (canReassignAccount)
-                    const PopupMenuItem<String>(
-                      value: 'reassign',
-                      child: Text('Reassign Account'),
-                    ),
-                ],
+              SizedBox(
+                width: 44,
+                height: 44,
+                child: PopupMenuButton<String>(
+                  key: const Key('goals_overflow_menu'),
+                  tooltip: 'More goal actions',
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
+                    Icons.more_vert,
+                    size: 22,
+                    color: tokens.secondaryInk,
+                  ),
+                  onSelected: (String action) {
+                    if (action == 'move') {
+                      _showMoveBetweenFundsDialog(context);
+                    } else if (action == 'reassign') {
+                      _showReassignAccountDialog(context);
+                    }
+                  },
+                  itemBuilder: (BuildContext ctx) => <PopupMenuEntry<String>>[
+                    if (canMovePurpose)
+                      const PopupMenuItem<String>(
+                        value: 'move',
+                        child: Text('Move Purpose'),
+                      ),
+                    if (canReassignAccount)
+                      const PopupMenuItem<String>(
+                        value: 'reassign',
+                        child: Text('Reassign Account'),
+                      ),
+                  ],
+                ),
               ),
           ],
         ),
@@ -917,16 +930,13 @@ class GoalsScreen extends StatelessWidget {
           key: const Key('goals_revision_tag'),
           committedRevision: bundle.committedRevision,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         PaperCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(
-                'Savings Summary',
-                style: textTheme.titleMedium,
-              ),
-              const SizedBox(height: 8),
+              const PaperSectionHeader(title: 'Savings Summary'),
+              const SizedBox(height: 10),
               KeyValueRow(
                 label: 'Total saved',
                 value: bundle.funding.totalAllocated.formatPhp(),
@@ -935,18 +945,22 @@ class GoalsScreen extends StatelessWidget {
               KeyValueRow(
                 label: 'Saved in eligible accounts',
                 value: bundle.funding.totalEligibleFundClaims.formatPhp(),
+                leadingMarker: '·',
+                indent: 12,
               ),
               if (!bundle.funding.totalIneligibleFundClaims.isZero)
                 KeyValueRow(
                   label: 'In excluded accounts',
                   value: bundle.funding.totalIneligibleFundClaims.formatPhp(),
-                  valueColor: colorScheme.tertiary,
+                  leadingMarker: '·',
+                  indent: 12,
+                  valueColor: tokens.expectedColor,
                 ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Text(
                 'Organizes existing money without changing account balances.',
                 style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+                  color: tokens.mutedInk,
                 ),
               ),
             ],
@@ -957,23 +971,24 @@ class GoalsScreen extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: <Widget>[
-            FilledButton.tonalIcon(
+            PaperInkButton(
               key: const Key('goals_new_fund_btn'),
+              label: 'New Fund',
+              icon: Icons.add,
+              variant: PaperButtonVariant.primary,
               onPressed: state.isReadOnlyRecovery
                   ? null
                   : () => _showCreateFundDialog(context),
-              icon: const Icon(Icons.add),
-              label: const Text('New Fund'),
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 28),
         if (bundle.funding.fundsById.isEmpty)
           PaperCard(
             child: Text(
               'No savings goals yet. Create one to set aside money for a specific purpose.',
               style: textTheme.bodyMedium?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+                color: tokens.mutedInk,
               ),
             ),
           )
@@ -992,43 +1007,59 @@ class GoalsScreen extends StatelessWidget {
                     value: fund.totalAllocated.formatPhp(),
                     bold: true,
                   ),
+                  if (fund.activeTarget != null &&
+                      fund.activeTarget!.targetAmount.centavos > 0) ...<Widget>[
+                    const SizedBox(height: 6),
+                    PaperProgressRule(
+                      key: Key('goals_progress_rule_${fund.fundId}'),
+                      progress: fund.totalAllocated.centavos /
+                          fund.activeTarget!.targetAmount.centavos,
+                    ),
+                    const SizedBox(height: 4),
+                  ],
                   if (fund.allocatedByAccountId.isNotEmpty) ...<Widget>[
-                    const Divider(),
+                    const SizedBox(height: 6),
                     for (final entry in fund.allocatedByAccountId.entries)
                       KeyValueRow(
                         label: accountsById[entry.key] ?? entry.key,
                         value: entry.value.formatPhp(),
+                        leadingMarker: '·',
+                        indent: 12,
                       ),
                   ],
                   if (!state.isReadOnlyRecovery) ...<Widget>[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
-                        OutlinedButton(
+                        PaperInkButton(
                           key: Key('goals_allocate_${fund.fundId}'),
+                          label: 'Allocate',
+                          variant: PaperButtonVariant.secondary,
                           onPressed: () => _showAllocateOrReleaseDialog(
                             context,
                             fund: fund,
                             isAllocate: true,
                           ),
-                          child: const Text('Allocate'),
                         ),
                         if (fund.totalAllocated.isPositive)
-                          OutlinedButton(
+                          PaperInkButton(
                             key: Key('goals_release_${fund.fundId}'),
+                            label: 'Release',
+                            variant: PaperButtonVariant.tertiary,
                             onPressed: () => _showAllocateOrReleaseDialog(
                               context,
                               fund: fund,
                               isAllocate: false,
                             ),
-                            child: const Text('Release'),
                           ),
-                        TextButton(
+                        PaperInkButton(
                           key: Key('goals_set_target_${fund.fundId}'),
+                          label: 'Set Target',
+                          variant: PaperButtonVariant.tertiary,
                           onPressed: () => _showSetTargetDialog(context, fund),
-                          child: const Text('Set Target'),
                         ),
                       ],
                     ),
@@ -1036,7 +1067,7 @@ class GoalsScreen extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
           ],
       ],
     );

@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/domain.dart';
 import '../state/badyet_app_state.dart';
+import '../theme/badyet_paper_theme.dart';
 import '../widgets/date_formatting.dart';
+import '../widgets/paper_components.dart';
 import '../widgets/status_banners.dart';
 
 /// Bádyet (Home) destination: "What can I safely use?" (§3, RC-3).
@@ -49,6 +51,7 @@ class HomeScreen extends StatelessWidget {
     }
 
     final sts = bundle.safeToSpend;
+    final tokens = BadyetPaperTokens.of(context);
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     final hasActiveRhythm =
@@ -59,7 +62,7 @@ class HomeScreen extends StatelessWidget {
 
     return ListView(
       key: const Key('home_screen_list'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: <Widget>[
         Text(
           state.displayName.isEmpty
@@ -76,7 +79,7 @@ class HomeScreen extends StatelessWidget {
           BadyetDateFormatting.formatWindow(bundle.context.window),
           key: const Key('home_window_label'),
           style: textTheme.labelMedium?.copyWith(
-            color: colorScheme.onSurfaceVariant,
+            color: tokens.mutedInk,
           ),
         ),
         const SizedBox(height: 12),
@@ -84,22 +87,22 @@ class HomeScreen extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: <Widget>[
-            ChoiceChip(
-              label: const Text('This Month'),
+            PaperFilterChip(
+              label: 'This Month',
               selected: state.windowMode == PlanningWindowMode.currentMonth,
-              onSelected: (_) =>
+              onSelected: () =>
                   state.setWindowMode(PlanningWindowMode.currentMonth),
             ),
             if (hasActiveRhythm)
-              ChoiceChip(
-                label: const Text('Payday Cycle'),
+              PaperFilterChip(
+                label: 'Payday Cycle',
                 selected: state.windowMode == PlanningWindowMode.paydayToPayday,
-                onSelected: (_) =>
+                onSelected: () =>
                     state.setWindowMode(PlanningWindowMode.paydayToPayday),
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 20),
         PaperCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -107,7 +110,7 @@ class HomeScreen extends StatelessWidget {
               Text(
                 'Safe to Spend',
                 style: textTheme.labelLarge?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+                  color: tokens.mutedInk,
                 ),
               ),
               const SizedBox(height: 4),
@@ -120,50 +123,54 @@ class HomeScreen extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                     color: sts.safeToSpend.isNegative
                         ? colorScheme.error
-                        : colorScheme.primary,
+                        : tokens.primaryInk,
                   ),
                 ),
               ),
-              const SizedBox(height: 12),
-              const Divider(),
-              const SizedBox(height: 4),
+              const SizedBox(height: 16),
               KeyValueRow(
                 key: const Key('home_liquidity_row'),
                 label: 'Available cash',
                 value: sts.eligibleLiquidity.formatPhp(),
+                leadingMarker: '·',
+                indent: 12,
                 valueColor:
                     sts.eligibleLiquidity.isNegative ? colorScheme.error : null,
               ),
               KeyValueRow(
                 label: 'Saved for goals',
                 value: sts.eligibleFundClaims.formatPhp(),
+                leadingMarker: '·',
+                indent: 12,
               ),
               KeyValueRow(
                 label: 'Set aside for bills',
                 value: sts.eligibleObligationReservations.formatPhp(),
+                leadingMarker: '·',
+                indent: 12,
               ),
               KeyValueRow(
                 label: 'Still needed for bills',
                 value: sts.uncoveredDueObligations.formatPhp(),
+                leadingMarker: '·',
+                indent: 12,
               ),
             ],
           ),
         ),
         if (sts.underbackedDiagnostics.isNotEmpty ||
             sts.ineligiblePlacementDiagnostics.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: 28),
           PaperCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  'Needs Attention',
-                  style: textTheme.titleMedium?.copyWith(
-                    color: colorScheme.error,
-                    fontWeight: FontWeight.w700,
-                  ),
+                PaperSectionHeader(
+                  title: 'Needs Attention',
+                  titleColor: colorScheme.error,
+                  tickColor: colorScheme.error,
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 for (final diag in sts.underbackedDiagnostics) ...<Widget>[
                   Text(
                     '${_accountName(bundle.snapshot, diag.accountId)} is short by '
@@ -174,7 +181,7 @@ class HomeScreen extends StatelessWidget {
                       color: colorScheme.error,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                 ],
                 for (final diag
                     in sts.ineligiblePlacementDiagnostics) ...<Widget>[
@@ -183,22 +190,25 @@ class HomeScreen extends StatelessWidget {
                     'while holding ${diag.totalActiveClaims.formatPhp()} in savings or bill set-asides. '
                     'Release, move, or include it again.',
                     style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.tertiary,
+                      color: tokens.expectedColor,
                     ),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                 ],
+                const SizedBox(height: 4),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: <Widget>[
-                    OutlinedButton(
+                    PaperInkButton(
+                      label: 'Review Goals',
+                      variant: PaperButtonVariant.secondary,
                       onPressed: () => onNavigateTab(3),
-                      child: const Text('Review Goals'),
                     ),
-                    OutlinedButton(
+                    PaperInkButton(
+                      label: 'Review Accounts',
+                      variant: PaperButtonVariant.secondary,
                       onPressed: () => onNavigateTab(4),
-                      child: const Text('Review Accounts'),
                     ),
                   ],
                 ),
@@ -206,13 +216,13 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: 28),
         PaperCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('Accounts', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
+              const PaperSectionHeader(title: 'Accounts'),
+              const SizedBox(height: 10),
               for (final acc in bundle.replay.accountsById.values)
                 KeyValueRow(
                   label: acc.accountName,
@@ -226,36 +236,31 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 28),
         InkWell(
           key: const Key('home_due_this_cycle_tap'),
           onTap: state.navigateToSpendingCommitments,
           borderRadius: BorderRadius.circular(10),
+          splashColor: tokens.highlightWash,
+          highlightColor: Colors.transparent,
           child: PaperCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        'Due this cycle',
-                        style: textTheme.titleMedium,
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right,
-                      size: 20,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ],
+                PaperSectionHeader(
+                  title: 'Due this cycle',
+                  trailing: Icon(
+                    Icons.chevron_right,
+                    size: 20,
+                    color: tokens.mutedInk,
+                  ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 if (bundle.obligations.dueInWindowOccurrences.isEmpty)
                   Text(
                     'No bills due this cycle. Tap to manage bills and debts.',
                     style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                      color: tokens.mutedInk,
                     ),
                   )
                 else
@@ -275,14 +280,14 @@ class HomeScreen extends StatelessWidget {
           ),
         ),
         if (showIncomeSection) ...<Widget>[
-          const SizedBox(height: 12),
+          const SizedBox(height: 28),
           PaperCard(
             key: const Key('home_income_card'),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Income', style: textTheme.titleMedium),
-                const SizedBox(height: 8),
+                const PaperSectionHeader(title: 'Income'),
+                const SizedBox(height: 10),
                 KeyValueRow(
                   key: const Key('home_received_income_row'),
                   label: 'Received this cycle',
@@ -290,12 +295,11 @@ class HomeScreen extends StatelessWidget {
                   bold: true,
                 ),
                 if (bundle.snapshot.incomeSources.isNotEmpty) ...<Widget>[
-                  const Divider(),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 14),
                   Text(
                     'Expected sources (for reference only)',
                     style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                      color: tokens.mutedInk,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -304,6 +308,7 @@ class HomeScreen extends StatelessWidget {
                       label: src.name,
                       subtitle: src.expectedFrequency ?? 'Occasional',
                       value: src.expectedAmount?.formatPhp() ?? 'Variable',
+                      leadingMarker: '◦',
                     ),
                 ],
               ],

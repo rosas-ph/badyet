@@ -33,6 +33,7 @@ class _BadyetShellState extends State<BadyetShell> {
 
   late final PageController _pageController;
   int _selectedIndex = 0;
+  int? _animatingTargetIndex;
 
   @override
   void initState() {
@@ -72,12 +73,26 @@ class _BadyetShellState extends State<BadyetShell> {
     if (_pageController.hasClients) {
       final currentPage = _pageController.page?.round();
       if (currentPage != index) {
-        _pageController.jumpToPage(index);
+        _animatingTargetIndex = index;
+        _pageController
+            .animateToPage(
+              index,
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+            )
+            .whenComplete(() {
+          if (_animatingTargetIndex == index) {
+            _animatingTargetIndex = null;
+          }
+        });
       }
     }
   }
 
   void _handlePageChanged(int index) {
+    if (_animatingTargetIndex != null && index != _animatingTargetIndex) {
+      return;
+    }
     if (_selectedIndex != index) {
       setState(() => _selectedIndex = index);
     }
@@ -151,6 +166,7 @@ class _BadyetShellState extends State<BadyetShell> {
                 selectedIndex: _selectedIndex,
                 onDestinationSelected: _selectTab,
                 tokens: tokens,
+                pageController: _pageController,
               ),
             );
           },
@@ -171,6 +187,7 @@ class BadyetBottomNavBar extends StatelessWidget {
     required this.selectedIndex,
     required this.onDestinationSelected,
     required this.tokens,
+    this.pageController,
     super.key,
   });
 
@@ -183,6 +200,7 @@ class BadyetBottomNavBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final BadyetPaperTokens tokens;
+  final PageController? pageController;
 
   static const List<_NavSlotSpec> _slots = <_NavSlotSpec>[
     _NavSlotSpec(
@@ -216,6 +234,15 @@ class BadyetBottomNavBar extends StatelessWidget {
     ),
   ];
 
+  double _currentPage() {
+    final ctrl = pageController;
+    if (ctrl != null && ctrl.hasClients && ctrl.position.haveDimensions) {
+      return (ctrl.page ?? selectedIndex.toDouble())
+          .clamp(0.0, (_slots.length - 1).toDouble());
+    }
+    return selectedIndex.toDouble();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -232,16 +259,61 @@ class BadyetBottomNavBar extends StatelessWidget {
           top: false,
           child: SizedBox(
             height: barHeight,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                for (var i = 0; i < _slots.length; i++)
-                  Expanded(
-                    child: _buildSlot(i, _slots[i]),
-                  ),
-              ],
+            child: LayoutBuilder(
+              builder: (BuildContext context, BoxConstraints constraints) {
+                final slotWidth = constraints.maxWidth / _slots.length;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        for (var i = 0; i < _slots.length; i++)
+                          Expanded(
+                            child: _buildSlot(i, _slots[i]),
+                          ),
+                      ],
+                    ),
+                    if (pageController != null)
+                      AnimatedBuilder(
+                        animation: pageController!,
+                        builder: (BuildContext _, Widget? child) {
+                          final left = (_currentPage() * slotWidth) +
+                              (slotWidth - topAccentWidth) / 2;
+                          return Positioned(
+                            top: 0,
+                            left: left,
+                            child: child!,
+                          );
+                        },
+                        child: _buildTopAccent(),
+                      )
+                    else
+                      Positioned(
+                        top: 0,
+                        left: (selectedIndex * slotWidth) +
+                            (slotWidth - topAccentWidth) / 2,
+                        child: _buildTopAccent(),
+                      ),
+                  ],
+                );
+              },
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopAccent() {
+    return IgnorePointer(
+      child: Container(
+        key: Key('nav_top_accent_${_slots[selectedIndex].id}'),
+        width: topAccentWidth,
+        height: topAccentHeight,
+        decoration: BoxDecoration(
+          color: tokens.primaryInk,
+          borderRadius: BorderRadius.circular(topAccentRadius),
         ),
       ),
     );
@@ -275,25 +347,7 @@ class BadyetBottomNavBar extends StatelessWidget {
           onTap: () => onDestinationSelected(index),
           splashColor: tokens.highlightWash,
           highlightColor: Colors.transparent,
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              if (isSelected)
-                Align(
-                  alignment: Alignment.topCenter,
-                  child: Container(
-                    key: Key('nav_top_accent_${slot.id}'),
-                    width: topAccentWidth,
-                    height: topAccentHeight,
-                    decoration: BoxDecoration(
-                      color: tokens.primaryInk,
-                      borderRadius: BorderRadius.circular(topAccentRadius),
-                    ),
-                  ),
-                ),
-              Center(child: iconWidget),
-            ],
-          ),
+          child: Center(child: iconWidget),
         ),
       ),
     );

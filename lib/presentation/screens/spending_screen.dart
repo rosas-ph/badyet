@@ -5,8 +5,10 @@ import '../../domain/domain.dart';
 import '../../engines/engines.dart';
 import '../state/badyet_app_state.dart';
 import '../theme/badyet_paper_theme.dart';
+import '../widgets/date_formatting.dart';
 import '../widgets/form_dialog_host.dart';
 import '../widgets/money_input_field.dart';
+import '../widgets/paper_components.dart';
 import '../widgets/status_banners.dart';
 
 /// Spending destination: "Where did it go?" (§3, RC-2 IA).
@@ -52,7 +54,7 @@ class SpendingScreen extends StatelessWidget {
     required String title,
     required String message,
   }) async {
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
@@ -71,10 +73,8 @@ class SpendingScreen extends StatelessWidget {
   }
 
   Future<void> _showCategoriesSheet(BuildContext context) async {
-    await showModalBottomSheet<void>(
+    await showPaperModalBottomSheet<void>(
       context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
       builder: (BuildContext sheetContext) {
         return ListenableBuilder(
           listenable: state,
@@ -109,13 +109,14 @@ class SpendingScreen extends StatelessWidget {
                         runSpacing: 8,
                         children: <Widget>[
                           Text('Spending Categories', style: textTheme.titleLarge),
-                          OutlinedButton.icon(
+                          PaperInkButton(
                             key: const Key('spending_add_category_btn'),
+                            label: 'Add Category',
+                            icon: Icons.add,
+                            variant: PaperButtonVariant.secondary,
                             onPressed: state.isReadOnlyRecovery
                                 ? null
                                 : () => _showCreateCategoryDialog(ctx),
-                            icon: const Icon(Icons.add, size: 18),
-                            label: const Text('Add Category'),
                           ),
                         ],
                       ),
@@ -182,7 +183,7 @@ class SpendingScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -219,6 +220,7 @@ class SpendingScreen extends StatelessWidget {
                         decoration: const InputDecoration(
                           labelText: 'Category name',
                           helperText: 'Example: Groceries, Transport, Padala',
+                          helperMaxLines: 2,
                         ),
                         validator: (String? v) => (v ?? '').trim().isEmpty
                             ? 'Enter a category name.'
@@ -297,7 +299,7 @@ class SpendingScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -320,6 +322,7 @@ class SpendingScreen extends StatelessWidget {
             }
 
             return AlertDialog(
+              key: const Key('add_bill_dialog'),
               title: const Text('Add Bill / Commitment'),
               content: SingleChildScrollView(
                 child: Form(
@@ -335,6 +338,7 @@ class SpendingScreen extends StatelessWidget {
                         decoration: const InputDecoration(
                           labelText: 'Bill name',
                           helperText: 'Example: Rent, Meralco, Internet, Padala',
+                          helperMaxLines: 2,
                         ),
                         validator: (String? v) => (v ?? '').trim().isEmpty
                             ? 'Enter a bill name.'
@@ -383,20 +387,20 @@ class SpendingScreen extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: <Widget>[
-                          ChoiceChip(
-                            label: const Text('Monthly'),
+                          PaperFilterChip(
+                            label: 'Monthly',
                             selected: frequency == RecurrenceFrequency.monthly,
-                            onSelected: (_) {
+                            onSelected: () {
                               onInputChanged();
                               setModalState(
                                 () => frequency = RecurrenceFrequency.monthly,
                               );
                             },
                           ),
-                          ChoiceChip(
-                            label: const Text('One-time'),
+                          PaperFilterChip(
+                            label: 'One-time',
                             selected: frequency == RecurrenceFrequency.oneTime,
-                            onSelected: (_) {
+                            onSelected: () {
                               onInputChanged();
                               setModalState(
                                 () => frequency = RecurrenceFrequency.oneTime,
@@ -495,7 +499,7 @@ class SpendingScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -531,11 +535,11 @@ class SpendingScreen extends StatelessWidget {
                         spacing: 8,
                         runSpacing: 8,
                         children: <Widget>[
-                          ChoiceChip(
+                          PaperFilterChip(
                             key: const Key('debt_mode_opening'),
-                            label: const Text('Existing Debt'),
+                            label: 'Existing Debt',
                             selected: !isNewBorrowing,
-                            onSelected: (_) {
+                            onSelected: () {
                               onInputChanged();
                               setModalState(() {
                                 isNewBorrowing = false;
@@ -543,11 +547,11 @@ class SpendingScreen extends StatelessWidget {
                               });
                             },
                           ),
-                          ChoiceChip(
+                          PaperFilterChip(
                             key: const Key('debt_mode_borrow'),
-                            label: const Text('New Borrowing'),
+                            label: 'New Borrowing',
                             selected: isNewBorrowing,
-                            onSelected: (_) {
+                            onSelected: () {
                               onInputChanged();
                               setModalState(() => isNewBorrowing = true);
                             },
@@ -712,7 +716,7 @@ class SpendingScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -875,7 +879,7 @@ class SpendingScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -908,7 +912,7 @@ class SpendingScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(
-                        'Due ${occurrence.dueLocalDate} • '
+                        '${BadyetDateFormatting.formatDueDate(occurrence.dueLocalDate, referenceYear: bundle.context.evaluationDate.year)} • '
                         '${occurrence.unpaidAmount.formatPhp()} remaining',
                         style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                               color: Theme.of(ctx).colorScheme.onSurfaceVariant,
@@ -1038,7 +1042,7 @@ class SpendingScreen extends StatelessWidget {
     var hadFailure = false;
     String? dialogError;
 
-    await showDialog<void>(
+    await showPaperDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
@@ -1258,7 +1262,7 @@ class SpendingScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               'Unpaid bills, transfers, savings movements, and debt principal repayments are excluded.',
               style: textTheme.bodySmall?.copyWith(
@@ -1268,13 +1272,13 @@ class SpendingScreen extends StatelessWidget {
           ],
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 28),
       PaperCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Essential Spending', style: textTheme.titleMedium),
-            const SizedBox(height: 8),
+            const PaperSectionHeader(title: 'Essential Spending'),
+            const SizedBox(height: 10),
             if (essentialEntries.isEmpty)
               Text(
                 'No essential expenses in this window.',
@@ -1292,13 +1296,13 @@ class SpendingScreen extends StatelessWidget {
           ],
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 28),
       PaperCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Non-Essential & Uncategorized', style: textTheme.titleMedium),
-            const SizedBox(height: 8),
+            const PaperSectionHeader(title: 'Non-Essential & Uncategorized'),
+            const SizedBox(height: 10),
             if (nonEssentialEntries.isEmpty &&
                 bundle.spending.uncategorizedExpenditure.isZero)
               Text(
@@ -1323,13 +1327,13 @@ class SpendingScreen extends StatelessWidget {
           ],
         ),
       ),
-      const SizedBox(height: 12),
+      const SizedBox(height: 28),
       PaperCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Padala (Tracked Separately)', style: textTheme.titleMedium),
-            const SizedBox(height: 8),
+            const PaperSectionHeader(title: 'Padala (Tracked Separately)'),
+            const SizedBox(height: 10),
             if (padalaEntries.isEmpty)
               Text(
                 'No Padala expenses in this window.',
@@ -1356,6 +1360,7 @@ class SpendingScreen extends StatelessWidget {
   ) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
+    final refYear = bundle.context.evaluationDate.year;
     final templatesById = <String, ObligationTemplateRecord>{
       for (final t in bundle.snapshot.obligationTemplates) t.id: t,
     };
@@ -1374,15 +1379,15 @@ class SpendingScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('Commitments Overview', style: textTheme.titleMedium),
-            const SizedBox(height: 8),
+            const PaperSectionHeader(title: 'Commitments Overview'),
+            const SizedBox(height: 10),
             KeyValueRow(
               label: 'Unpaid bills in window',
               value: bundle.obligations.totalUnpaidInWindow.formatPhp(),
               bold: true,
             ),
             KeyValueRow(
-              label: 'Set aside for bills (R)',
+              label: 'Set aside for bills',
               value: bundle.obligations.totalReserved.formatPhp(),
             ),
             KeyValueRow(
@@ -1397,27 +1402,29 @@ class SpendingScreen extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: <Widget>[
-          FilledButton.tonalIcon(
+          PaperInkButton(
             key: const Key('commitments_add_bill_btn'),
+            label: 'Add Bill',
+            icon: Icons.add,
+            variant: PaperButtonVariant.primary,
             onPressed: state.isReadOnlyRecovery
                 ? null
                 : () => _showAddBillDialog(context),
-            icon: const Icon(Icons.add),
-            label: const Text('Add Bill'),
           ),
-          OutlinedButton.icon(
+          PaperInkButton(
             key: const Key('commitments_add_debt_btn'),
+            label: 'Add Debt',
+            icon: Icons.account_balance_outlined,
+            variant: PaperButtonVariant.secondary,
             onPressed: state.isReadOnlyRecovery
                 ? null
                 : () => _showAddDebtDialog(context),
-            icon: const Icon(Icons.account_balance_outlined),
-            label: const Text('Add Debt'),
           ),
         ],
       ),
-      const SizedBox(height: 16),
-      Text('Bills & Obligations', style: textTheme.titleMedium),
-      const SizedBox(height: 8),
+      const SizedBox(height: 28),
+      const PaperSectionHeader(title: 'Bills & Obligations'),
+      const SizedBox(height: 10),
       if (occurrences.isEmpty)
         PaperCard(
           child: Text(
@@ -1438,6 +1445,10 @@ class SpendingScreen extends StatelessWidget {
                 ObligationStatus.partial => 'Partial',
                 ObligationStatus.settled => 'Settled',
               };
+              final dueLabel = BadyetDateFormatting.formatDueDate(
+                occ.dueLocalDate,
+                referenceYear: refYear,
+              );
               return PaperCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1445,7 +1456,7 @@ class SpendingScreen extends StatelessWidget {
                     KeyValueRow(
                       label: billName,
                       subtitle:
-                          'Due ${occ.dueLocalDate} • $statusLabel • '
+                          '$dueLabel • $statusLabel • '
                           'Paid ${occ.paidAmount.formatPhp()} of ${occ.dueAmount.formatPhp()}',
                       value: occ.unpaidAmount.formatPhp(),
                       bold: occ.unpaidAmount.isPositive,
@@ -1454,6 +1465,8 @@ class SpendingScreen extends StatelessWidget {
                       KeyValueRow(
                         label: 'Set aside',
                         value: occ.totalReserved.formatPhp(),
+                        leadingMarker: '·',
+                        indent: 12,
                       ),
                     if (occ.unpaidAmount.isPositive &&
                         !state.isReadOnlyRecovery) ...<Widget>[
@@ -1461,32 +1474,37 @@ class SpendingScreen extends StatelessWidget {
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
-                          OutlinedButton(
+                          PaperInkButton(
                             key: Key('commitment_reserve_${occ.occurrenceId}'),
+                            label: 'Set Aside',
+                            variant: PaperButtonVariant.secondary,
                             onPressed: () => _showReserveOrReleaseDialog(
                               ctx,
                               occurrence: occ,
                               billName: billName,
                               isReserve: true,
                             ),
-                            child: const Text('Set aside'),
                           ),
                           if (occ.totalReserved.isPositive)
-                            TextButton(
+                            PaperInkButton(
                               key: Key(
                                 'commitment_release_${occ.occurrenceId}',
                               ),
+                              label: 'Release',
+                              variant: PaperButtonVariant.tertiary,
                               onPressed: () => _showReserveOrReleaseDialog(
                                 ctx,
                                 occurrence: occ,
                                 billName: billName,
                                 isReserve: false,
                               ),
-                              child: const Text('Release'),
                             ),
-                          FilledButton.tonal(
+                          PaperInkButton(
                             key: Key('commitment_pay_${occ.occurrenceId}'),
+                            label: 'Pay',
+                            variant: PaperButtonVariant.primary,
                             onPressed: bundle.snapshot.accounts.isEmpty
                                 ? null
                                 : () => _showPayBillDialog(
@@ -1494,7 +1512,6 @@ class SpendingScreen extends StatelessWidget {
                                       occurrence: occ,
                                       billName: billName,
                                     ),
-                            child: const Text('Pay'),
                           ),
                         ],
                       ),
@@ -1504,11 +1521,11 @@ class SpendingScreen extends StatelessWidget {
               );
             },
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
         ],
-      const SizedBox(height: 12),
-      Text('Debts & Loans', style: textTheme.titleMedium),
-      const SizedBox(height: 8),
+      const SizedBox(height: 28),
+      const PaperSectionHeader(title: 'Debts & Loans'),
+      const SizedBox(height: 10),
       if (liabilities.isEmpty)
         PaperCard(
           child: Text(
@@ -1534,19 +1551,20 @@ class SpendingScreen extends StatelessWidget {
                     !state.isReadOnlyRecovery &&
                     bundle.snapshot.accounts.isNotEmpty) ...<Widget>[
                   const SizedBox(height: 8),
-                  OutlinedButton(
+                  PaperInkButton(
                     key: Key('commitment_repay_${loan.liabilityId}'),
+                    label: 'Repay Debt',
+                    variant: PaperButtonVariant.secondary,
                     onPressed: () => _showRepayDebtDialog(
                       context,
                       liability: loan,
                     ),
-                    child: const Text('Repay Debt'),
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
         ],
     ];
   }
@@ -1564,68 +1582,85 @@ class SpendingScreen extends StatelessWidget {
 
     return ListView(
       key: const Key('spending_screen_list'),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: <Widget>[
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text('Spending', style: textTheme.headlineSmall),
-                CommittedRevisionTag(
-                  key: const Key('spending_revision_tag'),
-                  committedRevision: bundle.committedRevision,
-                ),
-                Text(
-                  '${bundle.context.window.startInclusive} to ${bundle.context.window.endInclusive}',
-                  style: textTheme.labelMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('Spending', style: textTheme.headlineSmall),
+                  const SizedBox(height: 4),
+                  CommittedRevisionTag(
+                    key: const Key('spending_revision_tag'),
+                    committedRevision: bundle.committedRevision,
                   ),
-                ),
-              ],
+                  Text(
+                    BadyetDateFormatting.formatWindow(bundle.context.window),
+                    style: textTheme.labelMedium?.copyWith(
+                      color: tokens.mutedInk,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            TextButton.icon(
+            PaperHeaderIconButton(
               key: const Key('spending_categories_btn'),
+              icon: Icons.label_outline,
+              tooltip: 'Categories',
               onPressed: () => _showCategoriesSheet(context),
-              icon: const Icon(Icons.label_outline, size: 18),
-              label: const Text('Categories'),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        Container(
+        const SizedBox(height: 14),
+        SizedBox(
           key: const Key('spending_tab_switcher'),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(color: tokens.rulingColor, width: 1),
-            ),
-          ),
-          child: Row(
+          child: Stack(
             children: <Widget>[
-              Expanded(
-                child: _InlineTabButton(
-                  key: const Key('spending_tab_daily_expenses'),
-                  label: 'Daily Expenses',
-                  selected: activeTab == 0,
-                  onTap: () => state.setSpendingTabIndex(0),
-                ),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: _InlineTabButton(
+                      key: const Key('spending_tab_daily_expenses'),
+                      label: 'Daily Expenses',
+                      selected: activeTab == 0,
+                      onTap: () => state.setSpendingTabIndex(0),
+                    ),
+                  ),
+                  Expanded(
+                    child: _InlineTabButton(
+                      key: const Key('spending_tab_commitments'),
+                      label: 'Commitments',
+                      selected: activeTab == 1,
+                      onTap: () => state.setSpendingTabIndex(1),
+                    ),
+                  ),
+                ],
               ),
-              Expanded(
-                child: _InlineTabButton(
-                  key: const Key('spending_tab_commitments'),
-                  label: 'Commitments',
-                  selected: activeTab == 1,
-                  onTap: () => state.setSpendingTabIndex(1),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedAlign(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    alignment: activeTab == 0
+                        ? Alignment.bottomLeft
+                        : Alignment.bottomRight,
+                    child: FractionallySizedBox(
+                      widthFactor: 0.5,
+                      child: Container(
+                        height: 2,
+                        color: tokens.primaryInk,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 18),
         if (activeTab == 0)
           ..._buildDailyExpensesTab(context, bundle)
         else
@@ -1635,7 +1670,7 @@ class SpendingScreen extends StatelessWidget {
   }
 }
 
-class _InlineTabButton extends StatelessWidget {
+class _InlineTabButton extends StatefulWidget {
   const _InlineTabButton({
     required this.label,
     required this.selected,
@@ -1648,35 +1683,58 @@ class _InlineTabButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_InlineTabButton> createState() => _InlineTabButtonState();
+}
+
+class _InlineTabButtonState extends State<_InlineTabButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final tokens = BadyetPaperTokens.of(context);
     final textTheme = Theme.of(context).textTheme;
 
     return Semantics(
       button: true,
-      selected: selected,
-      label: label,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? tokens.highlightWash : Colors.transparent,
-            border: Border(
-              bottom: BorderSide(
-                color: selected ? tokens.primaryInk : Colors.transparent,
-                width: 2,
+      selected: widget.selected,
+      label: widget.label,
+      child: AnimatedScale(
+        scale: _pressed ? 0.97 : 1.0,
+        duration: const Duration(milliseconds: 90),
+        curve: Curves.easeOut,
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: widget.onTap,
+            onTapDown: (_) => _setPressed(true),
+            onTapUp: (_) => _setPressed(false),
+            onTapCancel: () => _setPressed(false),
+            splashColor: tokens.highlightWash,
+            highlightColor: Colors.transparent,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                color: Colors.transparent,
+                alignment: Alignment.center,
+                child: Text(
+                  widget.label,
+                  textAlign: TextAlign.center,
+                  softWrap: true,
+                  style: textTheme.labelLarge?.copyWith(
+                    color:
+                        widget.selected ? tokens.primaryInk : tokens.mutedInk,
+                    fontWeight:
+                        widget.selected ? FontWeight.w600 : FontWeight.w400,
+                  ),
+                ),
               ),
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            softWrap: true,
-            style: textTheme.labelLarge?.copyWith(
-              color: selected ? tokens.primaryInk : tokens.mutedInk,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
             ),
           ),
         ),

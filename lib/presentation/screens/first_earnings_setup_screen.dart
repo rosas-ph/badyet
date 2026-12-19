@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/domain.dart';
 import '../state/badyet_app_state.dart';
 import '../widgets/money_input_field.dart';
+import '../widgets/paper_canvas.dart';
+import '../widgets/paper_components.dart';
 import '../widgets/status_banners.dart';
 
 /// Progressive first-earnings onboarding flow shown when no accounts exist (OD-01, §4).
@@ -81,142 +83,168 @@ class _FirstEarningsSetupScreenState extends State<FirstEarningsSetupScreen> {
         widget.state.isSubmitting ||
         widget.state.isReadOnlyRecovery;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Start Your Bádyet'),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: <Widget>[
-            if (widget.state.isReadOnlyRecovery) ...<Widget>[
-              RecoveryBanner(reason: widget.state.recoveryReason),
-              const SizedBox(height: 12),
+    return PaperCanvas(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              BadyetAdaptiveLogo(
+                key: Key('onboarding_adaptive_logo'),
+                size: 26,
+              ),
+              SizedBox(width: 10),
+              Flexible(
+                child: Text(
+                  'Start Your Bádyet',
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
             ],
-            if (widget.state.lastErrorMessage != null) ...<Widget>[
-              ErrorBanner(
-                message: widget.state.lastErrorMessage!,
-                onDismiss: widget.state.clearMessages,
+          ),
+        ),
+        body: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            children: <Widget>[
+              if (widget.state.isReadOnlyRecovery) ...<Widget>[
+                RecoveryBanner(reason: widget.state.recoveryReason),
+                const SizedBox(height: 16),
+              ],
+              if (widget.state.lastErrorMessage != null) ...<Widget>[
+                ErrorBanner(
+                  message: widget.state.lastErrorMessage!,
+                  onDismiss: widget.state.clearMessages,
+                ),
+                const SizedBox(height: 16),
+              ],
+              Text(
+                'Record your starting money without extra setup.',
+                style: textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Choose whether this amount is money you already hold or newly received income. Sources, bills, debts, and savings goals are optional and can be added anytime.',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 12),
-            ],
-            Text(
-              'Record your starting money without extra setup.',
-              style: textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Choose whether this amount is money you already hold or newly received income. Sources, bills, debts, and savings goals are optional and can be added anytime.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 16),
-            PaperCard(
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    TextFormField(
-                      key: const Key('setup_account_name'),
-                      controller: _accountNameController,
-                      enabled: !disabled,
-                      decoration: const InputDecoration(
-                        labelText: 'Where is this money kept?',
-                        helperText: 'e.g., Cash Wallet, GCash, BPI',
+              PaperCard(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      TextFormField(
+                        key: const Key('setup_account_name'),
+                        controller: _accountNameController,
+                        enabled: !disabled,
+                        decoration: const InputDecoration(
+                          labelText: 'Where is this money kept?',
+                          helperText: 'e.g., Cash Wallet, GCash, BPI',
+                          helperMaxLines: 2,
+                        ),
+                        validator: (String? v) =>
+                            (v ?? '').trim().isEmpty ? 'Enter an account name.' : null,
                       ),
-                      validator: (String? v) =>
-                          (v ?? '').trim().isEmpty ? 'Enter an account name.' : null,
-                    ),
-                    const SizedBox(height: 16),
-                    Text('Account type', style: textTheme.labelLarge),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: <Widget>[
-                        ChoiceChip(
-                          label: const Text('Cash'),
-                          selected: _accountType == AccountType.cash,
-                          onSelected: disabled
-                              ? null
-                              : (_) => setState(() => _accountType = AccountType.cash),
-                        ),
-                        ChoiceChip(
-                          label: const Text('Bank'),
-                          selected: _accountType == AccountType.bank,
-                          onSelected: disabled
-                              ? null
-                              : (_) => setState(() => _accountType = AccountType.bank),
-                        ),
-                        ChoiceChip(
-                          label: const Text('E-Wallet'),
-                          selected: _accountType == AccountType.eWallet,
-                          onSelected: disabled
-                              ? null
-                              : (_) =>
-                                  setState(() => _accountType = AccountType.eWallet),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    MoneyInputField(
-                      key: const Key('setup_amount_field'),
-                      controller: _amountController,
-                      labelText: 'Amount (PHP)',
-                      allowZero: !_isNewlyReceivedIncome,
-                      enabled: !disabled,
-                    ),
-                    const SizedBox(height: 16),
-                    Text('How should this amount be recorded?',
-                        style: textTheme.labelLarge),
-                    const SizedBox(height: 8),
-                    RadioGroup<bool>(
-                      groupValue: _isNewlyReceivedIncome,
-                      onChanged: disabled
-                          ? (_) {}
-                          : (bool? v) {
-                              if (v != null) {
-                                setState(() => _isNewlyReceivedIncome = v);
-                              }
-                            },
-                      child: const Column(
+                      const SizedBox(height: 14),
+                      Text('Account type', style: textTheme.labelLarge),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
                         children: <Widget>[
-                          RadioListTile<bool>(
-                            key: Key('setup_choice_existing'),
-                            contentPadding: EdgeInsets.zero,
-                            value: false,
-                            title: Text('Money I already have'),
-                            subtitle: Text(
-                              'Records an opening balance checkpoint. Received income stays ₱0.00.',
-                            ),
+                          PaperFilterChip(
+                            label: 'Cash',
+                            selected: _accountType == AccountType.cash,
+                            onSelected: disabled
+                                ? null
+                                : () => setState(() => _accountType = AccountType.cash),
                           ),
-                          RadioListTile<bool>(
-                            key: Key('setup_choice_income'),
-                            contentPadding: EdgeInsets.zero,
-                            value: true,
-                            title: Text('Newly received income'),
-                            subtitle: Text(
-                              'Opens this account at ₱0.00 and records this amount as received income.',
-                            ),
+                          PaperFilterChip(
+                            label: 'Bank',
+                            selected: _accountType == AccountType.bank,
+                            onSelected: disabled
+                                ? null
+                                : () => setState(() => _accountType = AccountType.bank),
+                          ),
+                          PaperFilterChip(
+                            label: 'E-Wallet',
+                            selected: _accountType == AccountType.eWallet,
+                            onSelected: disabled
+                                ? null
+                                : () => setState(
+                                      () => _accountType = AccountType.eWallet,
+                                    ),
                           ),
                         ],
                       ),
-                    ),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      key: const Key('setup_submit_button'),
-                      onPressed: disabled ? null : _submit,
-                      child: Text(
-                        disabled ? 'Saving...' : 'Save and continue',
+                      const SizedBox(height: 14),
+                      MoneyInputField(
+                        key: const Key('setup_amount_field'),
+                        controller: _amountController,
+                        labelText: 'Amount (PHP)',
+                        allowZero: !_isNewlyReceivedIncome,
+                        enabled: !disabled,
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 14),
+                      Text(
+                        'How should this amount be recorded?',
+                        style: textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 6),
+                      RadioGroup<bool>(
+                        groupValue: _isNewlyReceivedIncome,
+                        onChanged: disabled
+                            ? (_) {}
+                            : (bool? v) {
+                                if (v != null) {
+                                  setState(() => _isNewlyReceivedIncome = v);
+                                }
+                              },
+                        child: const Column(
+                          children: <Widget>[
+                            RadioListTile<bool>(
+                              key: Key('setup_choice_existing'),
+                              contentPadding: EdgeInsets.zero,
+                              value: false,
+                              title: Text('Money I already have'),
+                              subtitle: Text(
+                                'Records an opening balance checkpoint. Received income stays ₱0.00.',
+                              ),
+                            ),
+                            RadioListTile<bool>(
+                              key: Key('setup_choice_income'),
+                              contentPadding: EdgeInsets.zero,
+                              value: true,
+                              title: Text('Newly received income'),
+                              subtitle: Text(
+                                'Opens this account at ₱0.00 and records this amount as received income.',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      PaperInkButton(
+                        key: const Key('setup_submit_button'),
+                        label: disabled ? 'Saving...' : 'Save and continue',
+                        variant: PaperButtonVariant.solidCta,
+                        expand: true,
+                        onPressed: disabled ? null : _submit,
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -128,6 +128,8 @@ class _BadyetAppState extends State<BadyetApp> {
         return MaterialApp(
           title: 'Bádyet',
           theme: BadyetTheme.fromTokens(tokens),
+          themeAnimationDuration: const Duration(milliseconds: 240),
+          themeAnimationCurve: Curves.easeInOut,
           home: BadyetShell(state: activeState),
         );
       },

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/badyet_paper_theme.dart';
 import '../widgets/paper_canvas.dart';
+import '../widgets/paper_components.dart';
 
 /// Static 1-page consumer guide explaining Bádyet in plain English (CR-4).
 class HowBadyetWorksScreen extends StatelessWidget {
@@ -38,9 +39,7 @@ class HowBadyetWorksScreen extends StatelessWidget {
                     height: 1.5,
                   ),
                 ),
-                const SizedBox(height: 20),
-                Divider(color: tokens.rulingColor),
-                const SizedBox(height: 20),
+                const SizedBox(height: 28),
                 const _GuideSection(
                   heading: 'Safe to Spend',
                   paragraphsBeforeBullets: <String>[
@@ -57,9 +56,7 @@ class HowBadyetWorksScreen extends StatelessWidget {
                         'and goals currently need more than what’s in your wallet.',
                   ],
                 ),
-                const SizedBox(height: 20),
-                Divider(color: tokens.rulingColor),
-                const SizedBox(height: 20),
+                const SizedBox(height: 28),
                 const _GuideSection(
                   heading: 'Daily Expenses & Commitments',
                   paragraphsBeforeBullets: <String>[
@@ -75,9 +72,7 @@ class HowBadyetWorksScreen extends StatelessWidget {
                         'it (in full or in part).',
                   ],
                 ),
-                const SizedBox(height: 20),
-                Divider(color: tokens.rulingColor),
-                const SizedBox(height: 20),
+                const SizedBox(height: 28),
                 const _GuideSection(
                   heading: 'Your Journal',
                   paragraphsBeforeBullets: <String>[
@@ -87,9 +82,7 @@ class HowBadyetWorksScreen extends StatelessWidget {
                         'while keeping an honest record of the change.',
                   ],
                 ),
-                const SizedBox(height: 20),
-                Divider(color: tokens.rulingColor),
-                const SizedBox(height: 20),
+                const SizedBox(height: 28),
                 const _GuideSection(
                   heading: 'Goals',
                   paragraphsBeforeBullets: <String>[
@@ -99,9 +92,7 @@ class HowBadyetWorksScreen extends StatelessWidget {
                         'portion as protected so you don’t accidentally spend it.',
                   ],
                 ),
-                const SizedBox(height: 20),
-                Divider(color: tokens.rulingColor),
-                const SizedBox(height: 20),
+                const SizedBox(height: 28),
                 const _GuideSection(
                   heading: 'Your Money & Budget Cycle',
                   paragraphsBeforeBullets: <String>[
@@ -110,9 +101,7 @@ class HowBadyetWorksScreen extends StatelessWidget {
                         'by default, or matched to your paydays and cash flow).',
                   ],
                 ),
-                const SizedBox(height: 20),
-                Divider(color: tokens.rulingColor),
-                const SizedBox(height: 20),
+                const SizedBox(height: 28),
                 const _GuideSection(
                   heading: 'Private & Offline',
                   paragraphsBeforeBullets: <String>[
@@ -155,13 +144,7 @@ class _GuideSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          heading,
-          style: textTheme.titleMedium?.copyWith(
-            color: tokens.primaryInk,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        PaperSectionHeader(title: heading),
         for (final p in paragraphsBeforeBullets) ...<Widget>[
           const SizedBox(height: 8),
           Text(p, style: bodyStyle),

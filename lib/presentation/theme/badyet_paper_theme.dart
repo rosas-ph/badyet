@@ -176,6 +176,18 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     return Theme.of(context).extension<BadyetPaperTokens>() ?? illustrationWhite;
   }
 
+  /// Translucent wash fill for primary ink actions (12–16% opacity so paper shows through).
+  Color get primaryButtonFill =>
+      highlightWash.withValues(alpha: brightness == Brightness.dark ? 0.16 : 0.14);
+
+  /// Crisp 1dp border for primary ink actions.
+  Color get primaryButtonBorder =>
+      primaryInk.withValues(alpha: brightness == Brightness.dark ? 0.72 : 0.65);
+
+  /// Subtle hairline border for secondary buttons, dialogs, and sheets.
+  Color get subtleBorderColor =>
+      rulingColor.withValues(alpha: brightness == Brightness.dark ? 0.90 : 0.60);
+
   /// Transparent status bar with high-contrast icons matching this paper surface.
   SystemUiOverlayStyle get systemUiOverlayStyle {
     final isDarkPaper = brightness == Brightness.dark;
