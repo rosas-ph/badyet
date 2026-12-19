@@ -137,6 +137,21 @@ class LedgerCommandService {
           );
         }
         IanaTimezone.validate(command.timezone);
+      case OpenAccountWithInitialIncomeCommand():
+        if (command.name.trim().isEmpty) {
+          throw const DomainException(
+            DomainErrorCode.invalidInput,
+            'Account name cannot be empty.',
+          );
+        }
+        _assertPhp(command.initialIncomeAmount);
+        if (!command.initialIncomeAmount.isPositive) {
+          throw const DomainException(
+            DomainErrorCode.nonPositiveAmount,
+            'Initial income amount must be strictly positive.',
+          );
+        }
+        IanaTimezone.validate(command.timezone);
       case CreateSpendingCategoryCommand():
         if (command.name.trim().isEmpty) {
           throw const DomainException(
@@ -472,6 +487,13 @@ class LedgerCommandService {
           committedRevision: committedRevision,
           nowUtc: nowUtc,
         );
+      case OpenAccountWithInitialIncomeCommand():
+        return _handleOpenAccountWithInitialIncome(
+          command: command,
+          fingerprint: fingerprint,
+          committedRevision: committedRevision,
+          nowUtc: nowUtc,
+        );
       case CreateSpendingCategoryCommand():
         return _handleCreateSpendingCategory(
           command: command,
@@ -687,6 +709,101 @@ class LedgerCommandService {
             timezone: tz,
             commandId: command.commandId,
             createdAtUtc: nowUtc,
+          ),
+        );
+
+    return resultData;
+  }
+
+  Future<Map<String, Object?>> _handleOpenAccountWithInitialIncome({
+    required OpenAccountWithInitialIncomeCommand command,
+    required String fingerprint,
+    required int committedRevision,
+    required String nowUtc,
+  }) async {
+    final accountId = command.accountId ?? _uuid.v4();
+    final existingAccount = await _db.findAccountById(accountId);
+    if (existingAccount != null) {
+      throw DomainException(
+        DomainErrorCode.accountAlreadyExists,
+        'Account "$accountId" already exists.',
+      );
+    }
+
+    if (command.incomeSourceId != null) {
+      final source = await _db.findIncomeSourceById(command.incomeSourceId!);
+      if (source == null) {
+        throw DomainException(
+          DomainErrorCode.incomeSourceNotFound,
+          'IncomeSource "${command.incomeSourceId}" does not exist.',
+        );
+      }
+    }
+
+    final checkpointId = _uuid.v4();
+    final eventId = command.eventId ?? _uuid.v4();
+    final effectId = _uuid.v4();
+    final tz = IanaTimezone.validate(command.timezone);
+    final resultData = <String, Object?>{
+      'accountId': accountId,
+      'checkpointId': checkpointId,
+      'openingBalanceCentavos': 0,
+      'eventId': eventId,
+      'cashEffectId': effectId,
+      'initialIncomeCentavos': command.initialIncomeAmount.centavos,
+    };
+
+    await _insertCommandReceipt(
+      command: command,
+      fingerprint: fingerprint,
+      committedRevision: committedRevision,
+      nowUtc: nowUtc,
+      resultData: resultData,
+    );
+
+    await _db.into(_db.financialAccounts).insert(
+          FinancialAccountsCompanion.insert(
+            id: accountId,
+            name: command.name.trim(),
+            accountType: command.accountType.dbValue,
+            isEligible: Value<bool>(command.isEligible),
+            createdAtUtc: nowUtc,
+          ),
+        );
+
+    await _db.into(_db.openingCheckpoints).insert(
+          OpeningCheckpointsCompanion.insert(
+            id: checkpointId,
+            accountId: accountId,
+            amountCentavos: 0,
+            currency: const Value<String>(kPhpCurrency),
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            commandId: command.commandId,
+            createdAtUtc: nowUtc,
+          ),
+        );
+
+    await _db.into(_db.ledgerEvents).insert(
+          LedgerEventsCompanion.insert(
+            id: eventId,
+            eventType: LedgerEventType.income.dbValue,
+            effectiveLocalDate: command.effectiveLocalDate.toIsoString(),
+            timezone: tz,
+            postedAtUtc: nowUtc,
+            commandId: command.commandId,
+            incomeSourceId: Value<String?>(command.incomeSourceId),
+            note: Value<String?>(command.note),
+          ),
+        );
+
+    await _db.into(_db.cashEffects).insert(
+          CashEffectsCompanion.insert(
+            id: effectId,
+            eventId: eventId,
+            accountId: accountId,
+            signedAmountCentavos: command.initialIncomeAmount.centavos,
+            currency: const Value<String>(kPhpCurrency),
           ),
         );
 

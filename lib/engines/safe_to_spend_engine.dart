@@ -11,7 +11,8 @@ import 'protection_diagnostics_engine.dart';
 /// - `L` = signed sum of eligible liquid account balances (negative `L` remains negative).
 /// - `F` = active fund claims placed on eligible accounts.
 /// - `R` = active obligation reservations placed on eligible accounts.
-/// - `U` = sum across due unpaid obligations in `context.window` of
+/// - `U` = sum across unpaid obligations due on or before `context.window.endInclusive`
+///         (both due-in-window and overdue prior-window unpaid obligations) of
 ///         `max(0, unpaidOccurrenceAmount - eligibleReservationsForThatOccurrence)`.
 /// - `STS = L - F - R - U` (negative `STS` remains negative; never double-protects).
 class SafeToSpendEngine {
@@ -64,7 +65,12 @@ class SafeToSpendEngine {
       ineligibleObligationReservations =
           ineligibleObligationReservations + ineligibleResForOcc;
 
-      if (occ.isDueInWindow && occ.unpaidAmount.isPositive) {
+      // Include both due-in-window AND overdue prior-window unpaid obligations
+      // (`dueLocalDate <= context.window.endInclusive`) so missed bills never
+      // artificially inflate STS on cycle rollover (RC-1 Spec §5 Amendment).
+      final isDueOrOverdueByWindowEnd =
+          occ.dueLocalDate <= context.window.endInclusive;
+      if (isDueOrOverdueByWindowEnd && occ.unpaidAmount.isPositive) {
         // Restricted reservations do NOT cover U (Q-05).
         final rawUncovered = occ.unpaidAmount - eligibleResForOcc;
         if (rawUncovered.isPositive) {

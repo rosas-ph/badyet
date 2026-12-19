@@ -20,9 +20,51 @@ class GoalsScreen extends StatelessWidget {
 
   final BadyetAppState state;
 
+  Future<void> _showActionableNotice(
+    BuildContext context, {
+    required Key dialogKey,
+    required String title,
+    required String message,
+  }) async {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          key: dialogKey,
+          title: Text(title),
+          content: Text(message),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildDialogError(BuildContext context, String message) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Text(
+        message,
+        key: const Key('dialog_error_message'),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: colorScheme.error,
+              fontWeight: FontWeight.w600,
+            ),
+      ),
+    );
+  }
+
   Future<void> _showCreateFundDialog(BuildContext context) async {
-    final commandId = state.nextCommandId();
+    final formKey = GlobalKey<FormState>();
+    var commandId = state.nextCommandId();
     var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
 
     await showDialog<void>(
       context: context,
@@ -35,14 +77,41 @@ class GoalsScreen extends StatelessWidget {
             StateSetter setModalState,
           ) {
             final nameController = controllers[0];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
             return AlertDialog(
               title: const Text('Create Savings Fund'),
-              content: TextField(
-                key: const Key('fund_name_field'),
-                controller: nameController,
-                decoration: const InputDecoration(
-                  labelText: 'Fund purpose',
-                  helperText: 'Example: Emergency Fund, Tuition, Travel',
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  onChanged: onInputChanged,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      TextFormField(
+                        key: const Key('fund_name_field'),
+                        controller: nameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Fund purpose',
+                          helperText: 'Example: Emergency Fund, Tuition, Travel',
+                        ),
+                        validator: (String? v) => (v ?? '').trim().isEmpty
+                            ? 'Enter a fund purpose.'
+                            : null,
+                      ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
+                    ],
+                  ),
                 ),
               ),
               actions: <Widget>[
@@ -55,18 +124,31 @@ class GoalsScreen extends StatelessWidget {
                   onPressed: submitting
                       ? null
                       : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
                           final name = nameController.text.trim();
-                          if (name.isEmpty) return;
-                          setModalState(() => submitting = true);
-                          await state.submitCommand(
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final result = await state.submitCommand(
                             CreateFundCommand(
                               commandId: commandId,
                               name: name,
                             ),
                             successMessage: 'Savings fund "$name" created.',
                           );
-                          if (dialogContext.mounted) {
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
                             Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Unable to create savings fund.';
+                            });
                           }
                         },
                   child: const Text('Create'),
@@ -84,8 +166,10 @@ class GoalsScreen extends StatelessWidget {
     SavingsFundProjection fund,
   ) async {
     final formKey = GlobalKey<FormState>();
-    final commandId = state.nextCommandId();
+    var commandId = state.nextCommandId();
     var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
 
     await showDialog<void>(
       context: context,
@@ -98,13 +182,35 @@ class GoalsScreen extends StatelessWidget {
             StateSetter setModalState,
           ) {
             final amountController = controllers[0];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
             return AlertDialog(
               title: Text('Set Target — ${fund.name}'),
-              content: Form(
-                key: formKey,
-                child: MoneyInputField(
-                  controller: amountController,
-                  labelText: 'Target amount (PHP)',
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  onChanged: onInputChanged,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      MoneyInputField(
+                        key: const Key('set_target_amount_field'),
+                        controller: amountController,
+                        labelText: 'Target amount (PHP)',
+                      ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
+                    ],
+                  ),
                 ),
               ),
               actions: <Widget>[
@@ -113,6 +219,7 @@ class GoalsScreen extends StatelessWidget {
                   child: const Text('Cancel'),
                 ),
                 FilledButton(
+                  key: const Key('set_target_submit_button'),
                   onPressed: submitting
                       ? null
                       : () async {
@@ -122,8 +229,11 @@ class GoalsScreen extends StatelessWidget {
                           final amount =
                               MoneyInputField.tryParse(amountController.text);
                           if (amount == null) return;
-                          setModalState(() => submitting = true);
-                          await state.submitCommand(
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final result = await state.submitCommand(
                             SetTargetCommand(
                               commandId: commandId,
                               fundId: fund.fundId,
@@ -131,8 +241,16 @@ class GoalsScreen extends StatelessWidget {
                             ),
                             successMessage: 'Target updated.',
                           );
-                          if (dialogContext.mounted) {
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
                             Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Unable to update target.';
+                            });
                           }
                         },
                   child: const Text('Save Target'),
@@ -151,19 +269,44 @@ class GoalsScreen extends StatelessWidget {
     required bool isAllocate,
   }) async {
     final bundle = state.bundle;
-    if (bundle == null || bundle.snapshot.accounts.isEmpty) return;
+    if (bundle == null || bundle.snapshot.accounts.isEmpty) {
+      await _showActionableNotice(
+        context,
+        dialogKey: const Key('goals_no_eligible_accounts_dialog'),
+        title: 'No Accounts Available',
+        message: 'Add an eligible account in You > Your Money first.',
+      );
+      return;
+    }
 
     final accounts = isAllocate
         ? bundle.snapshot.accounts.where((a) => a.isEligible).toList()
         : bundle.snapshot.accounts
             .where((a) => fund.allocatedOnAccount(a.id).isPositive)
             .toList();
-    if (accounts.isEmpty) return;
+    if (accounts.isEmpty) {
+      await _showActionableNotice(
+        context,
+        dialogKey: Key(
+          isAllocate
+              ? 'goals_no_eligible_accounts_dialog'
+              : 'goals_no_allocated_accounts_dialog',
+        ),
+        title: isAllocate ? 'No Eligible Accounts' : 'Nothing to Release',
+        message: isAllocate
+            ? 'No eligible account is available to back savings right now. '
+                'Enable eligibility on an account in You > Your Money first.'
+            : 'This fund currently has no allocated balance on any account.',
+      );
+      return;
+    }
 
     final formKey = GlobalKey<FormState>();
     var accountId = accounts.first.id;
-    final commandId = state.nextCommandId();
+    var commandId = state.nextCommandId();
     var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
 
     await showDialog<void>(
       context: context,
@@ -176,6 +319,16 @@ class GoalsScreen extends StatelessWidget {
             StateSetter setModalState,
           ) {
             final amountController = controllers[0];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
             return AlertDialog(
               title: Text(
                 isAllocate
@@ -185,8 +338,10 @@ class GoalsScreen extends StatelessWidget {
               content: SingleChildScrollView(
                 child: Form(
                   key: formKey,
+                  onChanged: onInputChanged,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       DropdownButtonFormField<String>(
                         initialValue: accountId,
@@ -204,7 +359,10 @@ class GoalsScreen extends StatelessWidget {
                             )
                             .toList(),
                         onChanged: (String? v) {
-                          if (v != null) setModalState(() => accountId = v);
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => accountId = v);
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
@@ -216,8 +374,11 @@ class GoalsScreen extends StatelessWidget {
                         ),
                         controller: amountController,
                         labelText: 'Amount (PHP)',
-                        helperText: 'Zero cash effect — updates protection claim only.',
+                        helperText:
+                            'Zero cash effect — updates protection claim only.',
                       ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
                     ],
                   ),
                 ),
@@ -242,9 +403,13 @@ class GoalsScreen extends StatelessWidget {
                           final amount =
                               MoneyInputField.tryParse(amountController.text);
                           if (amount == null) return;
-                          setModalState(() => submitting = true);
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final CommandResult? result;
                           if (isAllocate) {
-                            await state.submitCommand(
+                            result = await state.submitCommand(
                               AllocateFundingCommand(
                                 commandId: commandId,
                                 fundId: fund.fundId,
@@ -257,7 +422,7 @@ class GoalsScreen extends StatelessWidget {
                                   'Allocated ${amount.formatPhp()} to ${fund.name}.',
                             );
                           } else {
-                            await state.submitCommand(
+                            result = await state.submitCommand(
                               ReleaseFundingCommand(
                                 commandId: commandId,
                                 fundId: fund.fundId,
@@ -270,8 +435,16 @@ class GoalsScreen extends StatelessWidget {
                                   'Released ${amount.formatPhp()} from ${fund.name}.',
                             );
                           }
-                          if (dialogContext.mounted) {
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
                             Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Funding update could not be completed.';
+                            });
                           }
                         },
                   child: Text(isAllocate ? 'Allocate' : 'Release'),
@@ -296,8 +469,10 @@ class GoalsScreen extends StatelessWidget {
     var fromFundId = bundle.snapshot.savingsFunds[0].id;
     var toFundId = bundle.snapshot.savingsFunds[1].id;
     var accountId = bundle.snapshot.accounts.first.id;
-    final commandId = state.nextCommandId();
+    var commandId = state.nextCommandId();
     var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
 
     await showDialog<void>(
       context: context,
@@ -310,13 +485,25 @@ class GoalsScreen extends StatelessWidget {
             StateSetter setModalState,
           ) {
             final amountController = controllers[0];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
             return AlertDialog(
               title: const Text('Move Purpose Between Funds'),
               content: SingleChildScrollView(
                 child: Form(
                   key: formKey,
+                  onChanged: onInputChanged,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       DropdownButtonFormField<String>(
                         initialValue: fromFundId,
@@ -327,12 +514,18 @@ class GoalsScreen extends StatelessWidget {
                             .map(
                               (f) => DropdownMenuItem<String>(
                                 value: f.id,
-                                child: Text(f.name, overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  f.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             )
                             .toList(),
                         onChanged: (String? v) {
-                          if (v != null) setModalState(() => fromFundId = v);
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => fromFundId = v);
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
@@ -344,12 +537,18 @@ class GoalsScreen extends StatelessWidget {
                             .map(
                               (f) => DropdownMenuItem<String>(
                                 value: f.id,
-                                child: Text(f.name, overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  f.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             )
                             .toList(),
                         onChanged: (String? v) {
-                          if (v != null) setModalState(() => toFundId = v);
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => toFundId = v);
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
@@ -363,20 +562,30 @@ class GoalsScreen extends StatelessWidget {
                             .map(
                               (a) => DropdownMenuItem<String>(
                                 value: a.id,
-                                child: Text(a.name, overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             )
                             .toList(),
                         onChanged: (String? v) {
-                          if (v != null) setModalState(() => accountId = v);
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => accountId = v);
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
                       MoneyInputField(
+                        key: const Key('move_fund_amount_field'),
                         controller: amountController,
                         labelText: 'Amount (PHP)',
-                        helperText: 'Reassigns purpose on same account; zero cash effect.',
+                        helperText:
+                            'Reassigns purpose on same account; zero cash effect.',
                       ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
                     ],
                   ),
                 ),
@@ -387,6 +596,7 @@ class GoalsScreen extends StatelessWidget {
                   child: const Text('Cancel'),
                 ),
                 FilledButton(
+                  key: const Key('move_fund_submit_button'),
                   onPressed: submitting
                       ? null
                       : () async {
@@ -396,8 +606,11 @@ class GoalsScreen extends StatelessWidget {
                           final amount =
                               MoneyInputField.tryParse(amountController.text);
                           if (amount == null) return;
-                          setModalState(() => submitting = true);
-                          await state.submitCommand(
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final result = await state.submitCommand(
                             MoveFundingBetweenFundsCommand(
                               commandId: commandId,
                               fromFundId: fromFundId,
@@ -410,8 +623,16 @@ class GoalsScreen extends StatelessWidget {
                             successMessage:
                                 'Moved ${amount.formatPhp()} between funds.',
                           );
-                          if (dialogContext.mounted) {
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
                             Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Unable to move funding between funds.';
+                            });
                           }
                         },
                   child: const Text('Move Purpose'),
@@ -432,12 +653,32 @@ class GoalsScreen extends StatelessWidget {
       return;
     }
 
+    final eligibleDestinations =
+        bundle.snapshot.accounts.where((a) => a.isEligible).toList();
+    if (eligibleDestinations.isEmpty) {
+      await _showActionableNotice(
+        context,
+        dialogKey: const Key('goals_no_eligible_accounts_dialog'),
+        title: 'No Eligible Destination Account',
+        message: 'Reassigning funding requires at least one eligible '
+            'destination account. Enable eligibility in You > Your Money first.',
+      );
+      return;
+    }
+
     final formKey = GlobalKey<FormState>();
     var fundId = bundle.snapshot.savingsFunds.first.id;
-    var fromAccId = bundle.snapshot.accounts[0].id;
-    var toAccId = bundle.snapshot.accounts[1].id;
-    final commandId = state.nextCommandId();
+    var fromAccId = bundle.snapshot.accounts.first.id;
+    var toAccId = eligibleDestinations
+        .firstWhere(
+          (a) => a.id != fromAccId,
+          orElse: () => eligibleDestinations.first,
+        )
+        .id;
+    var commandId = state.nextCommandId();
     var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
 
     await showDialog<void>(
       context: context,
@@ -450,13 +691,25 @@ class GoalsScreen extends StatelessWidget {
             StateSetter setModalState,
           ) {
             final amountController = controllers[0];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
             return AlertDialog(
               title: const Text('Reassign Funding Placement'),
               content: SingleChildScrollView(
                 child: Form(
                   key: formKey,
+                  onChanged: onInputChanged,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       DropdownButtonFormField<String>(
                         initialValue: fundId,
@@ -466,12 +719,18 @@ class GoalsScreen extends StatelessWidget {
                             .map(
                               (f) => DropdownMenuItem<String>(
                                 value: f.id,
-                                child: Text(f.name, overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  f.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             )
                             .toList(),
                         onChanged: (String? v) {
-                          if (v != null) setModalState(() => fundId = v);
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => fundId = v);
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
@@ -484,12 +743,18 @@ class GoalsScreen extends StatelessWidget {
                             .map(
                               (a) => DropdownMenuItem<String>(
                                 value: a.id,
-                                child: Text(a.name, overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             )
                             .toList(),
                         onChanged: (String? v) {
-                          if (v != null) setModalState(() => fromAccId = v);
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => fromAccId = v);
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
@@ -498,24 +763,34 @@ class GoalsScreen extends StatelessWidget {
                         isExpanded: true,
                         decoration:
                             const InputDecoration(labelText: 'To account'),
-                        items: bundle.snapshot.accounts
+                        items: eligibleDestinations
                             .map(
                               (a) => DropdownMenuItem<String>(
                                 value: a.id,
-                                child: Text(a.name, overflow: TextOverflow.ellipsis),
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             )
                             .toList(),
                         onChanged: (String? v) {
-                          if (v != null) setModalState(() => toAccId = v);
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => toAccId = v);
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
                       MoneyInputField(
+                        key: const Key('reassign_amount_field'),
                         controller: amountController,
                         labelText: 'Amount (PHP)',
-                        helperText: 'Moves claim placement only; does not transfer cash.',
+                        helperText:
+                            'Moves claim placement only; does not transfer cash.',
                       ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
                     ],
                   ),
                 ),
@@ -526,6 +801,7 @@ class GoalsScreen extends StatelessWidget {
                   child: const Text('Cancel'),
                 ),
                 FilledButton(
+                  key: const Key('reassign_submit_button'),
                   onPressed: submitting
                       ? null
                       : () async {
@@ -535,8 +811,11 @@ class GoalsScreen extends StatelessWidget {
                           final amount =
                               MoneyInputField.tryParse(amountController.text);
                           if (amount == null) return;
-                          setModalState(() => submitting = true);
-                          await state.submitCommand(
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final result = await state.submitCommand(
                             ReassignFundingAccountCommand(
                               commandId: commandId,
                               fundId: fundId,
@@ -549,8 +828,16 @@ class GoalsScreen extends StatelessWidget {
                             successMessage:
                                 'Reassigned ${amount.formatPhp()} claim placement.',
                           );
-                          if (dialogContext.mounted) {
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
                             Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Unable to reassign funding placement.';
+                            });
                           }
                         },
                   child: const Text('Reassign'),
@@ -635,6 +922,7 @@ class GoalsScreen extends StatelessWidget {
             ),
             if (bundle.snapshot.savingsFunds.length >= 2)
               OutlinedButton(
+                key: const Key('goals_move_purpose_btn'),
                 onPressed: state.isReadOnlyRecovery
                     ? null
                     : () => _showMoveBetweenFundsDialog(context),
@@ -643,6 +931,7 @@ class GoalsScreen extends StatelessWidget {
             if (bundle.snapshot.savingsFunds.isNotEmpty &&
                 bundle.snapshot.accounts.length >= 2)
               OutlinedButton(
+                key: const Key('goals_reassign_account_btn'),
                 onPressed: state.isReadOnlyRecovery
                     ? null
                     : () => _showReassignAccountDialog(context),
@@ -709,6 +998,7 @@ class GoalsScreen extends StatelessWidget {
                             child: const Text('Release'),
                           ),
                         TextButton(
+                          key: Key('goals_set_target_${fund.fundId}'),
                           onPressed: () => _showSetTargetDialog(context, fund),
                           child: const Text('Set Target'),
                         ),

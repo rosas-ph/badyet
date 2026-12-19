@@ -527,6 +527,13 @@ class JournalScreen extends StatelessWidget {
     );
   }
 
+  static String _formatEditablePhp(Money money) {
+    final absCentavos = money.centavos.abs();
+    final pesos = absCentavos ~/ 100;
+    final cents = (absCentavos % 100).toString().padLeft(2, '0');
+    return '${money.isNegative ? '-' : ''}$pesos.$cents';
+  }
+
   Future<void> _showPayObligationDialog(BuildContext context) async {
     final bundle = state.bundle;
     if (bundle == null || bundle.snapshot.accounts.isEmpty) return;
@@ -538,27 +545,48 @@ class JournalScreen extends StatelessWidget {
     final formKey = GlobalKey<FormState>();
     var occId = unpaidOccs.first.occurrenceId;
     var accountId = bundle.snapshot.accounts.first.id;
-    final commandId = state.nextCommandId();
+    var commandId = state.nextCommandId();
     var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
 
     await showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
           controllerCount: 1,
+          initialTexts: <String>[
+            _formatEditablePhp(unpaidOccs.first.unpaidAmount),
+          ],
           builder: (
             BuildContext ctx,
             List<TextEditingController> controllers,
             StateSetter setModalState,
           ) {
             final amountController = controllers[0];
+            final selectedOcc = unpaidOccs.firstWhere(
+              (o) => o.occurrenceId == occId,
+              orElse: () => unpaidOccs.first,
+            );
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
             return AlertDialog(
               title: const Text('Pay Bill / Obligation'),
               content: SingleChildScrollView(
                 child: Form(
                   key: formKey,
+                  onChanged: onInputChanged,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       DropdownButtonFormField<String>(
                         initialValue: occId,
@@ -577,7 +605,16 @@ class JournalScreen extends StatelessWidget {
                             )
                             .toList(),
                         onChanged: (String? v) {
-                          if (v != null) setModalState(() => occId = v);
+                          if (v != null) {
+                            final nextOcc = unpaidOccs.firstWhere(
+                              (o) => o.occurrenceId == v,
+                              orElse: () => unpaidOccs.first,
+                            );
+                            onInputChanged();
+                            amountController.text =
+                                _formatEditablePhp(nextOcc.unpaidAmount);
+                            setModalState(() => occId = v);
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
@@ -598,14 +635,48 @@ class JournalScreen extends StatelessWidget {
                             )
                             .toList(),
                         onChanged: (String? v) {
-                          if (v != null) setModalState(() => accountId = v);
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => accountId = v);
+                          }
                         },
                       ),
                       const SizedBox(height: 12),
-                      MoneyInputField(
+                      TextFormField(
+                        key: const Key('pay_obligation_amount_field'),
                         controller: amountController,
-                        labelText: 'Payment amount (PHP)',
+                        keyboardType: TextInputType.text,
+                        decoration: InputDecoration(
+                          labelText: 'Payment amount (PHP)',
+                          helperText:
+                              'Remaining unpaid: ${selectedOcc.unpaidAmount.formatPhp()}',
+                          prefixText: '₱ ',
+                        ),
+                        validator: (String? value) {
+                          final baseError =
+                              MoneyInputField.validateInput(value);
+                          if (baseError != null) return baseError;
+                          final parsed = MoneyInputField.tryParse(value ?? '');
+                          if (parsed != null &&
+                              parsed > selectedOcc.unpaidAmount) {
+                            return 'Amount cannot exceed remaining unpaid '
+                                '(${selectedOcc.unpaidAmount.formatPhp()}).';
+                          }
+                          return null;
+                        },
                       ),
+                      if (dialogError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            dialogError!,
+                            key: const Key('dialog_error_message'),
+                            style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                                  color: Theme.of(ctx).colorScheme.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -616,6 +687,7 @@ class JournalScreen extends StatelessWidget {
                   child: const Text('Cancel'),
                 ),
                 FilledButton(
+                  key: const Key('pay_obligation_submit_button'),
                   onPressed: submitting
                       ? null
                       : () async {
@@ -624,9 +696,14 @@ class JournalScreen extends StatelessWidget {
                           }
                           final amt =
                               MoneyInputField.tryParse(amountController.text);
-                          if (amt == null) return;
-                          setModalState(() => submitting = true);
-                          await state.submitCommand(
+                          if (amt == null || amt > selectedOcc.unpaidAmount) {
+                            return;
+                          }
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final result = await state.submitCommand(
                             PayObligationCommand(
                               commandId: commandId,
                               occurrenceId: occId,
@@ -638,8 +715,16 @@ class JournalScreen extends StatelessWidget {
                             successMessage:
                                 'Obligation payment ${amt.formatPhp()} recorded.',
                           );
-                          if (dialogContext.mounted) {
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
                             Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Obligation payment could not be recorded.';
+                            });
                           }
                         },
                   child: const Text('Pay'),
@@ -1079,6 +1164,7 @@ class JournalScreen extends StatelessWidget {
               ),
             if (hasUnpaidBills)
               OutlinedButton(
+                key: const Key('journal_pay_bill_btn'),
                 onPressed: state.isReadOnlyRecovery
                     ? null
                     : () => _showPayObligationDialog(context),

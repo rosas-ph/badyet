@@ -46,6 +46,54 @@ class OpenAccountCommand extends LedgerCommand {
       };
 }
 
+/// Atomically opens a new financial account at a ₱0 opening checkpoint AND records
+/// its initial received income event + cash effect in ONE SQLite transaction and
+/// ONE committed revision (OD-01, I-04, AT-12).
+class OpenAccountWithInitialIncomeCommand extends LedgerCommand {
+  const OpenAccountWithInitialIncomeCommand({
+    required super.commandId,
+    required this.name,
+    required this.accountType,
+    required this.initialIncomeAmount,
+    required this.effectiveLocalDate,
+    required this.timezone,
+    this.accountId,
+    this.eventId,
+    this.isEligible = true,
+    this.incomeSourceId,
+    this.note,
+  });
+
+  final String? accountId;
+  final String? eventId;
+  final String name;
+  final AccountType accountType;
+  final Money initialIncomeAmount;
+  final LocalDate effectiveLocalDate;
+  final String timezone;
+  final bool isEligible;
+  final String? incomeSourceId;
+  final String? note;
+
+  @override
+  String get commandType => 'OpenAccountWithInitialIncome';
+
+  @override
+  Map<String, Object?> toCanonicalPayload() => <String, Object?>{
+        'accountId': accountId,
+        'eventId': eventId,
+        'name': name.trim(),
+        'accountType': accountType.dbValue,
+        'initialIncomeCentavos': initialIncomeAmount.centavos,
+        'currency': initialIncomeAmount.currency,
+        'effectiveLocalDate': effectiveLocalDate.toIsoString(),
+        'timezone': timezone.trim(),
+        'isEligible': isEligible,
+        'incomeSourceId': incomeSourceId,
+        'note': note,
+      };
+}
+
 /// Creates a spending category label with zero cash effect.
 class CreateSpendingCategoryCommand extends LedgerCommand {
   const CreateSpendingCategoryCommand({

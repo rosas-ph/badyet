@@ -287,6 +287,7 @@ class BadyetAppState extends ChangeNotifier {
 
   /// Progressive first-earnings setup (OD-01, AT-01): explicitly separates opening
   /// checkpoint ("Money I already have") from newly received income without double-posting.
+  /// Both paths execute in ONE atomic SQLite transaction and ONE committed revision.
   Future<bool> submitFirstEarningsSetup({
     required String intentId,
     required String accountName,
@@ -294,13 +295,12 @@ class BadyetAppState extends ChangeNotifier {
     required Money amount,
     required bool isNewlyReceivedIncome,
   }) async {
-    final openCommandId = '$intentId-open';
-    if (_isSubmitting || _inFlightCommandIds.contains(openCommandId)) {
+    if (_isSubmitting || _inFlightCommandIds.contains(intentId)) {
       return false;
     }
 
     _isSubmitting = true;
-    _inFlightCommandIds.add(openCommandId);
+    _inFlightCommandIds.add(intentId);
     _lastErrorMessage = null;
     _lastErrorCode = null;
     _lastSuccessMessage = null;
@@ -311,7 +311,7 @@ class BadyetAppState extends ChangeNotifier {
       if (!isNewlyReceivedIncome) {
         await _commandService.execute(
           OpenAccountCommand(
-            commandId: openCommandId,
+            commandId: intentId,
             accountId: accountId,
             name: accountName,
             accountType: accountType,
@@ -322,21 +322,12 @@ class BadyetAppState extends ChangeNotifier {
         );
       } else {
         await _commandService.execute(
-          OpenAccountCommand(
-            commandId: openCommandId,
+          OpenAccountWithInitialIncomeCommand(
+            commandId: intentId,
             accountId: accountId,
             name: accountName,
             accountType: accountType,
-            openingBalance: Money.zero,
-            effectiveLocalDate: _evaluationDate,
-            timezone: _timezone,
-          ),
-        );
-        await _commandService.execute(
-          RecordIncomeCommand(
-            commandId: '$intentId-income',
-            accountId: accountId,
-            amount: amount,
+            initialIncomeAmount: amount,
             effectiveLocalDate: _evaluationDate,
             timezone: _timezone,
             note: 'First earnings',
@@ -358,7 +349,7 @@ class BadyetAppState extends ChangeNotifier {
       _lastErrorMessage = 'Setup could not be completed: $e';
       return false;
     } finally {
-      _inFlightCommandIds.remove(openCommandId);
+      _inFlightCommandIds.remove(intentId);
       _isSubmitting = false;
       notifyListeners();
     }
