@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -384,6 +385,7 @@ class BadyetAppState extends ChangeNotifier {
   void setDisplayName(String name) {
     _displayName = name.trim();
     notifyListeners();
+    unawaited(_persistUiPreferences());
   }
 
   /// Loads lightweight local presentation preferences from `ui_prefs.json`
@@ -397,13 +399,22 @@ class BadyetAppState extends ChangeNotifier {
       final raw = await file.readAsString();
       final decoded = jsonDecode(raw);
       if (decoded is Map<String, dynamic>) {
+        var changed = false;
         final storedStyle = decoded['paperStyle'];
         if (storedStyle is String) {
           final parsed = BadyetPaperStyle.fromStorageKey(storedStyle);
           if (_paperStyleNotifier.value != parsed) {
             _paperStyleNotifier.value = parsed;
-            notifyListeners();
+            changed = true;
           }
+        }
+        final storedName = decoded['displayName'];
+        if (storedName is String && storedName.trim() != _displayName) {
+          _displayName = storedName.trim();
+          changed = true;
+        }
+        if (changed) {
+          notifyListeners();
         }
       }
     } catch (_) {
@@ -417,6 +428,10 @@ class BadyetAppState extends ChangeNotifier {
       _paperStyleNotifier.value = style;
       notifyListeners();
     }
+    await _persistUiPreferences();
+  }
+
+  Future<void> _persistUiPreferences() async {
     final path = _uiPrefsPath;
     if (path == null) return;
     try {
@@ -424,11 +439,12 @@ class BadyetAppState extends ChangeNotifier {
       await file.parent.create(recursive: true);
       await file.writeAsString(
         jsonEncode(<String, dynamic>{
-          'paperStyle': style.storageKey,
+          'paperStyle': _paperStyleNotifier.value.storageKey,
+          if (_displayName.isNotEmpty) 'displayName': _displayName,
         }),
       );
     } catch (_) {
-      // Non-fatal: keep in-memory paper selection even if prefs write fails.
+      // Non-fatal: keep in-memory selection even if prefs write fails.
     }
   }
 

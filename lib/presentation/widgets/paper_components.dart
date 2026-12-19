@@ -422,18 +422,20 @@ class PaperHeaderIconButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.color,
     super.key,
   });
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final tokens = BadyetPaperTokens.of(context);
     return IconButton(
-      icon: Icon(icon, size: 22, color: tokens.secondaryInk),
+      icon: Icon(icon, size: 22, color: color ?? tokens.secondaryInk),
       tooltip: tooltip,
       onPressed: onPressed,
       splashColor: tokens.highlightWash,
@@ -447,9 +449,10 @@ class PaperHeaderIconButton extends StatelessWidget {
 /// Bottom-left overlay host for primary page action bars and the Journal FAB.
 ///
 /// Positioned `26 dp` above the bottom navigation bar for comfortable thumb
-/// clearance. Fades out quickly (`90 ms`) with [IgnorePointer] while swiping
-/// between pages, then reveals smoothly (`200 ms`, [Curves.easeOutCubic]) with
-/// a gentle upward slide once the active destination settles.
+/// clearance. Stays mounted while hidden (wrapped in [IgnorePointer]) so it
+/// sinks smoothly downward with a fade-out (`170 ms`, [Curves.easeInOutCubic])
+/// during horizontal swipes, then reveals smoothly (`200 ms`,
+/// [Curves.easeOutCubic]) once the active destination settles.
 class PaperBottomActionOverlay extends StatelessWidget {
   const PaperBottomActionOverlay({
     required this.visible,
@@ -473,8 +476,8 @@ class PaperBottomActionOverlay extends StatelessWidget {
   Widget build(BuildContext context) {
     final duration = visible
         ? const Duration(milliseconds: 200)
-        : const Duration(milliseconds: 90);
-    final curve = visible ? Curves.easeOutCubic : Curves.easeOut;
+        : const Duration(milliseconds: 170);
+    final curve = visible ? Curves.easeOutCubic : Curves.easeInOutCubic;
 
     return Positioned(
       left: left,
@@ -483,7 +486,7 @@ class PaperBottomActionOverlay extends StatelessWidget {
       child: IgnorePointer(
         ignoring: !visible,
         child: AnimatedSlide(
-          offset: visible ? Offset.zero : const Offset(0, 0.22),
+          offset: visible ? Offset.zero : const Offset(0, 0.35),
           duration: duration,
           curve: curve,
           child: AnimatedOpacity(

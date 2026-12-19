@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -8,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'persistence/persistence.dart';
 import 'presentation/screens/badyet_shell.dart';
 import 'presentation/state/badyet_app_state.dart';
+import 'presentation/state/debug_demo_seeder.dart';
 import 'presentation/theme/badyet_paper_theme.dart';
 import 'presentation/theme/badyet_theme.dart';
 import 'presentation/widgets/paper_canvas.dart';
@@ -81,6 +83,9 @@ class _BadyetAppState extends State<BadyetApp> {
         liveDbPath: dbPath,
       );
       await appState.loadUiPreferences();
+      if (kDebugMode && DebugDemoSeeder.isEnabledFromEnvironment) {
+        await DebugDemoSeeder.seedIfEmpty(appState);
+      }
       await appState.refresh();
       if (!mounted) {
         await appState.disposeDatabase();

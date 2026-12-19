@@ -4,6 +4,7 @@ import 'package:badyet/main.dart';
 import 'package:badyet/persistence/persistence.dart';
 import 'package:badyet/presentation/screens/how_badyet_works_screen.dart';
 import 'package:badyet/presentation/state/badyet_app_state.dart';
+import 'package:badyet/presentation/state/debug_demo_seeder.dart';
 import 'package:badyet/presentation/theme/badyet_paper_theme.dart';
 import 'package:badyet/presentation/widgets/paper_canvas.dart';
 import 'package:badyet/presentation/widgets/paper_components.dart';
@@ -541,6 +542,23 @@ void main() {
         await tester.tap(find.byKey(const Key('nav_dest_spending')));
         await tester.pumpAndSettle();
 
+        // Spending header category button uses vertical kebab icon (Icons.more_vert)
+        // colored with tokens.actionButtonColor and 44x44 hit target.
+        final categoriesBtnFinder =
+            find.byKey(const Key('spending_categories_btn'));
+        expect(categoriesBtnFinder, findsOneWidget);
+        final kebabIcon = tester.widget<Icon>(
+          find.descendant(of: categoriesBtnFinder, matching: find.byType(Icon)),
+        );
+        expect(kebabIcon.icon, Icons.more_vert);
+        expect(
+          kebabIcon.color,
+          BadyetPaperTokens.illustrationDark.actionButtonColor,
+        );
+        final kebabSize = tester.getSize(categoriesBtnFinder);
+        expect(kebabSize.width, greaterThanOrEqualTo(44.0));
+        expect(kebabSize.height, greaterThanOrEqualTo(44.0));
+
         // Minimal underline-only tab bar (no PaperFilterChip boxes).
         expect(
           find.descendant(
@@ -746,11 +764,28 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
 
-        // While swiping, bottom-left overlays are hidden (visible == false & IgnorePointer active).
+        // While swiping, bottom-left overlays sink down (Offset(0, 0.35), 170ms,
+        // easeInOutCubic) & fade out with IgnorePointer active.
         final homeOverlayMidSwipe = tester.widget<PaperBottomActionOverlay>(
           find.byKey(const Key('home_bottom_actions_overlay')),
         );
         expect(homeOverlayMidSwipe.visible, isFalse);
+        final homeSlideMidSwipe = tester.widget<AnimatedSlide>(
+          find.descendant(
+            of: find.byKey(const Key('home_bottom_actions_overlay')),
+            matching: find.byType(AnimatedSlide),
+          ),
+        );
+        expect(homeSlideMidSwipe.offset, const Offset(0, 0.35));
+        expect(homeSlideMidSwipe.duration, const Duration(milliseconds: 170));
+        expect(homeSlideMidSwipe.curve, Curves.easeInOutCubic);
+        final homeOpacityMidSwipe = tester.widget<AnimatedOpacity>(
+          find.descendant(
+            of: find.byKey(const Key('home_bottom_actions_overlay')),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        );
+        expect(homeOpacityMidSwipe.opacity, 0.0);
         final homeIgnoreMidSwipe = tester.widget<IgnorePointer>(
           find
               .descendant(
@@ -831,6 +866,141 @@ void main() {
           isTrue,
         );
         expect(find.byKey(const Key('journal_add_expense_btn')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'DebugDemoSeeder stays off by default, seeds reconciled realistic PHP data when invoked, and renders all 5 screens overflow-free at 320x640 @ 1.5x',
+      (WidgetTester tester) async {
+        // Guardrail: never enabled by default during automated tests.
+        expect(DebugDemoSeeder.isEnabledFromEnvironment, isFalse);
+
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        final env = await createState(
+          seedAccount: false,
+          initialPaperStyle: BadyetPaperStyle.illustrationWhite,
+        );
+        addTearDown(() async {
+          await env.state.disposeDatabase();
+          env.state.dispose();
+        });
+
+        // First call seeds empty DB through real LedgerCommandService commands.
+        expect(await DebugDemoSeeder.seedIfEmpty(env.state), isTrue);
+        // Second call is a strict no-op when accounts already exist.
+        expect(await DebugDemoSeeder.seedIfEmpty(env.state), isFalse);
+
+        final bundle = env.state.bundle!;
+        expect(env.state.displayName, 'John');
+        expect(bundle.replay.balanceOf('demo_acc_bpi').centavos, 2105000);
+        expect(bundle.replay.balanceOf('demo_acc_gcash').centavos, 552100);
+        expect(bundle.replay.balanceOf('demo_acc_cash').centavos, 135000);
+        expect(bundle.safeToSpend.eligibleLiquidity.centavos, 2792100);
+        expect(bundle.safeToSpend.eligibleFundClaims.centavos, 950000);
+        expect(
+          bundle.safeToSpend.eligibleObligationReservations.centavos,
+          600000,
+        );
+        expect(bundle.safeToSpend.uncoveredDueObligations.centavos, 580000);
+        expect(bundle.safeToSpend.safeToSpend.centavos, 662100);
+        expect(bundle.debt.totalOutstandingDebt.centavos, 700000);
+        expect(
+          bundle.obligations.occurrenceOf('demo_occ_rent').status,
+          ObligationStatus.unpaid,
+        );
+        expect(
+          bundle.obligations.occurrenceOf('demo_occ_rent').totalReserved.centavos,
+          600000,
+        );
+        expect(
+          bundle.obligations.occurrenceOf('demo_occ_meralco').status,
+          ObligationStatus.partial,
+        );
+        expect(
+          bundle.obligations.occurrenceOf('demo_occ_internet').status,
+          ObligationStatus.settled,
+        );
+        expect(
+          bundle.funding.fundOf('demo_fund_emergency').totalAllocated.centavos,
+          700000,
+        );
+        expect(
+          bundle.funding.fundOf('demo_fund_travel').totalAllocated.centavos,
+          250000,
+        );
+        expect(
+          bundle.funding.fundOf('demo_fund_medical').totalAllocated.centavos,
+          0,
+        );
+
+        final overflowErrors = <FlutterErrorDetails>[];
+        final oldHandler = FlutterError.onError;
+        FlutterError.onError = (FlutterErrorDetails details) {
+          overflowErrors.add(details);
+        };
+
+        try {
+          await tester.pumpWidget(
+            MediaQuery(
+              data: const MediaQueryData(
+                size: Size(320, 640),
+                textScaler: TextScaler.linear(1.5),
+              ),
+              child: BadyetApp(injectedState: env.state),
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          // Home renders populated Safe to Spend.
+          expect(find.text('₱6,621.00'), findsOneWidget);
+
+          // Spending -> Daily Expenses & Commitments.
+          await tester.tap(find.byKey(const Key('nav_dest_spending')));
+          await tester.pumpAndSettle();
+          expect(find.byKey(const Key('spending_total_value')), findsOneWidget);
+          await tester.tap(find.byKey(const Key('spending_tab_commitments')));
+          await tester.pumpAndSettle();
+          expect(find.text('Commitments Overview'), findsOneWidget);
+
+          // Journal renders populated feed + Edited tag from corrected entry.
+          await tester.tap(find.byKey(const Key('nav_dest_journal')));
+          await tester.pumpAndSettle();
+          expect(find.text('Edited'), findsOneWidget);
+
+          // Goals renders populated funds.
+          await tester.tap(find.byKey(const Key('nav_dest_goals')));
+          await tester.pumpAndSettle();
+          await tester.scrollUntilVisible(
+            find.text('Emergency Fund'),
+            200,
+            scrollable: find.descendant(
+              of: find.byKey(const Key('goals_screen_list')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          expect(find.text('Emergency Fund'), findsOneWidget);
+
+          // You renders 'John' & accounts.
+          await tester.tap(find.byKey(const Key('nav_dest_you')));
+          await tester.pumpAndSettle();
+          expect(find.text('John'), findsOneWidget);
+          expect(find.text('BPI Savings'), findsOneWidget);
+        } finally {
+          FlutterError.onError = oldHandler;
+        }
+
+        expect(
+          overflowErrors,
+          isEmpty,
+          reason: 'Unexpected overflow with seeded demo data at 320x640 @ 1.5x: '
+              '${overflowErrors.map((e) => e.exceptionAsString()).join('; ')}',
+        );
       },
     );
   });

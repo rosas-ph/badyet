@@ -1828,7 +1828,8 @@ class SpendingScreen extends StatelessWidget {
                 ),
                 PaperHeaderIconButton(
                   key: const Key('spending_categories_btn'),
-                  icon: Icons.label_outline,
+                  icon: Icons.more_vert,
+                  color: tokens.actionButtonColor,
                   tooltip: 'Categories',
                   onPressed: () => _showCategoriesSheet(context),
                 ),
