@@ -2,6 +2,7 @@ import 'package:badyet/application/application.dart';
 import 'package:badyet/domain/domain.dart';
 import 'package:badyet/main.dart';
 import 'package:badyet/persistence/persistence.dart';
+import 'package:badyet/presentation/screens/badyet_shell.dart';
 import 'package:badyet/presentation/state/badyet_app_state.dart';
 import 'package:badyet/presentation/widgets/status_banners.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -505,13 +506,10 @@ void main() {
           (key: 'nav_dest_you', label: 'You'),
         ]) {
           final dest = find.byKey(Key(entry.key));
-          expect(
-            tester.widget<NavigationDestination>(dest).label,
-            entry.label,
-          );
+          expect(find.byTooltip(entry.label), findsOneWidget);
           await tester.tap(dest);
           await tester.pumpAndSettle();
-          expect(find.byType(NavigationBar), findsOneWidget);
+          expect(find.byType(BadyetBottomNavBar), findsOneWidget);
         }
       } finally {
         FlutterError.onError = oldHandler;

@@ -4,6 +4,7 @@ import 'package:badyet/application/application.dart';
 import 'package:badyet/domain/domain.dart';
 import 'package:badyet/main.dart';
 import 'package:badyet/persistence/persistence.dart';
+import 'package:badyet/presentation/screens/badyet_shell.dart';
 import 'package:badyet/presentation/state/badyet_app_state.dart';
 import 'package:badyet/presentation/theme/badyet_paper_theme.dart';
 import 'package:badyet/presentation/theme/badyet_theme.dart';
@@ -212,7 +213,7 @@ void main() {
 
   group('v1.0.1-A: Bidirectional Swipe & Tab Navigation Shell', () {
     testWidgets(
-      'horizontal swipe transitions Home -> Spending -> Journal and syncs bottom NavigationBar',
+      'horizontal swipe transitions Home -> Spending -> Journal and syncs Top-Accent bottom nav bar',
       (WidgetTester tester) async {
         final env = await createSeededAppState();
         addTearDown(() async {
@@ -224,12 +225,13 @@ void main() {
         await tester.pumpAndSettle();
 
         int currentNavIndex() => tester
-            .widget<NavigationBar>(
+            .widget<BadyetBottomNavBar>(
               find.byKey(const Key('badyet_navigation_bar')),
             )
             .selectedIndex;
 
         expect(currentNavIndex(), 0);
+        expect(find.byKey(const Key('nav_top_accent_home')), findsOneWidget);
         expect(find.byKey(const Key('home_sts_value')), findsOneWidget);
 
         // Swipe left: Home (0) -> Spending (1).
@@ -241,6 +243,8 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(currentNavIndex(), 1);
+        expect(find.byKey(const Key('nav_top_accent_spending')), findsOneWidget);
+        expect(find.byKey(const Key('nav_top_accent_home')), findsNothing);
         expect(find.byKey(const Key('spending_screen_list')), findsOneWidget);
 
         // Swipe left again: Spending (1) -> Journal (2).
@@ -252,6 +256,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(currentNavIndex(), 2);
+        expect(find.byKey(const Key('nav_top_accent_journal')), findsOneWidget);
         expect(
           find.byKey(const Key('journal_add_expense_btn')),
           findsOneWidget,
@@ -266,12 +271,13 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(currentNavIndex(), 1);
+        expect(find.byKey(const Key('nav_top_accent_spending')), findsOneWidget);
         expect(find.byKey(const Key('spending_screen_list')), findsOneWidget);
       },
     );
 
     testWidgets(
-      'tapping Goals, You, and Home tabs syncs PageView cleanly',
+      'Top-Accent bottom nav bar matches 56dp height, flush 34x2.5 top accent, tooltips, and tab sync',
       (WidgetTester tester) async {
         final env = await createSeededAppState();
         addTearDown(() async {
@@ -287,34 +293,56 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        final navBar = tester.widget<NavigationBar>(
-          find.byKey(const Key('badyet_navigation_bar')),
+        // Verify Top-Accent bar geometry and accessibility tooltips.
+        expect(BadyetBottomNavBar.barHeight, 56.0);
+        final homeSlotRect = tester.getRect(find.byKey(const Key('nav_dest_home')));
+        final accentRect =
+            tester.getRect(find.byKey(const Key('nav_top_accent_home')));
+        expect(homeSlotRect.height, 56.0);
+        expect(accentRect.width, 34.0);
+        expect(accentRect.height, 2.5);
+        expect(accentRect.top, closeTo(homeSlotRect.top, 0.5));
+        expect(accentRect.center.dx, closeTo(homeSlotRect.center.dx, 0.5));
+
+        final accentContainer = tester.widget<Container>(
+          find.byKey(const Key('nav_top_accent_home')),
         );
-        expect(navBar.height, 56.0);
-        expect(
-          navBar.labelBehavior,
-          NavigationDestinationLabelBehavior.alwaysHide,
-        );
+        final accentDecor = accentContainer.decoration! as BoxDecoration;
+        expect(accentDecor.borderRadius, BorderRadius.circular(1.5));
+
+        for (final label in const <String>[
+          'Home',
+          'Spending',
+          'Journal',
+          'Goals',
+          'You',
+        ]) {
+          expect(find.byTooltip(label), findsOneWidget);
+        }
+
         expect(find.byType(SvgPicture), findsOneWidget);
         expect(find.text('Bádyet'), findsOneWidget);
         expect(find.textContaining('Rev #'), findsNothing);
 
         int currentNavIndex() => tester
-            .widget<NavigationBar>(
+            .widget<BadyetBottomNavBar>(
               find.byKey(const Key('badyet_navigation_bar')),
             )
             .selectedIndex;
 
         await tapTab('nav_dest_goals');
         expect(currentNavIndex(), 3);
+        expect(find.byKey(const Key('nav_top_accent_goals')), findsOneWidget);
         expect(find.byKey(const Key('goals_screen_list')), findsOneWidget);
 
         await tapTab('nav_dest_you');
         expect(currentNavIndex(), 4);
+        expect(find.byKey(const Key('nav_top_accent_you')), findsOneWidget);
         expect(find.byKey(const Key('you_screen_list')), findsOneWidget);
 
         await tapTab('nav_dest_home');
         expect(currentNavIndex(), 0);
+        expect(find.byKey(const Key('nav_top_accent_home')), findsOneWidget);
         expect(find.byKey(const Key('home_sts_value')), findsOneWidget);
       },
     );
@@ -363,7 +391,12 @@ void main() {
               find.byKey(ValueKey<String>('paper_canvas_${style.storageKey}')),
               findsOneWidget,
             );
-            expect(find.byType(NavigationBar), findsOneWidget);
+            expect(find.byType(BadyetBottomNavBar), findsOneWidget);
+            expect(find.byKey(const Key('nav_top_accent_home')), findsOneWidget);
+            final slotSize =
+                tester.getSize(find.byKey(const Key('nav_dest_home')));
+            expect(slotSize.width, closeTo(64.0, 0.5));
+            expect(slotSize.height, 56.0);
           }
         } finally {
           FlutterError.onError = oldHandler;

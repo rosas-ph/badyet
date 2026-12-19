@@ -28,7 +28,7 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
-    'Bádyet v1.0 On-Device Release Gate (AT-01, AT-08, AT-13, AN-06, AN-08, Restart Durability)',
+    'Bádyet v1.0.1-rc On-Device Release Gate (AT-01, AT-08, AT-13, AN-06, AN-08, Restart Durability)',
     (WidgetTester tester) async {
       final docsDir = await getApplicationDocumentsDirectory();
       final runStamp = DateTime.now().toUtc().microsecondsSinceEpoch;
@@ -215,6 +215,11 @@ void main() {
           await tester.tap(find.byKey(const Key('nav_dest_home')));
           await tester.pumpAndSettle();
           expect(find.text('Bádyet'), findsOneWidget);
+          expect(find.text('Available cash'), findsOneWidget);
+          expect(find.text('Saved for goals'), findsOneWidget);
+          expect(find.text('Set aside for bills'), findsOneWidget);
+          expect(find.text('Still needed for bills'), findsOneWidget);
+          expect(find.byKey(const Key('nav_top_accent_home')), findsOneWidget);
           expect(find.textContaining('Rev #'), findsNothing);
           expect(
             tester
@@ -227,6 +232,43 @@ void main() {
           expect(
             tester.widget<Text>(find.byKey(const Key('home_sts_value'))).data,
             '₱0.00',
+          );
+
+          // Verify RC-2/RC-3 Due this cycle -> Spending -> Commitments jump on device.
+          final dueCard = find.byKey(const Key('home_due_this_cycle_tap'));
+          await tester.scrollUntilVisible(
+            dueCard,
+            200,
+            scrollable: find.descendant(
+              of: find.byKey(const Key('home_screen_list')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(dueCard);
+          await tester.pumpAndSettle();
+          expect(find.byKey(const Key('spending_screen_list')), findsOneWidget);
+          expect(activeState.spendingTabIndex, 1);
+          expect(find.text('Commitments Overview'), findsOneWidget);
+
+          // Verify "Journaling since [Month Year]" on You before backup.
+          await tester.tap(find.byKey(const Key('nav_dest_you')));
+          await tester.pumpAndSettle();
+          final preBackupJournalingSince = activeState.journalingSinceLabel;
+          expect(preBackupJournalingSince, isNotNull);
+          expect(preBackupJournalingSince, isNotEmpty);
+          await tester.scrollUntilVisible(
+            find.byKey(const Key('you_journaling_since')),
+            200,
+            scrollable: find.descendant(
+              of: find.byKey(const Key('you_screen_list')),
+              matching: find.byType(Scrollable),
+            ),
+          );
+          await tester.pumpAndSettle();
+          expect(
+            find.text('Journaling since $preBackupJournalingSince'),
+            findsOneWidget,
           );
 
           await tester.tap(find.byKey(const Key('nav_dest_goals')));
@@ -345,6 +387,10 @@ void main() {
             activeState.bundle!.snapshot.events.length,
             preCloseSnap.events.length,
           );
+          expect(
+            activeState.journalingSinceLabel,
+            preBackupJournalingSince,
+          );
 
           debugPrint(
             'BADYET_DEVICE_GATE_OK '
@@ -355,7 +401,8 @@ void main() {
             'cashEffects=${activeState.bundle!.snapshot.cashEffects.length} '
             'fundingMovements=${activeState.bundle!.snapshot.fundingMovements.length} '
             'bankCentavos=${activeState.bundle!.replay.balanceOf(bankAccountId).centavos} '
-            'fundCentavos=${activeState.bundle!.funding.fundOf('dev-ef').totalAllocated.centavos}',
+            'fundCentavos=${activeState.bundle!.funding.fundOf('dev-ef').totalAllocated.centavos} '
+            'journalingSince=${activeState.journalingSinceLabel}',
           );
         } finally {
           FlutterError.onError = prevErrorHandler;
