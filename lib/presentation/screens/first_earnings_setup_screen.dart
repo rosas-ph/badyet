@@ -123,8 +123,8 @@ class _FirstEarningsSetupScreenState extends State<FirstEarningsSetupScreen> {
                       controller: _accountNameController,
                       enabled: !disabled,
                       decoration: const InputDecoration(
-                        labelText: 'Account name',
-                        helperText: 'Example: Cash Wallet, BPI Savings, GCash',
+                        labelText: 'Where is this money kept?',
+                        helperText: 'e.g., Cash Wallet, GCash, BPI',
                       ),
                       validator: (String? v) =>
                           (v ?? '').trim().isEmpty ? 'Enter an account name.' : null,

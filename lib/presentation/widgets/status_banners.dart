@@ -91,12 +91,13 @@ class ErrorBanner extends StatelessWidget {
   }
 }
 
-/// Narrow-screen-safe paper card container.
+/// Narrow-screen-safe borderless, transparent paper group container so the
+/// underlying PaperCanvas ruling/grid flows cleanly behind all screen sections.
 class PaperCard extends StatelessWidget {
   const PaperCard({
     required this.child,
     super.key,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.symmetric(vertical: 10),
   });
 
   final Widget child;
@@ -104,7 +105,8 @@ class PaperCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return DecoratedBox(
+      decoration: const BoxDecoration(color: Colors.transparent),
       child: Padding(
         padding: padding,
         child: child,

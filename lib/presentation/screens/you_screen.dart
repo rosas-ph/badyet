@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../application/application.dart';
@@ -8,12 +9,12 @@ import '../theme/badyet_paper_theme.dart';
 import '../widgets/form_dialog_host.dart';
 import '../widgets/money_input_field.dart';
 import '../widgets/status_banners.dart';
+import 'how_badyet_works_screen.dart';
 
-/// You destination: "How is my money life configured?" (§3, RC-2 IA).
+/// You destination: "How is my money life configured?" (§3, CR-2/CR-3/CR-5).
 ///
-/// Sections: Your Money (accounts, guarded Safe-to-Spend eligibility, balance check,
-/// saved income sources), Financial Rhythm, Personal (name, journaling since, Paper Theme),
-/// and Backup & Recovery. Commitments now live under Spending → Commitments.
+/// Ordered top-to-bottom: Identity Header, Your Money (Accounts, Income Sources,
+/// Budget Cycle), Paper Theme, Backup & Recovery, and App (How Bádyet works, About).
 class YouScreen extends StatelessWidget {
   const YouScreen({
     required this.state,
@@ -224,7 +225,7 @@ class YouScreen extends StatelessWidget {
           content: Text(
             nextEligible
                 ? 'This account\'s balance (${account.derivedBalance.formatPhp()}) '
-                    'will count toward eligible liquidity (L) and can back savings or bill reservations.'
+                    'will count toward Safe-to-Spend and can back savings or bill set-asides.'
                 : 'This account\'s balance (${account.derivedBalance.formatPhp()}) '
                     'will be excluded from Safe-to-Spend. Existing savings or bill claims on this account '
                     'will be preserved as restricted until you explicitly move or release them.',
@@ -409,7 +410,7 @@ class YouScreen extends StatelessWidget {
             final day1Controller = controllers[0];
             final day2Controller = controllers[1];
             return AlertDialog(
-              title: const Text('Configure Financial Rhythm'),
+              title: const Text('Budget Cycle'),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -439,7 +440,7 @@ class YouScreen extends StatelessWidget {
                     TextField(
                       controller: day1Controller,
                       decoration:
-                          const InputDecoration(labelText: 'Payday 1 (1..31)'),
+                          const InputDecoration(labelText: 'Cycle day 1 (1..31)'),
                     ),
                     if (frequency ==
                         RecurrenceFrequency.twiceMonthly) ...<Widget>[
@@ -447,7 +448,7 @@ class YouScreen extends StatelessWidget {
                       TextField(
                         controller: day2Controller,
                         decoration:
-                            const InputDecoration(labelText: 'Payday 2 (1..31)'),
+                            const InputDecoration(labelText: 'Cycle day 2 (1..31)'),
                       ),
                     ],
                   ],
@@ -480,12 +481,12 @@ class YouScreen extends StatelessWidget {
                                 commandId: commandId,
                                 rhythmId: 'primary-rhythm',
                                 name: frequency == RecurrenceFrequency.twiceMonthly
-                                    ? 'Paydays $d1 & $d2'
+                                    ? 'Cycle days $d1 & $d2'
                                     : 'Monthly day $d1',
                                 schedule: schedule,
                                 timezone: state.timezone,
                               ),
-                              successMessage: 'Financial rhythm saved.',
+                              successMessage: 'Budget cycle saved.',
                             );
                             if (dialogContext.mounted) {
                               Navigator.of(dialogContext).pop();
@@ -503,7 +504,7 @@ class YouScreen extends StatelessWidget {
                             }
                           }
                         },
-                  child: const Text('Save Rhythm'),
+                  child: const Text('Save Cycle'),
                 ),
               ],
             );
@@ -553,7 +554,7 @@ class YouScreen extends StatelessWidget {
     );
   }
 
-  static String _formatPaydaySchedule(FinancialRhythmRecord rhythm) {
+  static String _formatBudgetCycle(FinancialRhythmRecord rhythm) {
     final s = rhythm.schedule;
     switch (s.frequency) {
       case RecurrenceFrequency.twiceMonthly:
@@ -569,91 +570,85 @@ class YouScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _showHowBadyetWorksSheet(BuildContext context) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (BuildContext sheetContext) {
-        final textTheme = Theme.of(sheetContext).textTheme;
-        final colorScheme = Theme.of(sheetContext).colorScheme;
-        return SafeArea(
-          child: Padding(
-            key: const Key('how_badyet_works_sheet'),
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text('How Bádyet works', style: textTheme.titleLarge),
-                  const SizedBox(height: 16),
-                  Text('Safe to Spend', style: textTheme.titleSmall),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Safe to Spend starts with your available cash across included '
-                    'accounts, then subtracts money saved for goals, money set aside '
-                    'for bills, and unpaid bills still due this cycle.',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text('Protected savings and bills', style: textTheme.titleSmall),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Savings goals and bill set-asides organize money already inside '
-                    'your accounts without changing account balances. If you need '
-                    'that money for something else, release it explicitly first.',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text('Private and offline-first', style: textTheme.titleSmall),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Your financial records stay stored on this device. Bádyet does '
-                    'not sync to a server, connect to bank feeds, or post income '
-                    'automatically.',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
+  Future<void> _openHowBadyetWorks(BuildContext context) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const HowBadyetWorksScreen(),
+      ),
     );
   }
 
   Future<void> _showAboutBadyetDialog(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
     await showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
+        final tokens = BadyetPaperTokens.of(dialogContext);
         final textTheme = Theme.of(dialogContext).textTheme;
-        final colorScheme = Theme.of(dialogContext).colorScheme;
         return AlertDialog(
           key: const Key('about_badyet_dialog'),
-          title: const Text('Bádyet'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                '1.0.1',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+          backgroundColor: tokens.paperColor,
+          title: Text(
+            'Bádyet',
+            style: textTheme.titleLarge?.copyWith(color: tokens.primaryInk),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'A calm, private money journal.',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: tokens.primaryInk,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'rosas.ph/badyet',
-                style: textTheme.bodyMedium,
-              ),
-            ],
+                const SizedBox(height: 10),
+                Text(
+                  '100% offline & private. Your ledger stays on this device—no '
+                  'accounts, no bank logins, and no tracking.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.mutedInk,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Version 1.0.1',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.mutedInk,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                InkWell(
+                  key: const Key('about_badyet_url_btn'),
+                  borderRadius: BorderRadius.circular(4),
+                  onTap: () async {
+                    await Clipboard.setData(
+                      const ClipboardData(text: 'https://rosas.ph/badyet'),
+                    );
+                    messenger.hideCurrentSnackBar();
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text('Copied rosas.ph/badyet'),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Text(
+                      'rosas.ph/badyet',
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: tokens.primaryInk,
+                        decoration: TextDecoration.underline,
+                        decorationColor: tokens.mutedInk,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
           actions: <Widget>[
             TextButton(
@@ -800,31 +795,75 @@ class YouScreen extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
+    final tokens = BadyetPaperTokens.of(context);
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
+    final displayNameText =
+        state.displayName.isEmpty ? 'Your Name' : state.displayName;
 
     return ListView(
       key: const Key('you_screen_list'),
       padding: const EdgeInsets.all(16),
       children: <Widget>[
-        Text('You', style: textTheme.headlineSmall),
         CommittedRevisionTag(
           key: const Key('you_revision_tag'),
           committedRevision: bundle.committedRevision,
         ),
-        const SizedBox(height: 12),
+        // 1. Identity Header (CR-2)
         PaperCard(
+          key: const Key('you_identity_header'),
+          padding: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      displayNameText,
+                      key: const Key('you_display_name'),
+                      style: textTheme.headlineSmall?.copyWith(
+                        color: tokens.primaryInk,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('you_edit_name_btn'),
+                    icon: Icon(
+                      Icons.edit_outlined,
+                      size: 20,
+                      color: tokens.mutedInk,
+                    ),
+                    tooltip: 'Edit display name',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => _showPersonalNameDialog(context),
+                  ),
+                ],
+              ),
+              if (state.journalingSinceLabel != null)
+                Text(
+                  'Journaling since ${state.journalingSinceLabel}',
+                  key: const Key('you_journaling_since'),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: tokens.mutedInk,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        // 2. Your Money (Accounts, Income Sources, Budget Cycle) (CR-2, CR-3)
+        PaperCard(
+          key: const Key('you_your_money_section'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text('Your Money', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               for (final acc in bundle.replay.accountsById.values) ...<Widget>[
                 KeyValueRow(
                   label: acc.accountName,
-                  subtitle: acc.isEligible
-                      ? 'Included in Safe-to-Spend'
-                      : 'Excluded from Safe-to-Spend',
                   value: acc.derivedBalance.formatPhp(),
                   bold: true,
                 ),
@@ -872,11 +911,20 @@ class YouScreen extends StatelessWidget {
                     ),
                   ],
                 ),
-                const Divider(),
+                const SizedBox(height: 6),
               ],
-              const SizedBox(height: 8),
-              Text('Income Sources', style: textTheme.titleSmall),
               const SizedBox(height: 4),
+              OutlinedButton(
+                onPressed: state.isReadOnlyRecovery
+                    ? null
+                    : () => _showOpenAccountDialog(context),
+                child: const Text('Add Account'),
+              ),
+              const SizedBox(height: 16),
+              Divider(color: tokens.rulingColor),
+              const SizedBox(height: 16),
+              Text('Income Sources', style: textTheme.titleSmall),
+              const SizedBox(height: 6),
               if (bundle.snapshot.incomeSources.isEmpty)
                 Text(
                   'No income sources saved yet.',
@@ -896,85 +944,53 @@ class YouScreen extends StatelessWidget {
                         ? 'Variable'
                         : src.expectedAmount!.formatPhp(),
                   ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              const SizedBox(height: 10),
+              OutlinedButton(
+                onPressed: state.isReadOnlyRecovery
+                    ? null
+                    : () => _showCreateIncomeSourceDialog(context),
+                child: const Text('Add Income Source'),
+              ),
+              const SizedBox(height: 16),
+              Divider(color: tokens.rulingColor),
+              const SizedBox(height: 16),
+              Column(
+                key: const Key('you_budget_cycle_section'),
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  OutlinedButton(
-                    onPressed: state.isReadOnlyRecovery
-                        ? null
-                        : () => _showOpenAccountDialog(context),
-                    child: const Text('Add Account'),
+                  Text('Budget Cycle', style: textTheme.titleSmall),
+                  const SizedBox(height: 6),
+                  Text(
+                    bundle.snapshot.financialRhythms.isEmpty
+                        ? 'Monthly (1st to end of month)'
+                        : _formatBudgetCycle(
+                            bundle.snapshot.financialRhythms.last,
+                          ),
+                    key: const Key('you_budget_cycle_summary'),
+                    style: textTheme.bodyMedium,
                   ),
+                  const SizedBox(height: 10),
                   OutlinedButton(
+                    key: const Key('you_set_cycle_btn'),
                     onPressed: state.isReadOnlyRecovery
                         ? null
-                        : () => _showCreateIncomeSourceDialog(context),
-                    child: const Text('Add Income Source'),
+                        : () => _showConfigureRhythmDialog(context),
+                    child: const Text('Set Cycle'),
                   ),
                 ],
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+        // 3. Paper Theme (standalone borderless group) (CR-2)
         PaperCard(
+          key: const Key('you_paper_theme_section'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('Payday Schedule', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
-              Text(
-                bundle.snapshot.financialRhythms.isEmpty
-                    ? 'Using standard monthly calendar dates.'
-                    : _formatPaydaySchedule(
-                        bundle.snapshot.financialRhythms.last,
-                      ),
-                key: const Key('you_payday_schedule_summary'),
-                style: textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton(
-                onPressed: state.isReadOnlyRecovery
-                    ? null
-                    : () => _showConfigureRhythmDialog(context),
-                child: const Text('Set Paydays'),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        PaperCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('Personal', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
-              KeyValueRow(
-                label: 'Display name',
-                value: state.displayName.isEmpty ? 'Not set' : state.displayName,
-              ),
-              if (state.journalingSinceLabel != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Text(
-                    'Journaling since ${state.journalingSinceLabel}',
-                    key: const Key('you_journaling_since'),
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              OutlinedButton(
-                onPressed: () => _showPersonalNameDialog(context),
-                child: const Text('Edit Name'),
-              ),
-              const SizedBox(height: 12),
-              const Divider(),
-              const SizedBox(height: 12),
-              Text('Paper Theme', style: textTheme.titleSmall),
-              const SizedBox(height: 8),
+              Text('Paper Theme', style: textTheme.titleMedium),
+              const SizedBox(height: 10),
               Column(
                 key: const Key('you_paper_theme_switcher'),
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1001,8 +1017,10 @@ class YouScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+        // 4. Backup & Recovery (standalone borderless group) (CR-2)
         PaperCard(
+          key: const Key('you_backup_section'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
@@ -1048,7 +1066,8 @@ class YouScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
+        // 5. App (bottom borderless group) (CR-2, CR-4, CR-5)
         PaperCard(
           key: const Key('you_app_section'),
           child: Column(
@@ -1061,9 +1080,9 @@ class YouScreen extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('How Bádyet works'),
                 trailing: const Icon(Icons.chevron_right, size: 20),
-                onTap: () => _showHowBadyetWorksSheet(context),
+                onTap: () => _openHowBadyetWorks(context),
               ),
-              const Divider(),
+              Divider(color: tokens.rulingColor),
               ListTile(
                 key: const Key('you_about_badyet_btn'),
                 contentPadding: EdgeInsets.zero,

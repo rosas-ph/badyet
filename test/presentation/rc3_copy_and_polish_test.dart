@@ -2,8 +2,11 @@ import 'package:badyet/application/application.dart';
 import 'package:badyet/domain/domain.dart';
 import 'package:badyet/main.dart';
 import 'package:badyet/persistence/persistence.dart';
+import 'package:badyet/presentation/screens/how_badyet_works_screen.dart';
 import 'package:badyet/presentation/state/badyet_app_state.dart';
 import 'package:badyet/presentation/widgets/date_formatting.dart';
+import 'package:badyet/presentation/widgets/status_banners.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -358,127 +361,265 @@ void main() {
     });
   });
 
-  group('RC-3: You Polish, Restore Confirmation, How Bádyet works & About Bádyet', () {
-    testWidgets('hides Read-Write/v3 when healthy, confirms Restore, opens How Bádyet works, and shows strict About Bádyet with zero taglines', (
-      WidgetTester tester,
-    ) async {
-      final env = await createSeededState();
-      addTearDown(() async {
-        await env.state.disposeDatabase();
-        env.state.dispose();
-      });
+  group('RC-3 + CR-2..CR-5: You Hierarchy, Budget Cycle, Guide Screen, About Dialog & Borderless Cards', () {
+    testWidgets(
+      'enforces CR-2 top-to-bottom hierarchy, CR-3 Budget Cycle default & configured copy, CR-4 How Bádyet Works screen, CR-5 About dialog + clipboard, and borderless PaperCard',
+      (WidgetTester tester) async {
+        final clipboardCalls = <String>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          (MethodCall call) async {
+            if (call.method == 'Clipboard.setData') {
+              final args = call.arguments as Map<dynamic, dynamic>?;
+              if (args != null && args['text'] is String) {
+                clipboardCalls.add(args['text'] as String);
+              }
+            }
+            return null;
+          },
+        );
+        addTearDown(() {
+          tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            SystemChannels.platform,
+            null,
+          );
+        });
 
-      await env.state.submitCommand(
-        ConfigureFinancialRhythmCommand(
-          commandId: 'rc3-rhythm',
-          name: 'Paydays 15 & 30',
-          schedule: RecurrenceSchedule(
-            frequency: RecurrenceFrequency.twiceMonthly,
-            anchorDate: LocalDate(2026, 12, 15),
-            nominalDay1: 15,
-            nominalDay2: 30,
+        final env = await createSeededState();
+        addTearDown(() async {
+          await env.state.disposeDatabase();
+          env.state.dispose();
+        });
+
+        await tester.pumpWidget(BadyetApp(injectedState: env.state));
+        await tester.pumpAndSettle();
+
+        // Borderless transparent PaperCard verification (no Card widget, transparent BoxDecoration, no border/shadow).
+        expect(find.byType(PaperCard), findsWidgets);
+        expect(
+          find.descendant(
+            of: find.byType(PaperCard),
+            matching: find.byType(Card),
           ),
-          timezone: 'Asia/Manila',
-        ),
-      );
+          findsNothing,
+        );
+        final firstDecorated = tester.widget<DecoratedBox>(
+          find
+              .descendant(
+                of: find.byType(PaperCard).first,
+                matching: find.byType(DecoratedBox),
+              )
+              .first,
+        );
+        final box = firstDecorated.decoration as BoxDecoration;
+        expect(box.color, Colors.transparent);
+        expect(box.border, isNull);
+        expect(box.boxShadow, isNull);
 
-      await tester.pumpWidget(BadyetApp(injectedState: env.state));
-      await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('nav_dest_you')));
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('nav_dest_you')));
-      await tester.pumpAndSettle();
+        final youScroll = find.descendant(
+          of: find.byKey(const Key('you_screen_list')),
+          matching: find.byType(Scrollable),
+        );
 
-      final youScroll = find.descendant(
-        of: find.byKey(const Key('you_screen_list')),
-        matching: find.byType(Scrollable),
-      );
+        // CR-2: Identity Header at very top (Display Name + inline edit icon + Journaling since; no full-width Edit Name button).
+        expect(find.byKey(const Key('you_identity_header')), findsOneWidget);
+        expect(find.byKey(const Key('you_display_name')), findsOneWidget);
+        expect(find.byKey(const Key('you_edit_name_btn')), findsOneWidget);
+        expect(find.byKey(const Key('you_journaling_since')), findsOneWidget);
+        expect(find.text('Edit Name'), findsNothing);
 
-      // Humanized Payday Schedule (no raw enum or "(rev N)").
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('you_payday_schedule_summary')),
-        200,
-        scrollable: youScroll,
-      );
-      expect(find.text('Payday Schedule'), findsOneWidget);
-      expect(
-        find.text('Twice a month on days 15 and 30'),
-        findsOneWidget,
-      );
+        final identityY = tester
+            .getTopLeft(find.byKey(const Key('you_identity_header')))
+            .dy;
+        final yourMoneyY = tester
+            .getTopLeft(find.byKey(const Key('you_your_money_section')))
+            .dy;
+        expect(identityY, lessThan(yourMoneyY));
 
-      // Scroll to Backup & Recovery + App section.
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('you_about_badyet_btn')),
-        200,
-        scrollable: youScroll,
-      );
-      await tester.pumpAndSettle();
+        // Inline edit icon updates display name.
+        await tester.tap(find.byKey(const Key('you_edit_name_btn')));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'Maria');
+        await tester.tap(find.text('Save'));
+        await tester.pumpAndSettle();
+        expect(find.text('Maria'), findsOneWidget);
 
-      // Healthy DB hides Read-Write and v3.
-      expect(find.text('Read-Write'), findsNothing);
-      expect(find.text('v3'), findsNothing);
+        // CR-2: Account row shows 'Include in Safe-to-Spend' once (no duplicate subtitle).
+        expect(find.text('Include in Safe-to-Spend'), findsOneWidget);
+        expect(find.text('Included in Safe-to-Spend'), findsNothing);
+        expect(find.text('Excluded from Safe-to-Spend'), findsNothing);
 
-      // Restore prompts confirmation before running.
-      await tester.ensureVisible(find.byKey(const Key('you_restore_backup_btn')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('you_restore_backup_btn')));
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const Key('backup_path_field')),
-        '/tmp/sample.enc.json',
-      );
-      await tester.enterText(
-        find.byKey(const Key('backup_passphrase_field')),
-        'secret',
-      );
-      await tester.tap(find.byKey(const Key('backup_restore_submit_btn')));
-      await tester.pumpAndSettle();
+        // CR-3: Budget Cycle inside Your Money below Income Sources with default copy & Set Cycle action; zero 'Payday Schedule'.
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('you_budget_cycle_summary')),
+          200,
+          scrollable: youScroll,
+        );
+        await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('you_restore_confirm_dialog')),
-        findsOneWidget,
-      );
-      expect(find.text('Replace local records?'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('you_your_money_section')),
+            matching: find.byKey(const Key('you_budget_cycle_section')),
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Budget Cycle'), findsOneWidget);
+        expect(find.text('Monthly (1st to end of month)'), findsOneWidget);
+        expect(find.byKey(const Key('you_set_cycle_btn')), findsOneWidget);
+        expect(find.text('Set Cycle'), findsOneWidget);
+        expect(find.text('Payday Schedule'), findsNothing);
 
-      // Dismiss confirmation & restore dialog.
-      await tester.tap(
-        find.descendant(
-          of: find.byKey(const Key('you_restore_confirm_dialog')),
-          matching: find.text('Cancel'),
-        ),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
+        final incomeSourcesY = tester.getTopLeft(find.text('Income Sources')).dy;
+        final budgetCycleY =
+            tester.getTopLeft(find.byKey(const Key('you_budget_cycle_section'))).dy;
+        expect(incomeSourcesY, lessThan(budgetCycleY));
 
-      // How Bádyet works sheet opens cleanly.
-      await tester.ensureVisible(find.byKey(const Key('you_how_it_works_btn')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('you_how_it_works_btn')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('how_badyet_works_sheet')), findsOneWidget);
-      expect(find.text('Safe to Spend'), findsOneWidget);
+        // Configuring rhythm updates Budget Cycle summary cleanly.
+        await env.state.submitCommand(
+          ConfigureFinancialRhythmCommand(
+            commandId: 'rc3-rhythm',
+            name: 'Cycle days 15 & 30',
+            schedule: RecurrenceSchedule(
+              frequency: RecurrenceFrequency.twiceMonthly,
+              anchorDate: LocalDate(2026, 12, 15),
+              nominalDay1: 15,
+              nominalDay2: 30,
+            ),
+            timezone: 'Asia/Manila',
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Twice a month on days 15 and 30'),
+          findsOneWidget,
+        );
 
-      // Dismiss bottom sheet.
-      Navigator.of(tester.element(find.byKey(const Key('how_badyet_works_sheet'))))
-          .pop();
-      await tester.pumpAndSettle();
+        // Scroll to Paper Theme, Backup & Recovery, and App section & verify ordering.
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('you_paper_theme_section')),
+          200,
+          scrollable: youScroll,
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('you_paper_theme_switcher')), findsOneWidget);
 
-      // About Bádyet displays strictly Bádyet, 1.0.1, rosas.ph/badyet, Close (zero taglines).
-      await tester.ensureVisible(find.byKey(const Key('you_about_badyet_btn')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('you_about_badyet_btn')));
-      await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('you_about_badyet_btn')),
+          200,
+          scrollable: youScroll,
+        );
+        await tester.pumpAndSettle();
 
-      final aboutDialog = find.byKey(const Key('about_badyet_dialog'));
-      expect(aboutDialog, findsOneWidget);
-      final dialogTexts = tester
-          .widgetList<Text>(
-            find.descendant(of: aboutDialog, matching: find.byType(Text)),
-          )
-          .map((t) => t.data)
-          .toList();
-      expect(dialogTexts, <String?>['Bádyet', '1.0.1', 'rosas.ph/badyet', 'Close']);
-    });
+        final backupY =
+            tester.getTopLeft(find.byKey(const Key('you_backup_section'))).dy;
+        final appY =
+            tester.getTopLeft(find.byKey(const Key('you_app_section'))).dy;
+        expect(backupY, lessThan(appY));
+
+        // Healthy DB hides Read-Write and v3.
+        expect(find.text('Read-Write'), findsNothing);
+        expect(find.text('v3'), findsNothing);
+
+        // Restore prompts confirmation before running.
+        await tester.ensureVisible(find.byKey(const Key('you_restore_backup_btn')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('you_restore_backup_btn')));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byKey(const Key('backup_path_field')),
+          '/tmp/sample.enc.json',
+        );
+        await tester.enterText(
+          find.byKey(const Key('backup_passphrase_field')),
+          'secret',
+        );
+        await tester.tap(find.byKey(const Key('backup_restore_submit_btn')));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('you_restore_confirm_dialog')),
+          findsOneWidget,
+        );
+        expect(find.text('Replace local records?'), findsOneWidget);
+
+        // Dismiss confirmation & restore dialog.
+        await tester.tap(
+          find.descendant(
+            of: find.byKey(const Key('you_restore_confirm_dialog')),
+            matching: find.text('Cancel'),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        // CR-4: Tapping 'How Bádyet works' pushes static 1-page HowBadyetWorksScreen.
+        await tester.ensureVisible(find.byKey(const Key('you_how_it_works_btn')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('you_how_it_works_btn')));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(HowBadyetWorksScreen), findsOneWidget);
+        expect(find.text('How Bádyet Works'), findsOneWidget);
+        expect(find.text('Safe to Spend'), findsOneWidget);
+        expect(find.textContaining('(L)'), findsNothing);
+        expect(find.textContaining('(F)'), findsNothing);
+        expect(find.textContaining('(R)'), findsNothing);
+        expect(find.textContaining('(U)'), findsNothing);
+
+        final guideScroll = find.descendant(
+          of: find.byKey(const Key('how_badyet_works_list')),
+          matching: find.byType(Scrollable),
+        );
+        await tester.scrollUntilVisible(
+          find.text('Private & Offline'),
+          250,
+          scrollable: guideScroll,
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Your Money & Budget Cycle'), findsOneWidget);
+        expect(find.textContaining('Budget Cycle'), findsWidgets);
+        expect(find.textContaining('Balance check'), findsOneWidget);
+        expect(find.text('Private & Offline'), findsOneWidget);
+
+        // Navigate back to You.
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+
+        // CR-5: About Bádyet dialog shows exact updated copy & tappable rosas.ph/badyet.
+        await tester.ensureVisible(find.byKey(const Key('you_about_badyet_btn')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('you_about_badyet_btn')));
+        await tester.pumpAndSettle();
+
+        final aboutDialog = find.byKey(const Key('about_badyet_dialog'));
+        expect(aboutDialog, findsOneWidget);
+        expect(find.text('Bádyet'), findsWidgets);
+        expect(find.text('A calm, private money journal.'), findsOneWidget);
+        expect(
+          find.text(
+            '100% offline & private. Your ledger stays on this device—no '
+            'accounts, no bank logins, and no tracking.',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Version 1.0.1'), findsOneWidget);
+        expect(find.text('rosas.ph/badyet'), findsOneWidget);
+
+        await tester.tap(find.byKey(const Key('about_badyet_url_btn')));
+        await tester.pumpAndSettle();
+        expect(clipboardCalls, contains('https://rosas.ph/badyet'));
+        expect(find.text('Copied rosas.ph/badyet'), findsOneWidget);
+
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        expect(aboutDialog, findsNothing);
+      },
+    );
   });
 
   group('RC-3: Narrow-Screen Legibility Across All 5 Polished Screens (320x640 @ 1.5x, AN-08)', () {
@@ -564,6 +705,21 @@ void main() {
           await tester.tap(find.byKey(Key(keyName)));
           await tester.pumpAndSettle();
         }
+
+        // Also open HowBadyetWorksScreen at 320x640 @ 1.5x to verify zero overflow.
+        final youScroll = find.descendant(
+          of: find.byKey(const Key('you_screen_list')),
+          matching: find.byType(Scrollable),
+        );
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('you_how_it_works_btn')),
+          200,
+          scrollable: youScroll,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('you_how_it_works_btn')));
+        await tester.pumpAndSettle();
+        expect(find.byType(HowBadyetWorksScreen), findsOneWidget);
       } finally {
         FlutterError.onError = oldHandler;
       }

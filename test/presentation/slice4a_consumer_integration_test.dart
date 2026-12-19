@@ -46,6 +46,17 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Start Your Bádyet'), findsOneWidget);
+      // CR-1: Account naming clarity & pre-filled 'Cash Wallet' (no personal Display Name).
+      expect(find.text('Where is this money kept?'), findsOneWidget);
+      expect(find.text('e.g., Cash Wallet, GCash, BPI'), findsOneWidget);
+      expect(
+        tester
+            .widget<TextFormField>(find.byKey(const Key('setup_account_name')))
+            .controller!
+            .text,
+        'Cash Wallet',
+      );
+      expect(find.textContaining('Display Name'), findsNothing);
 
       await tester.enterText(find.byKey(const Key('setup_amount_field')), '5000');
       await tester.tap(find.byKey(const Key('setup_choice_existing')));
