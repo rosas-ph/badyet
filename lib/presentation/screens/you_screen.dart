@@ -553,6 +553,119 @@ class YouScreen extends StatelessWidget {
     );
   }
 
+  static String _formatPaydaySchedule(FinancialRhythmRecord rhythm) {
+    final s = rhythm.schedule;
+    switch (s.frequency) {
+      case RecurrenceFrequency.twiceMonthly:
+        return 'Twice a month on days ${s.nominalDay1} and ${s.nominalDay2}';
+      case RecurrenceFrequency.monthly:
+        return 'Every month on day ${s.nominalDay1}';
+      case RecurrenceFrequency.fortnightly:
+        return 'Every two weeks';
+      case RecurrenceFrequency.weekly:
+        return 'Every week';
+      case RecurrenceFrequency.oneTime:
+        return rhythm.name;
+    }
+  }
+
+  Future<void> _showHowBadyetWorksSheet(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) {
+        final textTheme = Theme.of(sheetContext).textTheme;
+        final colorScheme = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            key: const Key('how_badyet_works_sheet'),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('How Bádyet works', style: textTheme.titleLarge),
+                  const SizedBox(height: 16),
+                  Text('Safe to Spend', style: textTheme.titleSmall),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Safe to Spend starts with your available cash across included '
+                    'accounts, then subtracts money saved for goals, money set aside '
+                    'for bills, and unpaid bills still due this cycle.',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text('Protected savings and bills', style: textTheme.titleSmall),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Savings goals and bill set-asides organize money already inside '
+                    'your accounts without changing account balances. If you need '
+                    'that money for something else, release it explicitly first.',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text('Private and offline-first', style: textTheme.titleSmall),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Your financial records stay stored on this device. Bádyet does '
+                    'not sync to a server, connect to bank feeds, or post income '
+                    'automatically.',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _showAboutBadyetDialog(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        final textTheme = Theme.of(dialogContext).textTheme;
+        final colorScheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          key: const Key('about_badyet_dialog'),
+          title: const Text('Bádyet'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                '1.0.1',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'rosas.ph/badyet',
+                style: textTheme.bodyMedium,
+              ),
+            ],
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Future<void> _showBackupRestoreDialog(
     BuildContext context, {
     required bool isExport,
@@ -584,13 +697,15 @@ class YouScreen extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     TextField(
+                      key: const Key('backup_path_field'),
                       controller: pathController,
                       decoration: const InputDecoration(
-                        labelText: 'Archive file path',
+                        labelText: 'Backup file path',
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
+                      key: const Key('backup_passphrase_field'),
                       controller: passphraseController,
                       obscureText: true,
                       decoration: const InputDecoration(
@@ -606,12 +721,52 @@ class YouScreen extends StatelessWidget {
                   child: const Text('Cancel'),
                 ),
                 FilledButton(
+                  key: Key(
+                    isExport
+                        ? 'backup_export_submit_btn'
+                        : 'backup_restore_submit_btn',
+                  ),
                   onPressed: submitting
                       ? null
                       : () async {
                           final path = pathController.text.trim();
                           final pass = passphraseController.text;
                           if (path.isEmpty || pass.isEmpty) return;
+
+                          if (!isExport) {
+                            final confirmed = await showDialog<bool>(
+                              context: dialogContext,
+                              builder: (BuildContext confirmCtx) {
+                                return AlertDialog(
+                                  key: const Key('you_restore_confirm_dialog'),
+                                  title: const Text('Replace local records?'),
+                                  content: const Text(
+                                    'Restoring this backup will replace your current '
+                                    'local records once the archive passes decryption '
+                                    'and integrity checks. If validation fails, your '
+                                    'current records remain untouched.',
+                                  ),
+                                  actions: <Widget>[
+                                    TextButton(
+                                      onPressed: () =>
+                                          Navigator.of(confirmCtx).pop(false),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    FilledButton(
+                                      key: const Key('you_restore_confirm_btn'),
+                                      onPressed: () =>
+                                          Navigator.of(confirmCtx).pop(true),
+                                      child: const Text('Restore Now'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                            if (confirmed != true || !dialogContext.mounted) {
+                              return;
+                            }
+                          }
+
                           setModalState(() => submitting = true);
                           if (isExport) {
                             await state.exportEncryptedBackup(
@@ -768,12 +923,15 @@ class YouScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text('Financial Rhythm', style: textTheme.titleMedium),
+              Text('Payday Schedule', style: textTheme.titleMedium),
               const SizedBox(height: 8),
               Text(
                 bundle.snapshot.financialRhythms.isEmpty
-                    ? 'Not configured (defaulting to monthly calendar window).'
-                    : '${bundle.snapshot.financialRhythms.last.name} (rev ${bundle.snapshot.financialRhythms.last.scheduleRevision})',
+                    ? 'Using standard monthly calendar dates.'
+                    : _formatPaydaySchedule(
+                        bundle.snapshot.financialRhythms.last,
+                      ),
+                key: const Key('you_payday_schedule_summary'),
                 style: textTheme.bodyMedium,
               ),
               const SizedBox(height: 8),
@@ -781,7 +939,7 @@ class YouScreen extends StatelessWidget {
                 onPressed: state.isReadOnlyRecovery
                     ? null
                     : () => _showConfigureRhythmDialog(context),
-                child: const Text('Configure Paydays'),
+                child: const Text('Set Paydays'),
               ),
             ],
           ),
@@ -850,32 +1008,68 @@ class YouScreen extends StatelessWidget {
             children: <Widget>[
               Text('Backup & Recovery', style: textTheme.titleMedium),
               const SizedBox(height: 8),
-              KeyValueRow(
-                label: 'Database mode',
-                value: state.isReadOnlyRecovery
-                    ? 'Read-Only Recovery'
-                    : 'Read-Write',
-              ),
-              KeyValueRow(
-                label: 'Schema version',
-                value: 'v${state.database.schemaVersion}',
-              ),
-              const SizedBox(height: 8),
+              if (state.isReadOnlyRecovery) ...<Widget>[
+                const KeyValueRow(
+                  label: 'Database mode',
+                  value: 'Read-Only Recovery',
+                ),
+                KeyValueRow(
+                  label: 'Schema version',
+                  value: 'v${state.database.schemaVersion}',
+                ),
+                const SizedBox(height: 4),
+              ] else ...<Widget>[
+                Text(
+                  'Your records stay on this device. Export an encrypted backup anytime.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
                 children: <Widget>[
                   OutlinedButton(
+                    key: const Key('you_export_backup_btn'),
                     onPressed: () =>
                         _showBackupRestoreDialog(context, isExport: true),
                     child: const Text('Export Backup'),
                   ),
                   OutlinedButton(
+                    key: const Key('you_restore_backup_btn'),
                     onPressed: () =>
                         _showBackupRestoreDialog(context, isExport: false),
                     child: const Text('Restore Backup'),
                   ),
                 ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        PaperCard(
+          key: const Key('you_app_section'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text('App', style: textTheme.titleMedium),
+              const SizedBox(height: 4),
+              ListTile(
+                key: const Key('you_how_it_works_btn'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('How Bádyet works'),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => _showHowBadyetWorksSheet(context),
+              ),
+              const Divider(),
+              ListTile(
+                key: const Key('you_about_badyet_btn'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('About Bádyet'),
+                trailing: const Icon(Icons.chevron_right, size: 20),
+                onTap: () => _showAboutBadyetDialog(context),
               ),
             ],
           ),

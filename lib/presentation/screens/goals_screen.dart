@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../application/application.dart';
 import '../../engines/engines.dart';
 import '../state/badyet_app_state.dart';
+import '../widgets/date_formatting.dart';
 import '../widgets/form_dialog_host.dart';
 import '../widgets/money_input_field.dart';
 import '../widgets/status_banners.dart';
@@ -365,6 +366,15 @@ class GoalsScreen extends StatelessWidget {
                           }
                         },
                       ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Balance: ${bundle.replay.balanceOf(accountId).formatPhp()} • '
+                        'In this goal: ${fund.allocatedOnAccount(accountId).formatPhp()}',
+                        key: const Key('goals_account_balance_helper'),
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
                       const SizedBox(height: 12),
                       MoneyInputField(
                         key: Key(
@@ -375,7 +385,7 @@ class GoalsScreen extends StatelessWidget {
                         controller: amountController,
                         labelText: 'Amount (PHP)',
                         helperText:
-                            'Zero cash effect — updates protection claim only.',
+                            'Organizes existing money without changing balances.',
                       ),
                       if (dialogError != null)
                         _buildDialogError(ctx, dialogError!),
@@ -582,7 +592,7 @@ class GoalsScreen extends StatelessWidget {
                         controller: amountController,
                         labelText: 'Amount (PHP)',
                         helperText:
-                            'Reassigns purpose on same account; zero cash effect.',
+                            'Moves savings between goals on the same account.',
                       ),
                       if (dialogError != null)
                         _buildDialogError(ctx, dialogError!),
@@ -787,7 +797,7 @@ class GoalsScreen extends StatelessWidget {
                         controller: amountController,
                         labelText: 'Amount (PHP)',
                         helperText:
-                            'Moves claim placement only; does not transfer cash.',
+                            'Changes which account backs this goal.',
                       ),
                       if (dialogError != null)
                         _buildDialogError(ctx, dialogError!),
@@ -863,11 +873,46 @@ class GoalsScreen extends StatelessWidget {
       for (final a in bundle.snapshot.accounts) a.id: a.name,
     };
 
+    final canMovePurpose = bundle.snapshot.savingsFunds.length >= 2;
+    final canReassignAccount = bundle.snapshot.savingsFunds.isNotEmpty &&
+        bundle.snapshot.accounts.length >= 2;
+
     return ListView(
       key: const Key('goals_screen_list'),
       padding: const EdgeInsets.all(16),
       children: <Widget>[
-        Text('Goals', style: textTheme.headlineSmall),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: Text('Goals', style: textTheme.headlineSmall),
+            ),
+            if (!state.isReadOnlyRecovery &&
+                (canMovePurpose || canReassignAccount))
+              PopupMenuButton<String>(
+                key: const Key('goals_overflow_menu'),
+                tooltip: 'More goal actions',
+                onSelected: (String action) {
+                  if (action == 'move') {
+                    _showMoveBetweenFundsDialog(context);
+                  } else if (action == 'reassign') {
+                    _showReassignAccountDialog(context);
+                  }
+                },
+                itemBuilder: (BuildContext ctx) => <PopupMenuEntry<String>>[
+                  if (canMovePurpose)
+                    const PopupMenuItem<String>(
+                      value: 'move',
+                      child: Text('Move Purpose'),
+                    ),
+                  if (canReassignAccount)
+                    const PopupMenuItem<String>(
+                      value: 'reassign',
+                      child: Text('Reassign Account'),
+                    ),
+                ],
+              ),
+          ],
+        ),
         CommittedRevisionTag(
           key: const Key('goals_revision_tag'),
           committedRevision: bundle.committedRevision,
@@ -878,28 +923,28 @@ class GoalsScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                'Protected Savings Summary',
+                'Savings Summary',
                 style: textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
               KeyValueRow(
-                label: 'Total allocated',
+                label: 'Total saved',
                 value: bundle.funding.totalAllocated.formatPhp(),
                 bold: true,
               ),
               KeyValueRow(
-                label: 'On eligible accounts (F)',
+                label: 'Saved in eligible accounts',
                 value: bundle.funding.totalEligibleFundClaims.formatPhp(),
               ),
               if (!bundle.funding.totalIneligibleFundClaims.isZero)
                 KeyValueRow(
-                  label: 'On restricted accounts',
+                  label: 'In excluded accounts',
                   value: bundle.funding.totalIneligibleFundClaims.formatPhp(),
                   valueColor: colorScheme.tertiary,
                 ),
               const SizedBox(height: 4),
               Text(
-                'Funding claims organize existing cash without moving money between accounts.',
+                'Organizes existing money without changing account balances.',
                 style: textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
@@ -920,30 +965,13 @@ class GoalsScreen extends StatelessWidget {
               icon: const Icon(Icons.add),
               label: const Text('New Fund'),
             ),
-            if (bundle.snapshot.savingsFunds.length >= 2)
-              OutlinedButton(
-                key: const Key('goals_move_purpose_btn'),
-                onPressed: state.isReadOnlyRecovery
-                    ? null
-                    : () => _showMoveBetweenFundsDialog(context),
-                child: const Text('Move Purpose'),
-              ),
-            if (bundle.snapshot.savingsFunds.isNotEmpty &&
-                bundle.snapshot.accounts.length >= 2)
-              OutlinedButton(
-                key: const Key('goals_reassign_account_btn'),
-                onPressed: state.isReadOnlyRecovery
-                    ? null
-                    : () => _showReassignAccountDialog(context),
-                child: const Text('Reassign Account'),
-              ),
           ],
         ),
         const SizedBox(height: 16),
         if (bundle.funding.fundsById.isEmpty)
           PaperCard(
             child: Text(
-              'No savings funds yet. Create a fund to protect existing cash for a specific purpose.',
+              'No savings goals yet. Create one to set aside money for a specific purpose.',
               style: textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -960,7 +988,7 @@ class GoalsScreen extends StatelessWidget {
                     subtitle: fund.activeTarget == null
                         ? 'No target set'
                         : 'Target ${fund.activeTarget!.targetAmount.formatPhp()}'
-                            '${fund.activeTarget!.targetLocalDate == null ? '' : ' by ${fund.activeTarget!.targetLocalDate}'}',
+                            '${fund.activeTarget!.targetLocalDate == null ? '' : ' by ${BadyetDateFormatting.formatShortDate(fund.activeTarget!.targetLocalDate!)}'}',
                     value: fund.totalAllocated.formatPhp(),
                     bold: true,
                   ),

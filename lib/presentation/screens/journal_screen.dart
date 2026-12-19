@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../application/application.dart';
 import '../../domain/domain.dart';
 import '../state/badyet_app_state.dart';
+import '../theme/badyet_paper_theme.dart';
+import '../widgets/date_formatting.dart';
 import '../widgets/form_dialog_host.dart';
 import '../widgets/money_input_field.dart';
 import '../widgets/status_banners.dart';
@@ -110,6 +112,7 @@ class JournalScreen extends StatelessWidget {
                         controller: noteController,
                         decoration: const InputDecoration(
                           labelText: 'Note (optional)',
+                          hintText: 'What was this for?',
                         ),
                       ),
                     ],
@@ -250,9 +253,11 @@ class JournalScreen extends StatelessWidget {
                       ],
                       const SizedBox(height: 12),
                       TextField(
+                        key: const Key('income_note_field'),
                         controller: noteController,
                         decoration: const InputDecoration(
                           labelText: 'Note (optional)',
+                          hintText: 'Add a short note...',
                         ),
                       ),
                     ],
@@ -319,15 +324,16 @@ class JournalScreen extends StatelessWidget {
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
-          controllerCount: 1,
+          controllerCount: 2,
           builder: (
             BuildContext ctx,
             List<TextEditingController> controllers,
             StateSetter setModalState,
           ) {
             final amountController = controllers[0];
+            final noteController = controllers[1];
             return AlertDialog(
-              title: const Text('Transfer Cash'),
+              title: const Text('Move Money Between Accounts'),
               content: SingleChildScrollView(
                 child: Form(
                   key: formKey,
@@ -380,6 +386,15 @@ class JournalScreen extends StatelessWidget {
                         controller: amountController,
                         labelText: 'Transfer amount (PHP)',
                       ),
+                      const SizedBox(height: 12),
+                      TextField(
+                        key: const Key('transfer_note_field'),
+                        controller: noteController,
+                        decoration: const InputDecoration(
+                          labelText: 'Note (optional)',
+                          hintText: 'Add a short note...',
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -408,9 +423,12 @@ class JournalScreen extends StatelessWidget {
                               amount: amount,
                               effectiveLocalDate: state.evaluationDate,
                               timezone: state.timezone,
+                              note: noteController.text.trim().isEmpty
+                                  ? null
+                                  : noteController.text.trim(),
                             ),
                             successMessage:
-                                'Transfer ${amount.formatPhp()} posted.',
+                                'Transfer ${amount.formatPhp()} saved.',
                           );
                           if (dialogContext.mounted) {
                             Navigator.of(dialogContext).pop();
@@ -911,6 +929,137 @@ class JournalScreen extends StatelessWidget {
     );
   }
 
+  static String _eventTypeLabel(LedgerEventType type) {
+    switch (type) {
+      case LedgerEventType.income:
+        return 'Income';
+      case LedgerEventType.expense:
+        return 'Expense';
+      case LedgerEventType.transfer:
+        return 'Transfer';
+      case LedgerEventType.reconciliationAdjustment:
+        return 'Balance check';
+      case LedgerEventType.correctionReversal:
+        return 'Removed entry';
+      case LedgerEventType.debtOpening:
+        return 'Opening debt';
+      case LedgerEventType.debtBorrowing:
+        return 'Borrowed money';
+      case LedgerEventType.debtRepayment:
+        return 'Debt repayment';
+      case LedgerEventType.obligationPayment:
+        return 'Bill payment';
+    }
+  }
+
+  Future<void> _showAuditHistorySheet(
+    BuildContext context, {
+    required LedgerEventRecord displayEvent,
+    required List<LedgerEventRecord> historyChain,
+    required Map<String, List<CashEffectRecord>> effectsByEvent,
+    required Map<String, String> accountsById,
+    required int refYear,
+  }) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) {
+        final textTheme = Theme.of(sheetContext).textTheme;
+        final colorScheme = Theme.of(sheetContext).colorScheme;
+        return SafeArea(
+          child: Padding(
+            key: const Key('journal_audit_sheet'),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(sheetContext).size.height * 0.72,
+              ),
+              child: ListView(
+                shrinkWrap: true,
+                children: <Widget>[
+                  Text('Entry History', style: textTheme.titleLarge),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Original records are kept safely for your audit trail.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < historyChain.length; i++) ...<Widget>[
+                    Builder(
+                      builder: (BuildContext ctx) {
+                        final item = historyChain[i];
+                        final isCurrent = item.id == displayEvent.id &&
+                            item.eventType != LedgerEventType.correctionReversal;
+                        final badge = isCurrent
+                            ? 'Current entry'
+                            : item.eventType ==
+                                    LedgerEventType.correctionReversal
+                                ? 'Removed'
+                                : 'Original entry';
+                        final effects = effectsByEvent[item.id] ??
+                            const <CashEffectRecord>[];
+                        return PaperCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Wrap(
+                                alignment: WrapAlignment.spaceBetween,
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: <Widget>[
+                                  Text(
+                                    '${_eventTypeLabel(item.eventType)} • $badge',
+                                    style: textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    BadyetDateFormatting.formatShortDate(
+                                      item.effectiveLocalDate,
+                                      referenceYear: refYear,
+                                    ),
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              for (final eff in effects)
+                                KeyValueRow(
+                                  label: accountsById[eff.accountId] ??
+                                      eff.accountId,
+                                  value: eff.signedAmount.formatPhp(),
+                                ),
+                              if (item.note != null &&
+                                  item.note!.isNotEmpty) ...<Widget>[
+                                const SizedBox(height: 4),
+                                Text(
+                                  item.note!,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   Future<void> _showCorrectDialog(
     BuildContext context,
     LedgerEventRecord event,
@@ -933,23 +1082,24 @@ class JournalScreen extends StatelessWidget {
           ) {
             final replacementController = controllers[0];
             return AlertDialog(
-              title: const Text('Correct Event'),
+              title: const Text('Edit or Remove Entry'),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'Appends an immutable reversal for ${event.eventType.dbValue} '
-                      '(${event.effectiveLocalDate}). Original record is preserved.',
+                      'Update this ${_eventTypeLabel(event.eventType).toLowerCase()} from '
+                      '${BadyetDateFormatting.formatShortDate(event.effectiveLocalDate)}. '
+                      'Original history stays saved.',
                     ),
                     if (canReplace) ...<Widget>[
                       const SizedBox(height: 12),
                       TextField(
                         controller: replacementController,
                         decoration: const InputDecoration(
-                          labelText: 'Replacement PHP amount (optional)',
-                          helperText: 'Leave blank for reversal only.',
+                          labelText: 'New amount (optional)',
+                          helperText: 'Leave blank to remove this entry.',
                           prefixText: '₱ ',
                         ),
                       ),
@@ -980,13 +1130,13 @@ class JournalScreen extends StatelessWidget {
                               targetEventId: event.id,
                               replacement: replacement,
                             ),
-                            successMessage: 'Correction committed.',
+                            successMessage: 'Entry updated.',
                           );
                           if (dialogContext.mounted) {
                             Navigator.of(dialogContext).pop();
                           }
                         },
-                  child: const Text('Commit Correction'),
+                  child: const Text('Save Change'),
                 ),
               ],
             );
@@ -1005,10 +1155,45 @@ class JournalScreen extends StatelessWidget {
 
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
-    final reversedIds = bundle.snapshot.events
-        .map((e) => e.reversesEventId)
-        .whereType<String>()
-        .toSet();
+    final tokens = BadyetPaperTokens.of(context);
+    final eventsById = <String, LedgerEventRecord>{
+      for (final e in bundle.snapshot.events) e.id: e,
+    };
+    final reversalsByTargetId = <String, LedgerEventRecord>{};
+    final originalByGroupId = <String, LedgerEventRecord>{};
+    final replacementByGroupId = <String, LedgerEventRecord>{};
+
+    for (final e in bundle.snapshot.events) {
+      if (e.eventType == LedgerEventType.correctionReversal &&
+          e.reversesEventId != null) {
+        reversalsByTargetId[e.reversesEventId!] = e;
+        final orig = eventsById[e.reversesEventId!];
+        if (orig != null && e.correctionGroupId != null) {
+          originalByGroupId[e.correctionGroupId!] = orig;
+        }
+      }
+    }
+    for (final e in bundle.snapshot.events) {
+      if (e.eventType != LedgerEventType.correctionReversal &&
+          e.correctionGroupId != null &&
+          originalByGroupId.containsKey(e.correctionGroupId)) {
+        replacementByGroupId[e.correctionGroupId!] = e;
+      }
+    }
+
+    List<LedgerEventRecord> buildHistoryChain(LedgerEventRecord event) {
+      final chain = <LedgerEventRecord>[event];
+      var cursor = event;
+      final visited = <String>{event.id};
+      while (cursor.correctionGroupId != null) {
+        final prev = originalByGroupId[cursor.correctionGroupId!];
+        if (prev == null || !visited.add(prev.id)) break;
+        chain.add(prev);
+        cursor = prev;
+      }
+      return chain;
+    }
+
     final effectsByEvent = <String, List<CashEffectRecord>>{};
     for (final eff in bundle.snapshot.cashEffects) {
       effectsByEvent
@@ -1018,11 +1203,85 @@ class JournalScreen extends StatelessWidget {
     final accountsById = <String, String>{
       for (final a in bundle.snapshot.accounts) a.id: a.name,
     };
-    final eventsNewestFirst = bundle.snapshot.events.reversed.toList();
+    final categoriesById = <String, String>{
+      for (final c in bundle.snapshot.spendingCategories) c.id: c.name,
+    };
+
+    // Build clean feed: collapse reversed originals & reversals when replaced;
+    // show active replacements with quiet "Edited" tag and reversal-only as "Removed".
+    final visibleEntries = <({
+      LedgerEventRecord event,
+      bool isEdited,
+      bool isRemoved,
+      List<LedgerEventRecord> historyChain,
+    })>[];
+
+    for (final event in bundle.snapshot.events.reversed) {
+      // Skip originals that have been reversed (they appear in the audit sheet).
+      if (reversalsByTargetId.containsKey(event.id)) {
+        continue;
+      }
+      // Skip reversals that have a replacement (the replacement carries the Edited tag).
+      if (event.eventType == LedgerEventType.correctionReversal) {
+        final groupId = event.correctionGroupId;
+        if (groupId != null && replacementByGroupId.containsKey(groupId)) {
+          continue;
+        }
+        final orig = event.reversesEventId != null
+            ? eventsById[event.reversesEventId!]
+            : null;
+        visibleEntries.add((
+          event: event,
+          isEdited: false,
+          isRemoved: true,
+          historyChain: <LedgerEventRecord>[
+            event,
+            ?orig,
+          ],
+        ));
+        continue;
+      }
+
+      final isEdited = event.correctionGroupId != null &&
+          originalByGroupId.containsKey(event.correctionGroupId);
+      visibleEntries.add((
+        event: event,
+        isEdited: isEdited,
+        isRemoved: false,
+        historyChain: isEdited ? buildHistoryChain(event) : <LedgerEventRecord>[event],
+      ));
+    }
+
+    // Group visible entries by effective local date (newest date first).
+    final groupedDates = <LocalDate>[];
+    final entriesByDate = <LocalDate,
+        List<({
+          LedgerEventRecord event,
+          bool isEdited,
+          bool isRemoved,
+          List<LedgerEventRecord> historyChain,
+        })>>{};
+
+    for (final item in visibleEntries) {
+      final date = item.event.effectiveLocalDate;
+      if (!entriesByDate.containsKey(date)) {
+        groupedDates.add(date);
+        entriesByDate[date] = <({
+          LedgerEventRecord event,
+          bool isEdited,
+          bool isRemoved,
+          List<LedgerEventRecord> historyChain,
+        })>[];
+      }
+      entriesByDate[date]!.add(item);
+    }
+    groupedDates.sort((a, b) => b.compareTo(a));
+
     final hasUnpaidBills = bundle.obligations.occurrencesById.values
         .any((o) => o.unpaidAmount.isPositive);
     final hasActiveDebt = bundle.debt.liabilitiesById.values
         .any((l) => l.outstandingPrincipal.isPositive);
+    final evalDate = bundle.context.evaluationDate;
 
     return ListView(
       key: const Key('journal_screen_list'),
@@ -1085,84 +1344,182 @@ class JournalScreen extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 16),
-        if (eventsNewestFirst.isEmpty)
+        if (groupedDates.isEmpty)
           PaperCard(
             child: Text(
-              'No ledger events yet. Opening checkpoints appear on Home; record actual receipts, expenses, or transfers here.',
+              'No entries yet. Record expenses, income, or transfers here to keep an honest daily log.',
               style: textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
           )
         else
-          for (final event in eventsNewestFirst) ...<Widget>[
-            PaperCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: <Widget>[
-                      Text(
-                        event.eventType.dbValue.replaceAll('_', ' '),
-                        style: textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        event.effectiveLocalDate.toIsoString(),
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  for (final eff
-                      in effectsByEvent[event.id] ?? const <CashEffectRecord>[])
-                    KeyValueRow(
-                      label: accountsById[eff.accountId] ?? eff.accountId,
-                      value: eff.signedAmount.formatPhp(),
-                      valueColor: eff.signedAmount.isNegative
-                          ? colorScheme.error
-                          : colorScheme.primary,
-                    ),
-                  if (event.note != null && event.note!.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Text(
-                        event.note!,
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  if (reversedIds.contains(event.id))
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(
-                        'Reversed (preserved in history)',
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    )
-                  else if (event.eventType !=
-                          LedgerEventType.correctionReversal &&
-                      !state.isReadOnlyRecovery)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => _showCorrectDialog(context, event),
-                        child: const Text('Correct'),
-                      ),
-                    ),
-                ],
+          for (final date in groupedDates) ...<Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Text(
+                BadyetDateFormatting.formatJournalDayHeader(date, evalDate),
+                key: Key('journal_day_header_${date.toIsoString()}'),
+                style: textTheme.titleSmall?.copyWith(
+                  color: tokens.mutedInk,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-            const SizedBox(height: 8),
+            for (final item in entriesByDate[date]!) ...<Widget>[
+              Builder(
+                builder: (BuildContext ctx) {
+                  final event = item.event;
+                  final canInspectHistory = item.isEdited || item.isRemoved;
+                  final originalForRemoved = item.isRemoved &&
+                          event.reversesEventId != null
+                      ? eventsById[event.reversesEventId!]
+                      : null;
+                  final displayTitle = item.isRemoved &&
+                          originalForRemoved != null
+                      ? _eventTypeLabel(originalForRemoved.eventType)
+                      : _eventTypeLabel(event.eventType);
+                  final categoryName = event.categoryId != null
+                      ? categoriesById[event.categoryId!]
+                      : null;
+                  final displayEffects = item.isRemoved &&
+                          originalForRemoved != null
+                      ? (effectsByEvent[originalForRemoved.id] ??
+                          const <CashEffectRecord>[])
+                      : (effectsByEvent[event.id] ??
+                          const <CashEffectRecord>[]);
+                  final displayNote =
+                      (event.note != null && event.note!.isNotEmpty)
+                          ? event.note
+                          : (item.isRemoved ? originalForRemoved?.note : null);
+
+                  final cardContent = PaperCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 4,
+                          children: <Widget>[
+                            Text(
+                              categoryName == null
+                                  ? displayTitle
+                                  : '$displayTitle • $categoryName',
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                decoration: item.isRemoved
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
+                            if (item.isEdited)
+                              Container(
+                                key: Key('journal_edited_tag_${event.id}'),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: tokens.highlightWash,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: tokens.rulingColor),
+                                ),
+                                child: Text(
+                                  'Edited',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: tokens.primaryInk,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              )
+                            else if (item.isRemoved)
+                              Container(
+                                key: Key('journal_removed_tag_${event.id}'),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: tokens.rulingColor),
+                                ),
+                                child: Text(
+                                  'Removed',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: tokens.mutedInk,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        for (final eff in displayEffects)
+                          KeyValueRow(
+                            label:
+                                accountsById[eff.accountId] ?? eff.accountId,
+                            value: eff.signedAmount.formatPhp(),
+                            valueColor: item.isRemoved
+                                ? tokens.mutedInk
+                                : eff.signedAmount.isNegative
+                                    ? colorScheme.error
+                                    : colorScheme.primary,
+                          ),
+                        if (displayNote != null &&
+                            displayNote.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Text(
+                            displayNote,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                        if (canInspectHistory) ...<Widget>[
+                          const SizedBox(height: 4),
+                          Text(
+                            'Tap to view original entry',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: tokens.mutedInk,
+                            ),
+                          ),
+                        ],
+                        if (!item.isRemoved && !state.isReadOnlyRecovery)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton(
+                              key: Key('journal_edit_${event.id}'),
+                              onPressed: () =>
+                                  _showCorrectDialog(context, event),
+                              child: const Text('Edit'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  );
+
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: canInspectHistory
+                        ? InkWell(
+                            key: Key('journal_entry_${event.id}'),
+                            onTap: () => _showAuditHistorySheet(
+                              ctx,
+                              displayEvent: event,
+                              historyChain: item.historyChain,
+                              effectsByEvent: effectsByEvent,
+                              accountsById: accountsById,
+                              refYear: evalDate.year,
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                            child: cardContent,
+                          )
+                        : cardContent,
+                  );
+                },
+              ),
+            ],
           ],
       ],
     );
