@@ -2,16 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../application/application.dart';
 import '../../domain/domain.dart';
+import '../../engines/engines.dart';
 import '../state/badyet_app_state.dart';
 import '../theme/badyet_paper_theme.dart';
 import '../widgets/form_dialog_host.dart';
 import '../widgets/money_input_field.dart';
 import '../widgets/status_banners.dart';
 
-/// You destination: "How is my money life configured?" (§3).
+/// You destination: "How is my money life configured?" (§3, RC-2 IA).
 ///
-/// Sections: Your Money (accounts, eligibility, income sources), Commitments
-/// (obligations, liabilities), Financial Rhythm, Personal, and Backup & Recovery.
+/// Sections: Your Money (accounts, guarded Safe-to-Spend eligibility, balance check,
+/// saved income sources), Financial Rhythm, Personal (name, journaling since, Paper Theme),
+/// and Backup & Recovery. Commitments now live under Spending → Commitments.
 class YouScreen extends StatelessWidget {
   const YouScreen({
     required this.state,
@@ -204,127 +206,131 @@ class YouScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _showRecognizeDebtDialog(BuildContext context) async {
-    final formKey = GlobalKey<FormState>();
-    final commandId = state.nextCommandId();
-    var submitting = false;
-
-    await showDialog<void>(
+  Future<void> _confirmAndChangeEligibility(
+    BuildContext context, {
+    required AccountBalanceProjection account,
+    required bool nextEligible,
+  }) async {
+    final confirmed = await showDialog<bool>(
       context: context,
       builder: (BuildContext dialogContext) {
-        return FormDialogHost(
-          controllerCount: 2,
-          builder: (
-            BuildContext ctx,
-            List<TextEditingController> controllers,
-            StateSetter setModalState,
-          ) {
-            final nameController = controllers[0];
-            final principalController = controllers[1];
-            return AlertDialog(
-              title: const Text('Recognize Opening Debt'),
-              content: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      TextFormField(
-                        controller: nameController,
-                        decoration:
-                            const InputDecoration(labelText: 'Debt / Loan name'),
-                        validator: (String? v) =>
-                            (v ?? '').trim().isEmpty ? 'Enter a name.' : null,
-                      ),
-                      const SizedBox(height: 12),
-                      MoneyInputField(
-                        controller: principalController,
-                        labelText: 'Opening principal (PHP)',
-                        helperText: 'Records debt principal without creating cash.',
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: submitting
-                      ? null
-                      : () async {
-                          if (!(formKey.currentState?.validate() ?? false)) {
-                            return;
-                          }
-                          final amt =
-                              MoneyInputField.tryParse(principalController.text);
-                          if (amt == null) return;
-                          setModalState(() => submitting = true);
-                          await state.submitCommand(
-                            RecognizeOpeningDebtCommand(
-                              commandId: commandId,
-                              name: nameController.text.trim(),
-                              openingPrincipal: amt,
-                              effectiveLocalDate: state.evaluationDate,
-                              timezone: state.timezone,
-                            ),
-                            successMessage: 'Opening debt recorded.',
-                          );
-                          if (dialogContext.mounted) {
-                            Navigator.of(dialogContext).pop();
-                          }
-                        },
-                  child: const Text('Save'),
-                ),
-              ],
-            );
-          },
+        return AlertDialog(
+          key: const Key('you_eligibility_confirm_dialog'),
+          title: Text(
+            nextEligible
+                ? 'Include ${account.accountName} in Safe-to-Spend?'
+                : 'Exclude ${account.accountName} from Safe-to-Spend?',
+          ),
+          content: Text(
+            nextEligible
+                ? 'This account\'s balance (${account.derivedBalance.formatPhp()}) '
+                    'will count toward eligible liquidity (L) and can back savings or bill reservations.'
+                : 'This account\'s balance (${account.derivedBalance.formatPhp()}) '
+                    'will be excluded from Safe-to-Spend. Existing savings or bill claims on this account '
+                    'will be preserved as restricted until you explicitly move or release them.',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const Key('you_eligibility_confirm_btn'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(nextEligible ? 'Include' : 'Exclude'),
+            ),
+          ],
         );
       },
     );
+
+    if (confirmed != true) return;
+    await state.submitCommand(
+      ChangeAccountEligibilityCommand(
+        commandId: state.nextCommandId(),
+        accountId: account.accountId,
+        isEligible: nextEligible,
+        effectiveLocalDate: state.evaluationDate,
+        timezone: state.timezone,
+        reason: nextEligible
+            ? 'Included in Safe-to-Spend via You'
+            : 'Excluded from Safe-to-Spend via You',
+      ),
+      successMessage: nextEligible
+          ? '${account.accountName} included in Safe-to-Spend.'
+          : '${account.accountName} excluded from Safe-to-Spend.',
+    );
   }
 
-  Future<void> _showCreateObligationDialog(BuildContext context) async {
+  Future<void> _showBalanceCheckDialog(
+    BuildContext context, {
+    required AccountBalanceProjection account,
+  }) async {
     final formKey = GlobalKey<FormState>();
-    final commandId = state.nextCommandId();
+    var commandId = state.nextCommandId();
     var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
 
     await showDialog<void>(
       context: context,
       builder: (BuildContext dialogContext) {
         return FormDialogHost(
-          controllerCount: 2,
+          controllerCount: 1,
           builder: (
             BuildContext ctx,
             List<TextEditingController> controllers,
             StateSetter setModalState,
           ) {
-            final nameController = controllers[0];
-            final amountController = controllers[1];
+            final observedController = controllers[0];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
             return AlertDialog(
-              title: const Text('Add Bill / Obligation'),
+              title: Text('Balance Check — ${account.accountName}'),
               content: SingleChildScrollView(
                 child: Form(
                   key: formKey,
+                  onChanged: onInputChanged,
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      TextFormField(
-                        controller: nameController,
-                        decoration: const InputDecoration(
-                          labelText: 'Obligation name',
-                          helperText: 'Example: Rent, Meralco, Padala',
-                        ),
-                        validator: (String? v) =>
-                            (v ?? '').trim().isEmpty ? 'Enter a name.' : null,
+                      Text(
+                        'Recorded balance: ${account.derivedBalance.formatPhp()}',
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                            ),
                       ),
                       const SizedBox(height: 12),
                       MoneyInputField(
-                        controller: amountController,
-                        labelText: 'Due amount (PHP)',
+                        key: const Key('reconcile_observed_field'),
+                        controller: observedController,
+                        labelText: 'Actual observed balance (PHP)',
+                        helperText:
+                            'Posts an explicit adjustment without counting as income or spending.',
+                        allowZero: true,
+                        allowNegative: true,
                       ),
+                      if (dialogError != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(
+                            dialogError!,
+                            key: const Key('dialog_error_message'),
+                            style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                                  color: Theme.of(ctx).colorScheme.error,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -335,36 +341,46 @@ class YouScreen extends StatelessWidget {
                   child: const Text('Cancel'),
                 ),
                 FilledButton(
+                  key: const Key('reconcile_submit_button'),
                   onPressed: submitting
                       ? null
                       : () async {
                           if (!(formKey.currentState?.validate() ?? false)) {
                             return;
                           }
-                          final amt =
-                              MoneyInputField.tryParse(amountController.text);
-                          if (amt == null) return;
-                          setModalState(() => submitting = true);
-                          await state.submitCommand(
-                            CreateObligationCommand(
-                              commandId: commandId,
-                              name: nameController.text.trim(),
-                              amount: amt,
-                              schedule: RecurrenceSchedule(
-                                frequency: RecurrenceFrequency.monthly,
-                                anchorDate: state.evaluationDate,
-                                nominalDay1: state.evaluationDate.day,
-                              ),
-                              timezone: state.timezone,
-                              materializeCount: 2,
-                            ),
-                            successMessage: 'Obligation created.',
+                          final observed = MoneyInputField.tryParse(
+                            observedController.text,
+                            allowZero: true,
+                            allowNegative: true,
                           );
-                          if (dialogContext.mounted) {
+                          if (observed == null) return;
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final result = await state.submitCommand(
+                            ReconcileBalanceCommand(
+                              commandId: commandId,
+                              accountId: account.accountId,
+                              observedBalance: observed,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                            ),
+                            successMessage: 'Balance check recorded.',
+                          );
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
                             Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Balance check could not be recorded.';
+                            });
                           }
                         },
-                  child: const Text('Save'),
+                  child: const Text('Save Check'),
                 ),
               ],
             );
@@ -649,48 +665,82 @@ class YouScreen extends StatelessWidget {
               Text('Your Money', style: textTheme.titleMedium),
               const SizedBox(height: 8),
               for (final acc in bundle.replay.accountsById.values) ...<Widget>[
+                KeyValueRow(
+                  label: acc.accountName,
+                  subtitle: acc.isEligible
+                      ? 'Included in Safe-to-Spend'
+                      : 'Excluded from Safe-to-Spend',
+                  value: acc.derivedBalance.formatPhp(),
+                  bold: true,
+                ),
                 Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: 8,
                   runSpacing: 4,
                   children: <Widget>[
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Text(acc.accountName, style: textTheme.bodyMedium),
-                        Text(
-                          '${acc.derivedBalance.formatPhp()} • ${acc.isEligible ? 'Eligible' : 'Restricted'}',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
+                        Flexible(
+                          child: Text(
+                            'Include in Safe-to-Spend',
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
                           ),
+                        ),
+                        const SizedBox(width: 4),
+                        Switch(
+                          key: Key('you_eligibility_switch_${acc.accountId}'),
+                          value: acc.isEligible,
+                          onChanged: state.isReadOnlyRecovery
+                              ? null
+                              : (bool nextEligible) =>
+                                  _confirmAndChangeEligibility(
+                                    context,
+                                    account: acc,
+                                    nextEligible: nextEligible,
+                                  ),
                         ),
                       ],
                     ),
-                    Switch(
-                      value: acc.isEligible,
-                      onChanged: state.isReadOnlyRecovery
+                    TextButton(
+                      key: Key('you_balance_check_${acc.accountId}'),
+                      onPressed: state.isReadOnlyRecovery
                           ? null
-                          : (bool nextEligible) => state.submitCommand(
-                                ChangeAccountEligibilityCommand(
-                                  commandId: state.nextCommandId(),
-                                  accountId: acc.accountId,
-                                  isEligible: nextEligible,
-                                  effectiveLocalDate: state.evaluationDate,
-                                  timezone: state.timezone,
-                                  reason: nextEligible
-                                      ? 'Marked eligible in You'
-                                      : 'Restricted in You',
-                                ),
-                                successMessage: nextEligible
-                                    ? '${acc.accountName} marked eligible.'
-                                    : '${acc.accountName} marked restricted.',
+                          : () => _showBalanceCheckDialog(
+                                context,
+                                account: acc,
                               ),
+                      child: const Text('Balance check'),
                     ),
                   ],
                 ),
                 const Divider(),
               ],
+              const SizedBox(height: 8),
+              Text('Income Sources', style: textTheme.titleSmall),
+              const SizedBox(height: 4),
+              if (bundle.snapshot.incomeSources.isEmpty)
+                Text(
+                  'No income sources saved yet.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                )
+              else
+                for (final src in bundle.snapshot.incomeSources)
+                  KeyValueRow(
+                    label: src.name,
+                    subtitle: src.expectedFrequency == null ||
+                            src.expectedFrequency!.isEmpty
+                        ? 'Expected (non-cash)'
+                        : '${src.expectedFrequency} • Expected (non-cash)',
+                    value: src.expectedAmount == null
+                        ? 'Variable'
+                        : src.expectedAmount!.formatPhp(),
+                  ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -707,43 +757,6 @@ class YouScreen extends StatelessWidget {
                         ? null
                         : () => _showCreateIncomeSourceDialog(context),
                     child: const Text('Add Income Source'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        PaperCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('Commitments', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
-              KeyValueRow(
-                label: 'Total outstanding debt',
-                value: bundle.debt.totalOutstandingDebt.formatPhp(),
-              ),
-              KeyValueRow(
-                label: 'Active obligations',
-                value: '${bundle.snapshot.obligationTemplates.length}',
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  OutlinedButton(
-                    onPressed: state.isReadOnlyRecovery
-                        ? null
-                        : () => _showCreateObligationDialog(context),
-                    child: const Text('Add Bill'),
-                  ),
-                  OutlinedButton(
-                    onPressed: state.isReadOnlyRecovery
-                        ? null
-                        : () => _showRecognizeDebtDialog(context),
-                    child: const Text('Add Debt'),
                   ),
                 ],
               ),
@@ -784,6 +797,17 @@ class YouScreen extends StatelessWidget {
                 label: 'Display name',
                 value: state.displayName.isEmpty ? 'Not set' : state.displayName,
               ),
+              if (state.journalingSinceLabel != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                    'Journaling since ${state.journalingSinceLabel}',
+                    key: const Key('you_journaling_since'),
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
               OutlinedButton(
                 onPressed: () => _showPersonalNameDialog(context),
                 child: const Text('Edit Name'),

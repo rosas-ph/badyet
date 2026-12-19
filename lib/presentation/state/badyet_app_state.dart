@@ -84,6 +84,7 @@ class BadyetAppState extends ChangeNotifier {
     this.liveDbPath,
     String? uiPrefsPath,
     BadyetPaperStyle initialPaperStyle = BadyetPaperStyle.illustrationWhite,
+    bool? seedStarterCategoriesOnRefresh,
     BackupRestoreService? backupRestoreService,
     String timezone = 'Asia/Manila',
     DateTime Function()? clock,
@@ -92,7 +93,10 @@ class BadyetAppState extends ChangeNotifier {
             (liveDbPath != null
                 ? p.join(p.dirname(liveDbPath), 'ui_prefs.json')
                 : null),
+        _seedStarterCategoriesOnRefresh =
+            seedStarterCategoriesOnRefresh ?? (liveDbPath != null),
         _paperStyleNotifier = ValueNotifier<BadyetPaperStyle>(initialPaperStyle),
+        _requestedShellTab = ValueNotifier<int?>(null),
         _backupRestoreService = backupRestoreService ?? BackupRestoreService(),
         _timezone = IanaTimezone.validate(timezone),
         _clock = clock ?? _defaultUtcClock,
@@ -102,6 +106,82 @@ class BadyetAppState extends ChangeNotifier {
     _customWindow = _monthWindowFor(_evaluationDate);
   }
 
+  /// 10 deterministic starter spending categories seeded idempotently on first
+  /// consumer bootstrap when no categories exist yet (RC-2).
+  static const List<
+      ({
+        String id,
+        String commandId,
+        String name,
+        bool isEssential,
+      })> starterCategories = <({
+    String id,
+    String commandId,
+    String name,
+    bool isEssential,
+  })>[
+    (
+      id: 'cat_starter_food_groceries',
+      commandId: 'seed-cat-food-groceries',
+      name: 'Food & Groceries',
+      isEssential: true,
+    ),
+    (
+      id: 'cat_starter_transport',
+      commandId: 'seed-cat-transport',
+      name: 'Transport',
+      isEssential: true,
+    ),
+    (
+      id: 'cat_starter_utilities',
+      commandId: 'seed-cat-utilities',
+      name: 'Utilities',
+      isEssential: true,
+    ),
+    (
+      id: 'cat_starter_housing_rent',
+      commandId: 'seed-cat-housing-rent',
+      name: 'Housing & Rent',
+      isEssential: true,
+    ),
+    (
+      id: 'cat_starter_health_medicine',
+      commandId: 'seed-cat-health-medicine',
+      name: 'Health & Medicine',
+      isEssential: true,
+    ),
+    (
+      id: 'cat_starter_family_support_padala',
+      commandId: 'seed-cat-family-support-padala',
+      name: 'Family Support (Padala)',
+      isEssential: true,
+    ),
+    (
+      id: 'cat_starter_dining_out',
+      commandId: 'seed-cat-dining-out',
+      name: 'Dining Out',
+      isEssential: false,
+    ),
+    (
+      id: 'cat_starter_shopping',
+      commandId: 'seed-cat-shopping',
+      name: 'Shopping',
+      isEssential: false,
+    ),
+    (
+      id: 'cat_starter_entertainment',
+      commandId: 'seed-cat-entertainment',
+      name: 'Entertainment',
+      isEssential: false,
+    ),
+    (
+      id: 'cat_starter_personal_care',
+      commandId: 'seed-cat-personal-care',
+      name: 'Personal Care',
+      isEssential: false,
+    ),
+  ];
+
   static DateTime _defaultUtcClock() => DateTime.now().toUtc();
 
   ManagedDatabaseHandle _handle;
@@ -109,7 +189,11 @@ class BadyetAppState extends ChangeNotifier {
   final BackupRestoreService _backupRestoreService;
   final String? liveDbPath;
   final String? _uiPrefsPath;
+  final bool _seedStarterCategoriesOnRefresh;
+  bool _hasAttemptedStarterCategorySeed = false;
   final ValueNotifier<BadyetPaperStyle> _paperStyleNotifier;
+  final ValueNotifier<int?> _requestedShellTab;
+  int _spendingTabIndex = 0;
   final String _timezone;
   final DateTime Function() _clock;
   final Uuid _uuid;
@@ -143,9 +227,108 @@ class BadyetAppState extends ChangeNotifier {
       BadyetPaperTokens.fromStyle(_paperStyleNotifier.value);
   ValueListenable<BadyetPaperStyle> get paperStyleListenable =>
       _paperStyleNotifier;
+  ValueListenable<int?> get requestedShellTab => _requestedShellTab;
+  int get spendingTabIndex => _spendingTabIndex;
   String? get lastErrorMessage => _lastErrorMessage;
   DomainErrorCode? get lastErrorCode => _lastErrorCode;
   String? get lastSuccessMessage => _lastSuccessMessage;
+
+  /// Derives `"Month Year"` from the earliest committed timestamp across the
+  /// current [LedgerSnapshot] (zero schema changes).
+  String? get journalingSinceLabel {
+    final snapshot = _bundle?.snapshot;
+    if (snapshot == null) return null;
+
+    DateTime? earliest;
+    void consider(String rawUtc) {
+      final parsed = DateTime.tryParse(rawUtc)?.toUtc();
+      if (parsed == null) return;
+      if (earliest == null || parsed.isBefore(earliest!)) {
+        earliest = parsed;
+      }
+    }
+
+    for (final a in snapshot.accounts) {
+      consider(a.createdAtUtc);
+    }
+    for (final c in snapshot.openingCheckpoints) {
+      consider(c.createdAtUtc);
+    }
+    for (final e in snapshot.events) {
+      consider(e.postedAtUtc);
+    }
+    for (final f in snapshot.savingsFunds) {
+      consider(f.createdAtUtc);
+    }
+    for (final l in snapshot.liabilities) {
+      consider(l.createdAtUtc);
+    }
+    for (final t in snapshot.obligationTemplates) {
+      consider(t.createdAtUtc);
+    }
+
+    if (earliest == null) return null;
+    final local = LocalDate.fromUtcInstantInTimezone(earliest!, _timezone);
+    const months = <String>[
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    return '${months[local.month - 1]} ${local.year}';
+  }
+
+  void setSpendingTabIndex(int index) {
+    final clamped = index.clamp(0, 1);
+    if (_spendingTabIndex != clamped) {
+      _spendingTabIndex = clamped;
+      notifyListeners();
+    }
+  }
+
+  void navigateToShellTab(int tabIndex) {
+    _requestedShellTab.value = tabIndex;
+  }
+
+  void consumeRequestedShellTab() {
+    _requestedShellTab.value = null;
+  }
+
+  /// Switches Spending to Tab 2 (Commitments) and jumps the shell to Spending.
+  void navigateToSpendingCommitments() {
+    _spendingTabIndex = 1;
+    notifyListeners();
+    navigateToShellTab(1);
+  }
+
+  /// Idempotently seeds the 10 starter spending categories when none exist yet.
+  /// Never runs in read-only recovery mode and never duplicates existing categories.
+  Future<void> seedStarterCategoriesIfEmpty() async {
+    if (isReadOnlyRecovery) return;
+    final snapshot = await _handle.database.readSnapshot();
+    if (snapshot.spendingCategories.isNotEmpty) return;
+
+    for (final cat in starterCategories) {
+      await _commandService.execute(
+        CreateSpendingCategoryCommand(
+          commandId: cat.commandId,
+          categoryId: cat.id,
+          name: cat.name,
+          isEssential: cat.isEssential,
+        ),
+      );
+    }
+    await _rebuildBundleSilently();
+    notifyListeners();
+  }
 
   String nextCommandId() => _uuid.v4();
 
@@ -163,7 +346,25 @@ class BadyetAppState extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      final snapshot = await _handle.database.readSnapshot();
+      var snapshot = await _handle.database.readSnapshot();
+      if (_seedStarterCategoriesOnRefresh &&
+          !_hasAttemptedStarterCategorySeed &&
+          !isReadOnlyRecovery) {
+        _hasAttemptedStarterCategorySeed = true;
+        if (snapshot.spendingCategories.isEmpty) {
+          for (final cat in starterCategories) {
+            await _commandService.execute(
+              CreateSpendingCategoryCommand(
+                commandId: cat.commandId,
+                categoryId: cat.id,
+                name: cat.name,
+                isEssential: cat.isEssential,
+              ),
+            );
+          }
+          snapshot = await _handle.database.readSnapshot();
+        }
+      }
       final window = _resolveWindow(snapshot);
       _bundle = BadyetProjectionBundle.compute(
         snapshot: snapshot,
@@ -559,6 +760,7 @@ class BadyetAppState extends ChangeNotifier {
   @override
   void dispose() {
     _paperStyleNotifier.dispose();
+    _requestedShellTab.dispose();
     super.dispose();
   }
 }

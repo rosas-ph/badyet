@@ -426,107 +426,6 @@ class JournalScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _showReconcileDialog(BuildContext context) async {
-    final bundle = state.bundle;
-    if (bundle == null || bundle.snapshot.accounts.isEmpty) return;
-
-    final formKey = GlobalKey<FormState>();
-    var accountId = bundle.snapshot.accounts.first.id;
-    final commandId = state.nextCommandId();
-    var submitting = false;
-
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return FormDialogHost(
-          controllerCount: 1,
-          builder: (
-            BuildContext ctx,
-            List<TextEditingController> controllers,
-            StateSetter setModalState,
-          ) {
-            final observedController = controllers[0];
-            return AlertDialog(
-              title: const Text('Reconcile Account Balance'),
-              content: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      DropdownButtonFormField<String>(
-                        initialValue: accountId,
-                        isExpanded: true,
-                        decoration: const InputDecoration(labelText: 'Account'),
-                        items: bundle.snapshot.accounts
-                            .map(
-                              (a) => DropdownMenuItem<String>(
-                                value: a.id,
-                                child: Text(
-                                  a.name,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (String? v) {
-                          if (v != null) setModalState(() => accountId = v);
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      MoneyInputField(
-                        controller: observedController,
-                        labelText: 'Observed balance (PHP)',
-                        allowZero: true,
-                        allowNegative: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: submitting
-                      ? null
-                      : () async {
-                          if (!(formKey.currentState?.validate() ?? false)) {
-                            return;
-                          }
-                          final observed = MoneyInputField.tryParse(
-                            observedController.text,
-                            allowZero: true,
-                            allowNegative: true,
-                          );
-                          if (observed == null) return;
-                          setModalState(() => submitting = true);
-                          await state.submitCommand(
-                            ReconcileBalanceCommand(
-                              commandId: commandId,
-                              accountId: accountId,
-                              observedBalance: observed,
-                              effectiveLocalDate: state.evaluationDate,
-                              timezone: state.timezone,
-                            ),
-                            successMessage: 'Balance reconciliation recorded.',
-                          );
-                          if (dialogContext.mounted) {
-                            Navigator.of(dialogContext).pop();
-                          }
-                        },
-                  child: const Text('Reconcile'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
   static String _formatEditablePhp(Money money) {
     final absCentavos = money.centavos.abs();
     final pesos = absCentavos ~/ 100;
@@ -1183,12 +1082,6 @@ class JournalScreen extends StatelessWidget {
                     : () => _showRepayDebtDialog(context),
                 child: const Text('Repay Debt'),
               ),
-            OutlinedButton(
-              onPressed: state.isReadOnlyRecovery
-                  ? null
-                  : () => _showReconcileDialog(context),
-              child: const Text('Reconcile'),
-            ),
           ],
         ),
         const SizedBox(height: 16),

@@ -2,14 +2,21 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../application/application.dart';
 import '../../domain/domain.dart';
+import '../../engines/engines.dart';
 import '../state/badyet_app_state.dart';
+import '../theme/badyet_paper_theme.dart';
 import '../widgets/form_dialog_host.dart';
+import '../widgets/money_input_field.dart';
 import '../widgets/status_banners.dart';
 
-/// Spending destination: "Where did it go?" (§3).
+/// Spending destination: "Where did it go?" (§3, RC-2 IA).
 ///
-/// Renders actual net ordinary expenditure from [SpendingProjectionEngine] at the
-/// active revision—broken down by category, essentiality, and Padala separately.
+/// Split into two inline tabs:
+/// - **Tab 1: Daily Expenses** — strictly actual net ordinary expenditure from
+///   [SpendingProjectionEngine] (Essential, Non-Essential, and Padala separately).
+///   Unpaid bills and debt principal never mix into Tab 1 totals (I-05, I-07).
+/// - **Tab 2: Commitments** — bills, reservations (set-aside), bill payments,
+///   and debt liabilities/repayments.
 class SpendingScreen extends StatelessWidget {
   const SpendingScreen({
     required this.state,
@@ -18,9 +25,162 @@ class SpendingScreen extends StatelessWidget {
 
   final BadyetAppState state;
 
+  static String _formatEditablePhp(Money money) {
+    final absCentavos = money.centavos.abs();
+    final pesos = absCentavos ~/ 100;
+    final cents = (absCentavos % 100).toString().padLeft(2, '0');
+    return '${money.isNegative ? '-' : ''}$pesos.$cents';
+  }
+
+  Widget _buildDialogError(BuildContext context, String message) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Text(
+        message,
+        key: const Key('dialog_error_message'),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.error,
+              fontWeight: FontWeight.w600,
+            ),
+      ),
+    );
+  }
+
+  Future<void> _showActionableNotice(
+    BuildContext context, {
+    required Key dialogKey,
+    required String title,
+    required String message,
+  }) async {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          key: dialogKey,
+          title: Text(title),
+          content: Text(message),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('OK'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _showCategoriesSheet(BuildContext context) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (BuildContext sheetContext) {
+        return ListenableBuilder(
+          listenable: state,
+          builder: (BuildContext ctx, Widget? _) {
+            final bundle = state.bundle;
+            final categories =
+                bundle?.snapshot.spendingCategories ??
+                const <SpendingCategoryRecord>[];
+            final essential =
+                categories.where((c) => c.isEssential).toList();
+            final nonEssential =
+                categories.where((c) => !c.isEssential).toList();
+            final textTheme = Theme.of(ctx).textTheme;
+            final colorScheme = Theme.of(ctx).colorScheme;
+
+            return SafeArea(
+              child: Padding(
+                key: const Key('spending_categories_sheet'),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(ctx).size.height * 0.72,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          Text('Spending Categories', style: textTheme.titleLarge),
+                          OutlinedButton.icon(
+                            key: const Key('spending_add_category_btn'),
+                            onPressed: state.isReadOnlyRecovery
+                                ? null
+                                : () => _showCreateCategoryDialog(ctx),
+                            icon: const Icon(Icons.add, size: 18),
+                            label: const Text('Add Category'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      if (categories.isEmpty)
+                        Text(
+                          'No spending categories yet.',
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        )
+                      else
+                        Flexible(
+                          child: ListView(
+                            shrinkWrap: true,
+                            children: <Widget>[
+                              if (essential.isNotEmpty) ...<Widget>[
+                                Text('Essential', style: textTheme.titleSmall),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: <Widget>[
+                                    for (final c in essential)
+                                      Chip(label: Text(c.name)),
+                                  ],
+                                ),
+                                const SizedBox(height: 12),
+                              ],
+                              if (nonEssential.isNotEmpty) ...<Widget>[
+                                Text(
+                                  'Non-Essential',
+                                  style: textTheme.titleSmall,
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: <Widget>[
+                                    for (final c in nonEssential)
+                                      Chip(label: Text(c.name)),
+                                  ],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _showCreateCategoryDialog(BuildContext context) async {
+    final formKey = GlobalKey<FormState>();
     var isEssential = false;
-    final commandId = state.nextCommandId();
+    var commandId = state.nextCommandId();
+    var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
 
     await showDialog<void>(
       context: context,
@@ -33,29 +193,51 @@ class SpendingScreen extends StatelessWidget {
             StateSetter setModalState,
           ) {
             final nameController = controllers[0];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
             return AlertDialog(
               title: const Text('New Spending Category'),
               content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    TextField(
-                      key: const Key('category_name_field'),
-                      controller: nameController,
-                      decoration: const InputDecoration(
-                        labelText: 'Category name',
-                        helperText: 'Example: Food, Transport, Padala',
+                child: Form(
+                  key: formKey,
+                  onChanged: onInputChanged,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      TextFormField(
+                        key: const Key('category_name_field'),
+                        controller: nameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Category name',
+                          helperText: 'Example: Groceries, Transport, Padala',
+                        ),
+                        validator: (String? v) => (v ?? '').trim().isEmpty
+                            ? 'Enter a category name.'
+                            : null,
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: isEssential,
-                      onChanged: (bool? v) =>
-                          setModalState(() => isEssential = v ?? false),
-                      title: const Text('Essential spending'),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: isEssential,
+                        onChanged: (bool? v) {
+                          onInputChanged();
+                          setModalState(() => isEssential = v ?? false);
+                        },
+                        title: const Text('Essential spending'),
+                      ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
+                    ],
+                  ),
                 ),
               ),
               actions: <Widget>[
@@ -65,11 +247,17 @@ class SpendingScreen extends StatelessWidget {
                 ),
                 FilledButton(
                   key: const Key('category_save_button'),
-                  onPressed: state.isSubmitting
+                  onPressed: submitting
                       ? null
                       : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
                           final name = nameController.text.trim();
-                          if (name.isEmpty) return;
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
                           final res = await state.submitCommand(
                             CreateSpendingCategoryCommand(
                               commandId: commandId,
@@ -78,8 +266,16 @@ class SpendingScreen extends StatelessWidget {
                             ),
                             successMessage: 'Category "$name" added.',
                           );
-                          if (res != null && dialogContext.mounted) {
+                          if (!dialogContext.mounted) return;
+                          if (res != null) {
                             Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Unable to add category.';
+                            });
                           }
                         },
                   child: const Text('Save'),
@@ -92,13 +288,931 @@ class SpendingScreen extends StatelessWidget {
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
+  Future<void> _showAddBillDialog(BuildContext context) async {
+    final formKey = GlobalKey<FormState>();
+    var kind = ObligationKind.bill;
+    var frequency = RecurrenceFrequency.monthly;
+    var commandId = state.nextCommandId();
+    var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 2,
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final nameController = controllers[0];
+            final amountController = controllers[1];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
+            return AlertDialog(
+              title: const Text('Add Bill / Commitment'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  onChanged: onInputChanged,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      TextFormField(
+                        key: const Key('bill_name_field'),
+                        controller: nameController,
+                        decoration: const InputDecoration(
+                          labelText: 'Bill name',
+                          helperText: 'Example: Rent, Meralco, Internet, Padala',
+                        ),
+                        validator: (String? v) => (v ?? '').trim().isEmpty
+                            ? 'Enter a bill name.'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<ObligationKind>(
+                        initialValue: kind,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Type'),
+                        items: const <DropdownMenuItem<ObligationKind>>[
+                          DropdownMenuItem(
+                            value: ObligationKind.bill,
+                            child: Text('Bill'),
+                          ),
+                          DropdownMenuItem(
+                            value: ObligationKind.rent,
+                            child: Text('Rent'),
+                          ),
+                          DropdownMenuItem(
+                            value: ObligationKind.subscription,
+                            child: Text('Subscription'),
+                          ),
+                          DropdownMenuItem(
+                            value: ObligationKind.padala,
+                            child: Text('Padala'),
+                          ),
+                          DropdownMenuItem(
+                            value: ObligationKind.debtInstallment,
+                            child: Text('Debt Installment'),
+                          ),
+                          DropdownMenuItem(
+                            value: ObligationKind.other,
+                            child: Text('Other'),
+                          ),
+                        ],
+                        onChanged: (ObligationKind? v) {
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => kind = v);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          ChoiceChip(
+                            label: const Text('Monthly'),
+                            selected: frequency == RecurrenceFrequency.monthly,
+                            onSelected: (_) {
+                              onInputChanged();
+                              setModalState(
+                                () => frequency = RecurrenceFrequency.monthly,
+                              );
+                            },
+                          ),
+                          ChoiceChip(
+                            label: const Text('One-time'),
+                            selected: frequency == RecurrenceFrequency.oneTime,
+                            onSelected: (_) {
+                              onInputChanged();
+                              setModalState(
+                                () => frequency = RecurrenceFrequency.oneTime,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        key: const Key('bill_amount_field'),
+                        controller: amountController,
+                        labelText: 'Due amount (PHP)',
+                        helperText: 'Creates a commitment only; zero cash effect.',
+                      ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  key: const Key('bill_save_button'),
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final amt =
+                              MoneyInputField.tryParse(amountController.text);
+                          if (amt == null) return;
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final schedule = frequency == RecurrenceFrequency.monthly
+                              ? RecurrenceSchedule(
+                                  frequency: RecurrenceFrequency.monthly,
+                                  anchorDate: state.evaluationDate,
+                                  nominalDay1: state.evaluationDate.day,
+                                )
+                              : RecurrenceSchedule(
+                                  frequency: RecurrenceFrequency.oneTime,
+                                  anchorDate: state.evaluationDate,
+                                );
+                          final result = await state.submitCommand(
+                            CreateObligationCommand(
+                              commandId: commandId,
+                              name: nameController.text.trim(),
+                              kind: kind,
+                              amount: amt,
+                              schedule: schedule,
+                              timezone: state.timezone,
+                              materializeCount:
+                                  frequency == RecurrenceFrequency.monthly ? 2 : 1,
+                            ),
+                            successMessage: 'Bill commitment added.',
+                          );
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
+                            Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Unable to create bill.';
+                            });
+                          }
+                        },
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showAddDebtDialog(BuildContext context) async {
     final bundle = state.bundle;
-    if (bundle == null) {
-      return const Center(child: CircularProgressIndicator());
+    if (bundle == null) return;
+
+    final formKey = GlobalKey<FormState>();
+    var isNewBorrowing = false;
+    String? disburseAccountId;
+    var commandId = state.nextCommandId();
+    var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 2,
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final nameController = controllers[0];
+            final principalController = controllers[1];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
+            return AlertDialog(
+              title: const Text('Add Debt'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  onChanged: onInputChanged,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          ChoiceChip(
+                            key: const Key('debt_mode_opening'),
+                            label: const Text('Existing Debt'),
+                            selected: !isNewBorrowing,
+                            onSelected: (_) {
+                              onInputChanged();
+                              setModalState(() {
+                                isNewBorrowing = false;
+                                disburseAccountId = null;
+                              });
+                            },
+                          ),
+                          ChoiceChip(
+                            key: const Key('debt_mode_borrow'),
+                            label: const Text('New Borrowing'),
+                            selected: isNewBorrowing,
+                            onSelected: (_) {
+                              onInputChanged();
+                              setModalState(() => isNewBorrowing = true);
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('debt_name_field'),
+                        controller: nameController,
+                        decoration:
+                            const InputDecoration(labelText: 'Debt / Loan name'),
+                        validator: (String? v) => (v ?? '').trim().isEmpty
+                            ? 'Enter a debt name.'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        key: const Key('debt_principal_field'),
+                        controller: principalController,
+                        labelText: 'Principal (PHP)',
+                        helperText: isNewBorrowing
+                            ? 'Increases debt; never counts as income.'
+                            : 'Records existing principal without creating cash.',
+                      ),
+                      if (isNewBorrowing &&
+                          bundle.snapshot.accounts.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 12),
+                        DropdownButtonFormField<String?>(
+                          initialValue: disburseAccountId,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Disburse to account (optional)',
+                          ),
+                          items: <DropdownMenuItem<String?>>[
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text('No cash disbursement'),
+                            ),
+                            ...bundle.snapshot.accounts.map(
+                              (a) => DropdownMenuItem<String?>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ),
+                          ],
+                          onChanged: (String? v) {
+                            onInputChanged();
+                            setModalState(() => disburseAccountId = v);
+                          },
+                        ),
+                      ],
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  key: const Key('debt_save_button'),
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final amt = MoneyInputField.tryParse(
+                            principalController.text,
+                          );
+                          if (amt == null) return;
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final CommandResult? result;
+                          if (!isNewBorrowing) {
+                            result = await state.submitCommand(
+                              RecognizeOpeningDebtCommand(
+                                commandId: commandId,
+                                name: nameController.text.trim(),
+                                openingPrincipal: amt,
+                                effectiveLocalDate: state.evaluationDate,
+                                timezone: state.timezone,
+                              ),
+                              successMessage: 'Opening debt recorded.',
+                            );
+                          } else {
+                            result = await state.submitCommand(
+                              BorrowMoneyCommand(
+                                commandId: commandId,
+                                name: nameController.text.trim(),
+                                principal: amt,
+                                disburseToAccountId: disburseAccountId,
+                                effectiveLocalDate: state.evaluationDate,
+                                timezone: state.timezone,
+                              ),
+                              successMessage:
+                                  'Borrowing ${amt.formatPhp()} recorded.',
+                            );
+                          }
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
+                            Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Unable to record debt.';
+                            });
+                          }
+                        },
+                  child: const Text('Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showReserveOrReleaseDialog(
+    BuildContext context, {
+    required ObligationOccurrenceProjection occurrence,
+    required String billName,
+    required bool isReserve,
+  }) async {
+    final bundle = state.bundle;
+    if (bundle == null) return;
+
+    final accounts = isReserve
+        ? bundle.snapshot.accounts.where((a) => a.isEligible).toList()
+        : bundle.snapshot.accounts
+            .where((a) => occurrence.reservedOnAccount(a.id).isPositive)
+            .toList();
+    if (accounts.isEmpty) {
+      await _showActionableNotice(
+        context,
+        dialogKey: const Key('commitments_no_eligible_accounts_dialog'),
+        title: isReserve ? 'No Eligible Accounts' : 'Nothing Set Aside',
+        message: isReserve
+            ? 'Setting aside money for a bill requires an eligible account. '
+                'Include an account in Safe-to-Spend under You > Your Money first.'
+            : 'This bill currently has no set-aside amount on any account.',
+      );
+      return;
     }
 
+    final formKey = GlobalKey<FormState>();
+    var accountId = accounts.first.id;
+    var commandId = state.nextCommandId();
+    var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 1,
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final amountController = controllers[0];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
+            return AlertDialog(
+              title: Text(
+                isReserve ? 'Set Aside — $billName' : 'Release — $billName',
+              ),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  onChanged: onInputChanged,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      DropdownButtonFormField<String>(
+                        initialValue: accountId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Account'),
+                        items: accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => accountId = v);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        key: Key(
+                          isReserve
+                              ? 'commitment_reserve_amount_field'
+                              : 'commitment_release_amount_field',
+                        ),
+                        controller: amountController,
+                        labelText: 'Amount (PHP)',
+                        helperText: isReserve
+                            ? 'Reserves eligible cash for this bill; zero cash effect.'
+                            : 'Releases reserved cash back to unassigned.',
+                      ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  key: Key(
+                    isReserve
+                        ? 'commitment_reserve_submit_button'
+                        : 'commitment_release_submit_button',
+                  ),
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final amount =
+                              MoneyInputField.tryParse(amountController.text);
+                          if (amount == null) return;
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final CommandResult? result;
+                          if (isReserve) {
+                            result = await state.submitCommand(
+                              ReserveForObligationCommand(
+                                commandId: commandId,
+                                occurrenceId: occurrence.occurrenceId,
+                                accountId: accountId,
+                                amount: amount,
+                                effectiveLocalDate: state.evaluationDate,
+                                timezone: state.timezone,
+                              ),
+                              successMessage:
+                                  'Set aside ${amount.formatPhp()} for $billName.',
+                            );
+                          } else {
+                            result = await state.submitCommand(
+                              ReleaseObligationReservationCommand(
+                                commandId: commandId,
+                                occurrenceId: occurrence.occurrenceId,
+                                accountId: accountId,
+                                amount: amount,
+                                effectiveLocalDate: state.evaluationDate,
+                                timezone: state.timezone,
+                              ),
+                              successMessage:
+                                  'Released ${amount.formatPhp()} from $billName.',
+                            );
+                          }
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
+                            Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Reservation update could not be completed.';
+                            });
+                          }
+                        },
+                  child: Text(isReserve ? 'Set Aside' : 'Release'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showPayBillDialog(
+    BuildContext context, {
+    required ObligationOccurrenceProjection occurrence,
+    required String billName,
+  }) async {
+    final bundle = state.bundle;
+    if (bundle == null || bundle.snapshot.accounts.isEmpty) return;
+
+    final formKey = GlobalKey<FormState>();
+    var accountId = bundle.snapshot.accounts.first.id;
+    var commandId = state.nextCommandId();
+    var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 1,
+          initialTexts: <String>[_formatEditablePhp(occurrence.unpaidAmount)],
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final amountController = controllers[0];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
+            return AlertDialog(
+              title: Text('Pay $billName'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  onChanged: onInputChanged,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Due ${occurrence.dueLocalDate} • '
+                        '${occurrence.unpaidAmount.formatPhp()} remaining',
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: accountId,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'Paying account'),
+                        items: bundle.snapshot.accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => accountId = v);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('commitment_pay_amount_field'),
+                        controller: amountController,
+                        keyboardType: TextInputType.text,
+                        decoration: InputDecoration(
+                          labelText: 'Payment amount (PHP)',
+                          helperText:
+                              'Partial payments allowed up to ${occurrence.unpaidAmount.formatPhp()}.',
+                          prefixText: '₱ ',
+                        ),
+                        validator: (String? value) {
+                          final baseError =
+                              MoneyInputField.validateInput(value);
+                          if (baseError != null) return baseError;
+                          final parsed = MoneyInputField.tryParse(value ?? '');
+                          if (parsed != null &&
+                              parsed > occurrence.unpaidAmount) {
+                            return 'Amount cannot exceed remaining unpaid '
+                                '(${occurrence.unpaidAmount.formatPhp()}).';
+                          }
+                          return null;
+                        },
+                      ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  key: const Key('commitment_pay_submit_button'),
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final amt =
+                              MoneyInputField.tryParse(amountController.text);
+                          if (amt == null || amt > occurrence.unpaidAmount) {
+                            return;
+                          }
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final result = await state.submitCommand(
+                            PayObligationCommand(
+                              commandId: commandId,
+                              occurrenceId: occurrence.occurrenceId,
+                              accountId: accountId,
+                              paidAmount: amt,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                            ),
+                            successMessage:
+                                'Paid ${amt.formatPhp()} toward $billName.',
+                          );
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
+                            Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Payment could not be completed.';
+                            });
+                          }
+                        },
+                  child: const Text('Pay'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _showRepayDebtDialog(
+    BuildContext context, {
+    required LiabilityProjection liability,
+  }) async {
+    final bundle = state.bundle;
+    if (bundle == null || bundle.snapshot.accounts.isEmpty) return;
+
+    final formKey = GlobalKey<FormState>();
+    var accountId = bundle.snapshot.accounts.first.id;
+    var commandId = state.nextCommandId();
+    var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
+
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 3,
+          initialTexts: const <String>['', '0', '0'],
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final principalController = controllers[0];
+            final interestController = controllers[1];
+            final feesController = controllers[2];
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
+            return AlertDialog(
+              title: Text('Repay ${liability.name}'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  onChanged: onInputChanged,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Outstanding principal: '
+                        '${liability.outstandingPrincipal.formatPhp()}',
+                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                            ),
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: accountId,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'Paying account'),
+                        items: bundle.snapshot.accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => accountId = v);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        key: const Key('repay_principal_field'),
+                        controller: principalController,
+                        labelText: 'Principal (PHP)',
+                        allowZero: true,
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        key: const Key('repay_interest_field'),
+                        controller: interestController,
+                        labelText: 'Interest (PHP)',
+                        allowZero: true,
+                      ),
+                      const SizedBox(height: 12),
+                      MoneyInputField(
+                        key: const Key('repay_fees_field'),
+                        controller: feesController,
+                        labelText: 'Fees (PHP)',
+                        allowZero: true,
+                      ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  key: const Key('repay_submit_button'),
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final principal = MoneyInputField.tryParse(
+                            principalController.text,
+                            allowZero: true,
+                          );
+                          final interest = MoneyInputField.tryParse(
+                            interestController.text,
+                            allowZero: true,
+                          );
+                          final fees = MoneyInputField.tryParse(
+                            feesController.text,
+                            allowZero: true,
+                          );
+                          if (principal == null ||
+                              interest == null ||
+                              fees == null) {
+                            return;
+                          }
+                          final total = principal + interest + fees;
+                          if (!total.isPositive) {
+                            setModalState(() {
+                              dialogError =
+                                  'Total payment must be greater than ₱0.00.';
+                            });
+                            return;
+                          }
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final result = await state.submitCommand(
+                            RepayDebtCommand(
+                              commandId: commandId,
+                              liabilityId: liability.liabilityId,
+                              accountId: accountId,
+                              totalCashPaid: total,
+                              principalAmount: principal,
+                              interestAmount: interest,
+                              feesAmount: fees,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                            ),
+                            successMessage:
+                                'Debt repayment ${total.formatPhp()} recorded.',
+                          );
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
+                            Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Repayment could not be recorded.';
+                            });
+                          }
+                        },
+                  child: const Text('Repay'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  List<Widget> _buildDailyExpensesTab(
+    BuildContext context,
+    BadyetProjectionBundle bundle,
+  ) {
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
     final categoriesById = <String, SpendingCategoryRecord>{
@@ -121,15 +1235,332 @@ class SpendingScreen extends StatelessWidget {
       }
     }
 
-    final padalaObligations = bundle.obligations.dueInWindowOccurrences
-        .where((occ) {
-      for (final t in bundle.snapshot.obligationTemplates) {
-        if (t.id == occ.templateId && t.kind == ObligationKind.padala) {
-          return true;
-        }
-      }
-      return false;
-    }).toList();
+    return <Widget>[
+      PaperCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              'Actual Expenditure',
+              style: textTheme.labelLarge?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Semantics(
+              label:
+                  'Total spending ${bundle.spending.totalExpenditure.formatPhp()}',
+              child: Text(
+                bundle.spending.totalExpenditure.formatPhp(),
+                key: const Key('spending_total_value'),
+                style: textTheme.headlineMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Unpaid bills, transfers, savings movements, and debt principal repayments are excluded.',
+              style: textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      PaperCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Essential Spending', style: textTheme.titleMedium),
+            const SizedBox(height: 8),
+            if (essentialEntries.isEmpty)
+              Text(
+                'No essential expenses in this window.',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              )
+            else
+              for (final e in essentialEntries)
+                KeyValueRow(
+                  label: categoriesById[e.key]?.name ?? e.key,
+                  subtitle: 'Essential',
+                  value: e.value.formatPhp(),
+                ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      PaperCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Non-Essential & Uncategorized', style: textTheme.titleMedium),
+            const SizedBox(height: 8),
+            if (nonEssentialEntries.isEmpty &&
+                bundle.spending.uncategorizedExpenditure.isZero)
+              Text(
+                'No non-essential expenses in this window.',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              )
+            else ...<Widget>[
+              for (final e in nonEssentialEntries)
+                KeyValueRow(
+                  label: categoriesById[e.key]?.name ?? e.key,
+                  subtitle: 'Non-essential',
+                  value: e.value.formatPhp(),
+                ),
+              if (!bundle.spending.uncategorizedExpenditure.isZero)
+                KeyValueRow(
+                  label: 'Uncategorized',
+                  value: bundle.spending.uncategorizedExpenditure.formatPhp(),
+                ),
+            ],
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      PaperCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Padala (Tracked Separately)', style: textTheme.titleMedium),
+            const SizedBox(height: 8),
+            if (padalaEntries.isEmpty)
+              Text(
+                'No Padala expenses in this window.',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              )
+            else
+              for (final e in padalaEntries)
+                KeyValueRow(
+                  label: categoriesById[e.key]?.name ?? e.key,
+                  subtitle: 'Padala',
+                  value: e.value.formatPhp(),
+                ),
+          ],
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _buildCommitmentsTab(
+    BuildContext context,
+    BadyetProjectionBundle bundle,
+  ) {
+    final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
+    final templatesById = <String, ObligationTemplateRecord>{
+      for (final t in bundle.snapshot.obligationTemplates) t.id: t,
+    };
+
+    final occurrences = bundle.obligations.occurrencesById.values.toList()
+      ..sort((a, b) {
+        final aSettled = a.unpaidAmount.isZero ? 1 : 0;
+        final bSettled = b.unpaidAmount.isZero ? 1 : 0;
+        if (aSettled != bSettled) return aSettled.compareTo(bSettled);
+        return a.dueLocalDate.compareTo(b.dueLocalDate);
+      });
+    final liabilities = bundle.debt.liabilitiesById.values.toList();
+
+    return <Widget>[
+      PaperCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text('Commitments Overview', style: textTheme.titleMedium),
+            const SizedBox(height: 8),
+            KeyValueRow(
+              label: 'Unpaid bills in window',
+              value: bundle.obligations.totalUnpaidInWindow.formatPhp(),
+              bold: true,
+            ),
+            KeyValueRow(
+              label: 'Set aside for bills (R)',
+              value: bundle.obligations.totalReserved.formatPhp(),
+            ),
+            KeyValueRow(
+              label: 'Total outstanding debt',
+              value: bundle.debt.totalOutstandingDebt.formatPhp(),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: <Widget>[
+          FilledButton.tonalIcon(
+            key: const Key('commitments_add_bill_btn'),
+            onPressed: state.isReadOnlyRecovery
+                ? null
+                : () => _showAddBillDialog(context),
+            icon: const Icon(Icons.add),
+            label: const Text('Add Bill'),
+          ),
+          OutlinedButton.icon(
+            key: const Key('commitments_add_debt_btn'),
+            onPressed: state.isReadOnlyRecovery
+                ? null
+                : () => _showAddDebtDialog(context),
+            icon: const Icon(Icons.account_balance_outlined),
+            label: const Text('Add Debt'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 16),
+      Text('Bills & Obligations', style: textTheme.titleMedium),
+      const SizedBox(height: 8),
+      if (occurrences.isEmpty)
+        PaperCard(
+          child: Text(
+            'No bills or obligations recorded yet.',
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        )
+      else
+        for (final occ in occurrences) ...<Widget>[
+          Builder(
+            builder: (BuildContext ctx) {
+              final billName =
+                  templatesById[occ.templateId]?.name ?? occ.occurrenceKey;
+              final statusLabel = switch (occ.status) {
+                ObligationStatus.unpaid => 'Unpaid',
+                ObligationStatus.partial => 'Partial',
+                ObligationStatus.settled => 'Settled',
+              };
+              return PaperCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    KeyValueRow(
+                      label: billName,
+                      subtitle:
+                          'Due ${occ.dueLocalDate} • $statusLabel • '
+                          'Paid ${occ.paidAmount.formatPhp()} of ${occ.dueAmount.formatPhp()}',
+                      value: occ.unpaidAmount.formatPhp(),
+                      bold: occ.unpaidAmount.isPositive,
+                    ),
+                    if (occ.totalReserved.isPositive)
+                      KeyValueRow(
+                        label: 'Set aside',
+                        value: occ.totalReserved.formatPhp(),
+                      ),
+                    if (occ.unpaidAmount.isPositive &&
+                        !state.isReadOnlyRecovery) ...<Widget>[
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: <Widget>[
+                          OutlinedButton(
+                            key: Key('commitment_reserve_${occ.occurrenceId}'),
+                            onPressed: () => _showReserveOrReleaseDialog(
+                              ctx,
+                              occurrence: occ,
+                              billName: billName,
+                              isReserve: true,
+                            ),
+                            child: const Text('Set aside'),
+                          ),
+                          if (occ.totalReserved.isPositive)
+                            TextButton(
+                              key: Key(
+                                'commitment_release_${occ.occurrenceId}',
+                              ),
+                              onPressed: () => _showReserveOrReleaseDialog(
+                                ctx,
+                                occurrence: occ,
+                                billName: billName,
+                                isReserve: false,
+                              ),
+                              child: const Text('Release'),
+                            ),
+                          FilledButton.tonal(
+                            key: Key('commitment_pay_${occ.occurrenceId}'),
+                            onPressed: bundle.snapshot.accounts.isEmpty
+                                ? null
+                                : () => _showPayBillDialog(
+                                      ctx,
+                                      occurrence: occ,
+                                      billName: billName,
+                                    ),
+                            child: const Text('Pay'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+      const SizedBox(height: 12),
+      Text('Debts & Loans', style: textTheme.titleMedium),
+      const SizedBox(height: 8),
+      if (liabilities.isEmpty)
+        PaperCard(
+          child: Text(
+            'No debts recorded yet.',
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        )
+      else
+        for (final loan in liabilities) ...<Widget>[
+          PaperCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                KeyValueRow(
+                  label: loan.name,
+                  subtitle: loan.lenderName,
+                  value: loan.outstandingPrincipal.formatPhp(),
+                  bold: loan.outstandingPrincipal.isPositive,
+                ),
+                if (loan.outstandingPrincipal.isPositive &&
+                    !state.isReadOnlyRecovery &&
+                    bundle.snapshot.accounts.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    key: Key('commitment_repay_${loan.liabilityId}'),
+                    onPressed: () => _showRepayDebtDialog(
+                      context,
+                      liability: loan,
+                    ),
+                    child: const Text('Repay Debt'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bundle = state.bundle;
+    if (bundle == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    final textTheme = Theme.of(context).textTheme;
+    final tokens = BadyetPaperTokens.of(context);
+    final activeTab = state.spendingTabIndex;
 
     return ListView(
       key: const Key('spending_screen_list'),
@@ -157,166 +1588,99 @@ class SpendingScreen extends StatelessWidget {
                 ),
               ],
             ),
-            OutlinedButton.icon(
-              key: const Key('spending_add_category_btn'),
-              onPressed: state.isReadOnlyRecovery
-                  ? null
-                  : () => _showCreateCategoryDialog(context),
-              icon: const Icon(Icons.add),
-              label: const Text('Category'),
+            TextButton.icon(
+              key: const Key('spending_categories_btn'),
+              onPressed: () => _showCategoriesSheet(context),
+              icon: const Icon(Icons.label_outline, size: 18),
+              label: const Text('Categories'),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        PaperCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        Container(
+          key: const Key('spending_tab_switcher'),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: tokens.rulingColor, width: 1),
+            ),
+          ),
+          child: Row(
             children: <Widget>[
-              Text(
-                'Actual Expenditure',
-                style: textTheme.labelLarge?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+              Expanded(
+                child: _InlineTabButton(
+                  key: const Key('spending_tab_daily_expenses'),
+                  label: 'Daily Expenses',
+                  selected: activeTab == 0,
+                  onTap: () => state.setSpendingTabIndex(0),
                 ),
               ),
-              const SizedBox(height: 4),
-              Semantics(
-                label:
-                    'Total spending ${bundle.spending.totalExpenditure.formatPhp()}',
-                child: Text(
-                  bundle.spending.totalExpenditure.formatPhp(),
-                  key: const Key('spending_total_value'),
-                  style: textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Transfers, savings movements, and debt principal repayments are excluded.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+              Expanded(
+                child: _InlineTabButton(
+                  key: const Key('spending_tab_commitments'),
+                  label: 'Commitments',
+                  selected: activeTab == 1,
+                  onTap: () => state.setSpendingTabIndex(1),
                 ),
               ),
             ],
           ),
         ),
         const SizedBox(height: 12),
-        PaperCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('Essential Spending', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
-              if (essentialEntries.isEmpty)
-                Text(
-                  'No essential expenses in this window.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else
-                for (final e in essentialEntries)
-                  KeyValueRow(
-                    label: categoriesById[e.key]?.name ?? e.key,
-                    subtitle: 'Essential',
-                    value: e.value.formatPhp(),
-                  ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        PaperCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('Non-Essential & Uncategorized', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
-              if (nonEssentialEntries.isEmpty &&
-                  bundle.spending.uncategorizedExpenditure.isZero)
-                Text(
-                  'No non-essential expenses in this window.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else ...<Widget>[
-                for (final e in nonEssentialEntries)
-                  KeyValueRow(
-                    label: categoriesById[e.key]?.name ?? e.key,
-                    subtitle: 'Non-essential',
-                    value: e.value.formatPhp(),
-                  ),
-                if (!bundle.spending.uncategorizedExpenditure.isZero)
-                  KeyValueRow(
-                    label: 'Uncategorized',
-                    value: bundle.spending.uncategorizedExpenditure.formatPhp(),
-                  ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        PaperCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('Padala (Tracked Separately)', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
-              if (padalaEntries.isEmpty && padalaObligations.isEmpty)
-                Text(
-                  'No Padala entries in this window.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else ...<Widget>[
-                for (final e in padalaEntries)
-                  KeyValueRow(
-                    label: categoriesById[e.key]?.name ?? e.key,
-                    subtitle: 'Padala expense',
-                    value: e.value.formatPhp(),
-                  ),
-                for (final occ in padalaObligations)
-                  KeyValueRow(
-                    label: 'Padala commitment (${occ.dueLocalDate})',
-                    subtitle: 'Paid ${occ.paidAmount.formatPhp()} of ${occ.dueAmount.formatPhp()}',
-                    value: occ.unpaidAmount.formatPhp(),
-                  ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        PaperCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text('Spending Categories', style: textTheme.titleMedium),
-              const SizedBox(height: 8),
-              if (bundle.snapshot.spendingCategories.isEmpty)
-                Text(
-                  'No custom categories yet.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                )
-              else
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: <Widget>[
-                    for (final c in bundle.snapshot.spendingCategories)
-                      Chip(
-                        label: Text(
-                          c.isEssential ? '${c.name} • Essential' : c.name,
-                        ),
-                      ),
-                  ],
-                ),
-            ],
-          ),
-        ),
+        if (activeTab == 0)
+          ..._buildDailyExpensesTab(context, bundle)
+        else
+          ..._buildCommitmentsTab(context, bundle),
       ],
+    );
+  }
+}
+
+class _InlineTabButton extends StatelessWidget {
+  const _InlineTabButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = BadyetPaperTokens.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? tokens.highlightWash : Colors.transparent,
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? tokens.primaryInk : Colors.transparent,
+                width: 2,
+              ),
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            softWrap: true,
+            style: textTheme.labelLarge?.copyWith(
+              color: selected ? tokens.primaryInk : tokens.mutedInk,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

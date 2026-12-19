@@ -40,12 +40,30 @@ class _BadyetShellState extends State<BadyetShell> {
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _selectedIndex);
+    widget.state.requestedShellTab.addListener(_handleRequestedShellTab);
+  }
+
+  @override
+  void didUpdateWidget(covariant BadyetShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state != widget.state) {
+      oldWidget.state.requestedShellTab.removeListener(_handleRequestedShellTab);
+      widget.state.requestedShellTab.addListener(_handleRequestedShellTab);
+    }
   }
 
   @override
   void dispose() {
+    widget.state.requestedShellTab.removeListener(_handleRequestedShellTab);
     _pageController.dispose();
     super.dispose();
+  }
+
+  void _handleRequestedShellTab() {
+    final target = widget.state.requestedShellTab.value;
+    if (target == null) return;
+    widget.state.consumeRequestedShellTab();
+    _selectTab(target);
   }
 
   void _selectTab(int index) {
