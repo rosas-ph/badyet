@@ -264,134 +264,6 @@ class YouScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _showBalanceCheckDialog(
-    BuildContext context, {
-    required AccountBalanceProjection account,
-  }) async {
-    final formKey = GlobalKey<FormState>();
-    var commandId = state.nextCommandId();
-    var submitting = false;
-    var hadFailure = false;
-    String? dialogError;
-
-    await showPaperDialog<void>(
-      context: context,
-      builder: (BuildContext dialogContext) {
-        return FormDialogHost(
-          controllerCount: 1,
-          builder: (
-            BuildContext ctx,
-            List<TextEditingController> controllers,
-            StateSetter setModalState,
-          ) {
-            final observedController = controllers[0];
-            void onInputChanged() {
-              if (hadFailure) {
-                commandId = state.nextCommandId();
-                hadFailure = false;
-              }
-              if (dialogError != null) {
-                setModalState(() => dialogError = null);
-              }
-            }
-
-            return AlertDialog(
-              title: Text('Balance Check — ${account.accountName}'),
-              content: SingleChildScrollView(
-                child: Form(
-                  key: formKey,
-                  onChanged: onInputChanged,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        'Recorded balance: ${account.derivedBalance.formatPhp()}',
-                        style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                              color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                            ),
-                      ),
-                      const SizedBox(height: 12),
-                      MoneyInputField(
-                        key: const Key('reconcile_observed_field'),
-                        controller: observedController,
-                        labelText: 'Actual observed balance (PHP)',
-                        helperText:
-                            'Posts an explicit adjustment without counting as income or spending.',
-                        allowZero: true,
-                        allowNegative: true,
-                      ),
-                      if (dialogError != null)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(
-                            dialogError!,
-                            key: const Key('dialog_error_message'),
-                            style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                                  color: Theme.of(ctx).colorScheme.error,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              actions: <Widget>[
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  key: const Key('reconcile_submit_button'),
-                  onPressed: submitting
-                      ? null
-                      : () async {
-                          if (!(formKey.currentState?.validate() ?? false)) {
-                            return;
-                          }
-                          final observed = MoneyInputField.tryParse(
-                            observedController.text,
-                            allowZero: true,
-                            allowNegative: true,
-                          );
-                          if (observed == null) return;
-                          setModalState(() {
-                            submitting = true;
-                            dialogError = null;
-                          });
-                          final result = await state.submitCommand(
-                            ReconcileBalanceCommand(
-                              commandId: commandId,
-                              accountId: account.accountId,
-                              observedBalance: observed,
-                              effectiveLocalDate: state.evaluationDate,
-                              timezone: state.timezone,
-                            ),
-                            successMessage: 'Balance check recorded.',
-                          );
-                          if (!dialogContext.mounted) return;
-                          if (result != null) {
-                            Navigator.of(dialogContext).pop();
-                          } else {
-                            setModalState(() {
-                              submitting = false;
-                              hadFailure = true;
-                              dialogError = state.lastErrorMessage ??
-                                  'Balance check could not be recorded.';
-                            });
-                          }
-                        },
-                  child: const Text('Save Check'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
   Future<void> _showConfigureRhythmDialog(BuildContext context) async {
     var frequency = RecurrenceFrequency.twiceMonthly;
     final commandId = state.nextCommandId();
@@ -513,6 +385,34 @@ class YouScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _confirmAndEditPersonalName(BuildContext context) async {
+    final confirmed = await showPaperDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          key: const Key('you_edit_name_confirm_dialog'),
+          title: const Text('Change display name?'),
+          content: const Text(
+            'Do you want to change your display name stored on this device?',
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const Key('you_edit_name_confirm_btn'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Continue'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !context.mounted) return;
+    await _showPersonalNameDialog(context);
   }
 
   Future<void> _showPersonalNameDialog(BuildContext context) async {
@@ -829,17 +729,24 @@ class YouScreen extends StatelessWidget {
           committedRevision: bundle.committedRevision,
         ),
         const SizedBox(height: 14),
-        // 1. Identity block below page header
+        // 1. Tappable identity block below page header
         PaperCard(
           key: const Key('you_identity_header'),
           padding: const EdgeInsets.only(bottom: 4),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  Expanded(
+              Semantics(
+                button: true,
+                label: 'Change display name',
+                child: InkWell(
+                  key: const Key('you_display_name_tap'),
+                  borderRadius: BorderRadius.circular(6),
+                  splashColor: tokens.highlightWash,
+                  highlightColor: Colors.transparent,
+                  onTap: () => _confirmAndEditPersonalName(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 2),
                     child: Text(
                       displayNameText,
                       key: const Key('you_display_name'),
@@ -848,13 +755,7 @@ class YouScreen extends StatelessWidget {
                       ),
                     ),
                   ),
-                  PaperHeaderIconButton(
-                    key: const Key('you_edit_name_btn'),
-                    icon: Icons.edit_outlined,
-                    tooltip: 'Edit display name',
-                    onPressed: () => _showPersonalNameDialog(context),
-                  ),
-                ],
+                ),
               ),
               if (state.journalingSinceLabel != null)
                 Text(
@@ -874,62 +775,82 @@ class YouScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const PaperSectionHeader(title: 'Your Money'),
+              PaperSectionHeader(
+                title: 'Your Money',
+                trailing: Flexible(
+                  fit: FlexFit.tight,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Text(
+                      'Include in Safe-to-Spend',
+                      key: const Key('you_sts_column_header'),
+                      textAlign: TextAlign.right,
+                      softWrap: true,
+                      style: textTheme.labelSmall?.copyWith(
+                        color: tokens.mutedInk,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               const SizedBox(height: 12),
               for (final acc in bundle.replay.accountsById.values) ...<Widget>[
-                KeyValueRow(
-                  label: acc.accountName,
-                  value: acc.derivedBalance.formatPhp(),
-                  bold: true,
-                ),
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: <Widget>[
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        Flexible(
-                          child: Text(
-                            'Include in Safe-to-Spend',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: tokens.mutedInk,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        PaperSlimSwitch(
-                          key: Key('you_eligibility_switch_${acc.accountId}'),
-                          value: acc.isEligible,
-                          onChanged: state.isReadOnlyRecovery
-                              ? null
-                              : (bool nextEligible) =>
-                                  _confirmAndChangeEligibility(
-                                    context,
-                                    account: acc,
-                                    nextEligible: nextEligible,
-                                  ),
-                        ),
-                      ],
-                    ),
-                    PaperInkButton(
-                      key: Key('you_balance_check_${acc.accountId}'),
-                      label: 'Balance check',
-                      variant: PaperButtonVariant.tertiary,
-                      onPressed: state.isReadOnlyRecovery
-                          ? null
-                          : () => _showBalanceCheckDialog(
-                                context,
-                                account: acc,
+                Padding(
+                  key: Key('you_account_row_${acc.accountId}'),
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Text(
+                              acc.accountName,
+                              key: Key('you_account_name_${acc.accountId}'),
+                              softWrap: true,
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: tokens.primaryInk,
+                                fontWeight: FontWeight.w500,
                               ),
-                    ),
-                  ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              acc.derivedBalance.formatPhp(),
+                              key: Key('you_account_balance_${acc.accountId}'),
+                              style: textTheme.titleMedium?.copyWith(
+                                color: acc.derivedBalance.isNegative
+                                    ? Theme.of(context).colorScheme.error
+                                    : tokens.primaryInk,
+                                fontWeight: FontWeight.w500,
+                                fontFeatures: const <FontFeature>[
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      PaperSlimSwitch(
+                        key: Key('you_eligibility_switch_${acc.accountId}'),
+                        value: acc.isEligible,
+                        onChanged: state.isReadOnlyRecovery
+                            ? null
+                            : (bool nextEligible) =>
+                                _confirmAndChangeEligibility(
+                                  context,
+                                  account: acc,
+                                  nextEligible: nextEligible,
+                                ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 4),
               ],
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               PaperInkButton(
                 label: 'Add Account',
                 variant: PaperButtonVariant.secondary,
@@ -1203,12 +1124,6 @@ class _PaperThemeRow extends StatelessWidget {
           decoration: BoxDecoration(
             color: activeTokens.secondarySurface,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: isSelected
-                  ? activeTokens.functionalAccent
-                  : activeTokens.rulingColor,
-              width: isSelected ? 1.5 : 1,
-            ),
           ),
           child: Row(
             children: <Widget>[
@@ -1282,12 +1197,6 @@ class _StickyNotesThemeGroup extends StatelessWidget {
       decoration: BoxDecoration(
         color: activeTokens.secondarySurface,
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: _isAnyStickyActive
-              ? activeTokens.functionalAccent
-              : activeTokens.rulingColor,
-          width: _isAnyStickyActive ? 1.5 : 1,
-        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

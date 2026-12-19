@@ -879,196 +879,202 @@ class GoalsScreen extends StatelessWidget {
     final canReassignAccount = bundle.snapshot.savingsFunds.isNotEmpty &&
         bundle.snapshot.accounts.length >= 2;
 
-    return ListView(
-      key: const Key('goals_screen_list'),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+    return Stack(
       children: <Widget>[
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+        ListView(
+          key: const Key('goals_screen_list'),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
           children: <Widget>[
-            Expanded(
-              child: Text('Goals', style: textTheme.headlineSmall),
-            ),
-            if (!state.isReadOnlyRecovery &&
-                (canMovePurpose || canReassignAccount))
-              SizedBox(
-                width: 44,
-                height: 44,
-                child: PopupMenuButton<String>(
-                  key: const Key('goals_overflow_menu'),
-                  tooltip: 'More goal actions',
-                  padding: EdgeInsets.zero,
-                  icon: Icon(
-                    Icons.more_vert,
-                    size: 22,
-                    color: tokens.secondaryInk,
-                  ),
-                  onSelected: (String action) {
-                    if (action == 'move') {
-                      _showMoveBetweenFundsDialog(context);
-                    } else if (action == 'reassign') {
-                      _showReassignAccountDialog(context);
-                    }
-                  },
-                  itemBuilder: (BuildContext ctx) => <PopupMenuEntry<String>>[
-                    if (canMovePurpose)
-                      const PopupMenuItem<String>(
-                        value: 'move',
-                        child: Text('Move Purpose'),
-                      ),
-                    if (canReassignAccount)
-                      const PopupMenuItem<String>(
-                        value: 'reassign',
-                        child: Text('Reassign Account'),
-                      ),
-                  ],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Expanded(
+                  child: Text('Goals', style: textTheme.headlineSmall),
                 ),
+                if (!state.isReadOnlyRecovery &&
+                    (canMovePurpose || canReassignAccount))
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: PopupMenuButton<String>(
+                      key: const Key('goals_overflow_menu'),
+                      tooltip: 'More goal actions',
+                      padding: EdgeInsets.zero,
+                      icon: Icon(
+                        Icons.more_vert,
+                        size: 22,
+                        color: tokens.secondaryInk,
+                      ),
+                      onSelected: (String action) {
+                        if (action == 'move') {
+                          _showMoveBetweenFundsDialog(context);
+                        } else if (action == 'reassign') {
+                          _showReassignAccountDialog(context);
+                        }
+                      },
+                      itemBuilder: (BuildContext ctx) =>
+                          <PopupMenuEntry<String>>[
+                        if (canMovePurpose)
+                          const PopupMenuItem<String>(
+                            value: 'move',
+                            child: Text('Move Purpose'),
+                          ),
+                        if (canReassignAccount)
+                          const PopupMenuItem<String>(
+                            value: 'reassign',
+                            child: Text('Reassign Account'),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+            CommittedRevisionTag(
+              key: const Key('goals_revision_tag'),
+              committedRevision: bundle.committedRevision,
+            ),
+            const SizedBox(height: 16),
+            PaperCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const PaperSectionHeader(title: 'Savings Summary'),
+                  const SizedBox(height: 10),
+                  KeyValueRow(
+                    key: const Key('goals_total_saved_row'),
+                    label: 'Total saved',
+                    value: bundle.funding.totalAllocated.formatPhp(),
+                    bold: true,
+                  ),
+                  KeyValueRow(
+                    key: const Key('goals_saved_eligible_row'),
+                    label: 'Saved in eligible accounts',
+                    value: bundle.funding.totalEligibleFundClaims.formatPhp(),
+                  ),
+                  if (!bundle.funding.totalIneligibleFundClaims.isZero)
+                    KeyValueRow(
+                      label: 'In excluded accounts',
+                      value:
+                          bundle.funding.totalIneligibleFundClaims.formatPhp(),
+                      valueColor: tokens.expectedColor,
+                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Organizes existing money without changing account balances.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: tokens.mutedInk,
+                    ),
+                  ),
+                ],
               ),
+            ),
+            const SizedBox(height: 28),
+            if (bundle.funding.fundsById.isEmpty)
+              PaperCard(
+                child: Text(
+                  'No savings goals yet. Create one to set aside money for a specific purpose.',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: tokens.mutedInk,
+                  ),
+                ),
+              )
+            else
+              for (final fund in bundle.funding.fundsById.values) ...<Widget>[
+                PaperCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      KeyValueRow(
+                        label: fund.name,
+                        subtitle: fund.activeTarget == null
+                            ? 'No target set'
+                            : 'Target ${fund.activeTarget!.targetAmount.formatPhp()}'
+                                '${fund.activeTarget!.targetLocalDate == null ? '' : ' by ${BadyetDateFormatting.formatShortDate(fund.activeTarget!.targetLocalDate!)}'}',
+                        value: fund.totalAllocated.formatPhp(),
+                        bold: true,
+                      ),
+                      if (fund.activeTarget != null &&
+                          fund.activeTarget!.targetAmount.centavos >
+                              0) ...<Widget>[
+                        const SizedBox(height: 6),
+                        PaperProgressRule(
+                          key: Key('goals_progress_rule_${fund.fundId}'),
+                          progress: fund.totalAllocated.centavos /
+                              fund.activeTarget!.targetAmount.centavos,
+                        ),
+                        const SizedBox(height: 4),
+                      ],
+                      if (fund.allocatedByAccountId.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 6),
+                        for (final entry in fund.allocatedByAccountId.entries)
+                          KeyValueRow(
+                            label: accountsById[entry.key] ?? entry.key,
+                            value: entry.value.formatPhp(),
+                            leadingMarker: '·',
+                            indent: 12,
+                          ),
+                      ],
+                      if (!state.isReadOnlyRecovery) ...<Widget>[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: <Widget>[
+                            PaperInkButton(
+                              key: Key('goals_allocate_${fund.fundId}'),
+                              label: 'Allocate',
+                              variant: PaperButtonVariant.secondary,
+                              onPressed: () => _showAllocateOrReleaseDialog(
+                                context,
+                                fund: fund,
+                                isAllocate: true,
+                              ),
+                            ),
+                            if (fund.totalAllocated.isPositive)
+                              PaperInkButton(
+                                key: Key('goals_release_${fund.fundId}'),
+                                label: 'Release',
+                                variant: PaperButtonVariant.tertiary,
+                                onPressed: () => _showAllocateOrReleaseDialog(
+                                  context,
+                                  fund: fund,
+                                  isAllocate: false,
+                                ),
+                              ),
+                            PaperInkButton(
+                              key: Key('goals_set_target_${fund.fundId}'),
+                              label: 'Set Target',
+                              variant: PaperButtonVariant.tertiary,
+                              onPressed: () =>
+                                  _showSetTargetDialog(context, fund),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
           ],
         ),
-        CommittedRevisionTag(
-          key: const Key('goals_revision_tag'),
-          committedRevision: bundle.committedRevision,
-        ),
-        const SizedBox(height: 16),
-        PaperCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              const PaperSectionHeader(title: 'Savings Summary'),
-              const SizedBox(height: 10),
-              KeyValueRow(
-                label: 'Total saved',
-                value: bundle.funding.totalAllocated.formatPhp(),
-                bold: true,
-              ),
-              KeyValueRow(
-                label: 'Saved in eligible accounts',
-                value: bundle.funding.totalEligibleFundClaims.formatPhp(),
-                leadingMarker: '·',
-                indent: 12,
-              ),
-              if (!bundle.funding.totalIneligibleFundClaims.isZero)
-                KeyValueRow(
-                  label: 'In excluded accounts',
-                  value: bundle.funding.totalIneligibleFundClaims.formatPhp(),
-                  leadingMarker: '·',
-                  indent: 12,
-                  valueColor: tokens.expectedColor,
-                ),
-              const SizedBox(height: 6),
-              Text(
-                'Organizes existing money without changing account balances.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: tokens.mutedInk,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            PaperInkButton(
+        Positioned(
+          left: 16,
+          right: 16,
+          bottom: 14,
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: PaperInkButton(
               key: const Key('goals_new_fund_btn'),
               label: 'New Fund',
-              icon: Icons.add,
               variant: PaperButtonVariant.primary,
               onPressed: state.isReadOnlyRecovery
                   ? null
                   : () => _showCreateFundDialog(context),
             ),
-          ],
+          ),
         ),
-        const SizedBox(height: 28),
-        if (bundle.funding.fundsById.isEmpty)
-          PaperCard(
-            child: Text(
-              'No savings goals yet. Create one to set aside money for a specific purpose.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: tokens.mutedInk,
-              ),
-            ),
-          )
-        else
-          for (final fund in bundle.funding.fundsById.values) ...<Widget>[
-            PaperCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  KeyValueRow(
-                    label: fund.name,
-                    subtitle: fund.activeTarget == null
-                        ? 'No target set'
-                        : 'Target ${fund.activeTarget!.targetAmount.formatPhp()}'
-                            '${fund.activeTarget!.targetLocalDate == null ? '' : ' by ${BadyetDateFormatting.formatShortDate(fund.activeTarget!.targetLocalDate!)}'}',
-                    value: fund.totalAllocated.formatPhp(),
-                    bold: true,
-                  ),
-                  if (fund.activeTarget != null &&
-                      fund.activeTarget!.targetAmount.centavos > 0) ...<Widget>[
-                    const SizedBox(height: 6),
-                    PaperProgressRule(
-                      key: Key('goals_progress_rule_${fund.fundId}'),
-                      progress: fund.totalAllocated.centavos /
-                          fund.activeTarget!.targetAmount.centavos,
-                    ),
-                    const SizedBox(height: 4),
-                  ],
-                  if (fund.allocatedByAccountId.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 6),
-                    for (final entry in fund.allocatedByAccountId.entries)
-                      KeyValueRow(
-                        label: accountsById[entry.key] ?? entry.key,
-                        value: entry.value.formatPhp(),
-                        leadingMarker: '·',
-                        indent: 12,
-                      ),
-                  ],
-                  if (!state.isReadOnlyRecovery) ...<Widget>[
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: <Widget>[
-                        PaperInkButton(
-                          key: Key('goals_allocate_${fund.fundId}'),
-                          label: 'Allocate',
-                          variant: PaperButtonVariant.secondary,
-                          onPressed: () => _showAllocateOrReleaseDialog(
-                            context,
-                            fund: fund,
-                            isAllocate: true,
-                          ),
-                        ),
-                        if (fund.totalAllocated.isPositive)
-                          PaperInkButton(
-                            key: Key('goals_release_${fund.fundId}'),
-                            label: 'Release',
-                            variant: PaperButtonVariant.tertiary,
-                            onPressed: () => _showAllocateOrReleaseDialog(
-                              context,
-                              fund: fund,
-                              isAllocate: false,
-                            ),
-                          ),
-                        PaperInkButton(
-                          key: Key('goals_set_target_${fund.fundId}'),
-                          label: 'Set Target',
-                          variant: PaperButtonVariant.tertiary,
-                          onPressed: () => _showSetTargetDialog(context, fund),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
       ],
     );
   }

@@ -424,10 +424,11 @@ void main() {
           matching: find.byType(Scrollable),
         );
 
-        // CR-2: Identity Header at very top (Display Name + inline edit icon + Journaling since; no full-width Edit Name button).
+        // CR-2 + updated You: 'You' header above tappable display name (no edit pencil icon).
+        expect(find.byKey(const Key('you_page_title')), findsOneWidget);
         expect(find.byKey(const Key('you_identity_header')), findsOneWidget);
         expect(find.byKey(const Key('you_display_name')), findsOneWidget);
-        expect(find.byKey(const Key('you_edit_name_btn')), findsOneWidget);
+        expect(find.byKey(const Key('you_edit_name_btn')), findsNothing);
         expect(find.byKey(const Key('you_journaling_since')), findsOneWidget);
         expect(find.text('Edit Name'), findsNothing);
 
@@ -439,16 +440,23 @@ void main() {
             .dy;
         expect(identityY, lessThan(yourMoneyY));
 
-        // Inline edit icon updates display name.
-        await tester.tap(find.byKey(const Key('you_edit_name_btn')));
+        // Tapping user's name opens confirmation dialog before editing display name.
+        await tester.tap(find.byKey(const Key('you_display_name_tap')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('you_edit_name_confirm_dialog')),
+          findsOneWidget,
+        );
+        await tester.tap(find.byKey(const Key('you_edit_name_confirm_btn')));
         await tester.pumpAndSettle();
         await tester.enterText(find.byType(TextField), 'Maria');
         await tester.tap(find.text('Save'));
         await tester.pumpAndSettle();
         expect(find.text('Maria'), findsOneWidget);
 
-        // CR-2: Account row shows 'Include in Safe-to-Spend' once (no duplicate subtitle).
+        // Single 'Include in Safe-to-Spend' header on right of Your Money (no repeated row labels).
         expect(find.text('Include in Safe-to-Spend'), findsOneWidget);
+        expect(find.byKey(const Key('you_sts_column_header')), findsOneWidget);
         expect(find.text('Included in Safe-to-Spend'), findsNothing);
         expect(find.text('Excluded from Safe-to-Spend'), findsNothing);
 

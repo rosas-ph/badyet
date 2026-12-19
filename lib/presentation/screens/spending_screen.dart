@@ -7,6 +7,7 @@ import '../state/badyet_app_state.dart';
 import '../theme/badyet_paper_theme.dart';
 import '../widgets/date_formatting.dart';
 import '../widgets/form_dialog_host.dart';
+import '../widgets/ledger_dialogs.dart';
 import '../widgets/money_input_field.dart';
 import '../widgets/paper_components.dart';
 import '../widgets/status_banners.dart';
@@ -1036,6 +1037,232 @@ class SpendingScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _showSelectAndPayBillDialog(BuildContext context) async {
+    final bundle = state.bundle;
+    if (bundle == null || bundle.snapshot.accounts.isEmpty) {
+      await _showActionableNotice(
+        context,
+        dialogKey: const Key('commitments_no_accounts_dialog'),
+        title: 'No Accounts Available',
+        message: 'Add an account in You > Your Money before paying a bill.',
+      );
+      return;
+    }
+
+    final unpaidOccs = bundle.obligations.occurrencesById.values
+        .where((o) => o.unpaidAmount.isPositive)
+        .toList()
+      ..sort((a, b) => a.dueLocalDate.compareTo(b.dueLocalDate));
+
+    if (unpaidOccs.isEmpty) {
+      await _showActionableNotice(
+        context,
+        dialogKey: const Key('commitments_no_unpaid_bills_dialog'),
+        title: 'No Unpaid Bills',
+        message: 'You have no unpaid bills right now. Tap Add Bill to add one.',
+      );
+      return;
+    }
+
+    final templatesById = <String, ObligationTemplateRecord>{
+      for (final t in bundle.snapshot.obligationTemplates) t.id: t,
+    };
+    final refYear = bundle.context.evaluationDate.year;
+    final formKey = GlobalKey<FormState>();
+    var occId = unpaidOccs.first.occurrenceId;
+    var accountId = bundle.snapshot.accounts.first.id;
+    var commandId = state.nextCommandId();
+    var submitting = false;
+    var hadFailure = false;
+    String? dialogError;
+
+    await showPaperDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return FormDialogHost(
+          controllerCount: 1,
+          initialTexts: <String>[
+            _formatEditablePhp(unpaidOccs.first.unpaidAmount),
+          ],
+          builder: (
+            BuildContext ctx,
+            List<TextEditingController> controllers,
+            StateSetter setModalState,
+          ) {
+            final amountController = controllers[0];
+            final selectedOcc = unpaidOccs.firstWhere(
+              (o) => o.occurrenceId == occId,
+              orElse: () => unpaidOccs.first,
+            );
+            final selectedBillName =
+                templatesById[selectedOcc.templateId]?.name ??
+                    selectedOcc.occurrenceKey;
+            void onInputChanged() {
+              if (hadFailure) {
+                commandId = state.nextCommandId();
+                hadFailure = false;
+              }
+              if (dialogError != null) {
+                setModalState(() => dialogError = null);
+              }
+            }
+
+            return AlertDialog(
+              key: const Key('commitments_select_pay_bill_dialog'),
+              title: const Text('Pay Bill'),
+              content: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  onChanged: onInputChanged,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      DropdownButtonFormField<String>(
+                        key: const Key('commitment_pay_obligation_dropdown'),
+                        initialValue: occId,
+                        isExpanded: true,
+                        decoration: const InputDecoration(labelText: 'Bill'),
+                        items: unpaidOccs
+                            .map((o) {
+                              final name = templatesById[o.templateId]?.name ??
+                                  o.occurrenceKey;
+                              final due = BadyetDateFormatting.formatDueDate(
+                                o.dueLocalDate,
+                                referenceYear: refYear,
+                              );
+                              return DropdownMenuItem<String>(
+                                value: o.occurrenceId,
+                                child: Text(
+                                  '$name • $due (${o.unpaidAmount.formatPhp()})',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              );
+                            })
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) {
+                            final nextOcc = unpaidOccs.firstWhere(
+                              (o) => o.occurrenceId == v,
+                              orElse: () => unpaidOccs.first,
+                            );
+                            onInputChanged();
+                            amountController.text =
+                                _formatEditablePhp(nextOcc.unpaidAmount);
+                            setModalState(() => occId = v);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      DropdownButtonFormField<String>(
+                        initialValue: accountId,
+                        isExpanded: true,
+                        decoration:
+                            const InputDecoration(labelText: 'Paying account'),
+                        items: bundle.snapshot.accounts
+                            .map(
+                              (a) => DropdownMenuItem<String>(
+                                value: a.id,
+                                child: Text(
+                                  a.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (String? v) {
+                          if (v != null) {
+                            onInputChanged();
+                            setModalState(() => accountId = v);
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        key: const Key('commitment_pay_amount_field'),
+                        controller: amountController,
+                        keyboardType: TextInputType.text,
+                        decoration: InputDecoration(
+                          labelText: 'Payment amount (PHP)',
+                          helperText:
+                              'Partial payments allowed up to ${selectedOcc.unpaidAmount.formatPhp()}.',
+                          prefixText: '₱ ',
+                        ),
+                        validator: (String? value) {
+                          final baseError =
+                              MoneyInputField.validateInput(value);
+                          if (baseError != null) return baseError;
+                          final parsed = MoneyInputField.tryParse(value ?? '');
+                          if (parsed != null &&
+                              parsed > selectedOcc.unpaidAmount) {
+                            return 'Amount cannot exceed remaining unpaid '
+                                '(${selectedOcc.unpaidAmount.formatPhp()}).';
+                          }
+                          return null;
+                        },
+                      ),
+                      if (dialogError != null)
+                        _buildDialogError(ctx, dialogError!),
+                    ],
+                  ),
+                ),
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  key: const Key('commitment_pay_submit_button'),
+                  onPressed: submitting
+                      ? null
+                      : () async {
+                          if (!(formKey.currentState?.validate() ?? false)) {
+                            return;
+                          }
+                          final amt =
+                              MoneyInputField.tryParse(amountController.text);
+                          if (amt == null || amt > selectedOcc.unpaidAmount) {
+                            return;
+                          }
+                          setModalState(() {
+                            submitting = true;
+                            dialogError = null;
+                          });
+                          final result = await state.submitCommand(
+                            PayObligationCommand(
+                              commandId: commandId,
+                              occurrenceId: selectedOcc.occurrenceId,
+                              accountId: accountId,
+                              paidAmount: amt,
+                              effectiveLocalDate: state.evaluationDate,
+                              timezone: state.timezone,
+                            ),
+                            successMessage:
+                                'Paid ${amt.formatPhp()} toward $selectedBillName.',
+                          );
+                          if (!dialogContext.mounted) return;
+                          if (result != null) {
+                            Navigator.of(dialogContext).pop();
+                          } else {
+                            setModalState(() {
+                              submitting = false;
+                              hadFailure = true;
+                              dialogError = state.lastErrorMessage ??
+                                  'Payment could not be completed.';
+                            });
+                          }
+                        },
+                  child: const Text('Pay'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
   Future<void> _showRepayDebtDialog(
     BuildContext context, {
     required LiabilityProjection liability,
@@ -1252,11 +1479,28 @@ class SpendingScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(
-              'Actual Expenditure',
-              style: textTheme.labelLarge?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: <Widget>[
+                Expanded(
+                  child: Text(
+                    'Actual Expenditure',
+                    key: const Key('spending_actual_expenditure_label'),
+                    style: textTheme.labelLarge?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  BadyetDateFormatting.formatWindow(bundle.context.window),
+                  key: const Key('spending_window_label'),
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 4),
             Semantics(
@@ -1404,31 +1648,6 @@ class SpendingScreen extends StatelessWidget {
             ),
           ],
         ),
-      ),
-      const SizedBox(height: 12),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: <Widget>[
-          PaperInkButton(
-            key: const Key('commitments_add_bill_btn'),
-            label: 'Add Bill',
-            icon: Icons.add,
-            variant: PaperButtonVariant.primary,
-            onPressed: state.isReadOnlyRecovery
-                ? null
-                : () => _showAddBillDialog(context),
-          ),
-          PaperInkButton(
-            key: const Key('commitments_add_debt_btn'),
-            label: 'Add Debt',
-            icon: Icons.account_balance_outlined,
-            variant: PaperButtonVariant.secondary,
-            onPressed: state.isReadOnlyRecovery
-                ? null
-                : () => _showAddDebtDialog(context),
-          ),
-        ],
       ),
       const SizedBox(height: 28),
       const PaperSectionHeader(title: 'Bills & Obligations'),
@@ -1588,61 +1807,193 @@ class SpendingScreen extends StatelessWidget {
     final tokens = BadyetPaperTokens.of(context);
     final activeTab = state.spendingTabIndex;
 
-    return ListView(
-      key: const Key('spending_screen_list'),
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+    return Stack(
       children: <Widget>[
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+        ListView(
+          key: const Key('spending_screen_list'),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),
           children: <Widget>[
-            Expanded(
-              child: Text('Spending', style: textTheme.headlineSmall),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: <Widget>[
+                Expanded(
+                  child: Text('Spending', style: textTheme.headlineSmall),
+                ),
+                PaperHeaderIconButton(
+                  key: const Key('spending_categories_btn'),
+                  icon: Icons.label_outline,
+                  tooltip: 'Categories',
+                  onPressed: () => _showCategoriesSheet(context),
+                ),
+              ],
             ),
-            PaperHeaderIconButton(
-              key: const Key('spending_categories_btn'),
-              icon: Icons.label_outline,
-              tooltip: 'Categories',
-              onPressed: () => _showCategoriesSheet(context),
+            CommittedRevisionTag(
+              key: const Key('spending_revision_tag'),
+              committedRevision: bundle.committedRevision,
             ),
+            const SizedBox(height: 6),
+            _MinimalUnderlineTabBar(
+              key: const Key('spending_tab_switcher'),
+              activeIndex: activeTab,
+              accentColor: tokens.functionalAccent,
+              onSelectTab: state.setSpendingTabIndex,
+            ),
+            const SizedBox(height: 16),
+            if (activeTab == 0)
+              ..._buildDailyExpensesTab(context, bundle)
+            else
+              ..._buildCommitmentsTab(context, bundle),
           ],
         ),
-        CommittedRevisionTag(
-          key: const Key('spending_revision_tag'),
-          committedRevision: bundle.committedRevision,
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          key: const Key('spending_tab_switcher'),
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            PaperFilterChip(
-              key: const Key('spending_tab_daily_expenses'),
-              label: 'Daily Expenses',
-              selected: activeTab == 0,
-              onSelected: () => state.setSpendingTabIndex(0),
-            ),
-            PaperFilterChip(
-              key: const Key('spending_tab_commitments'),
-              label: 'Commitments',
-              selected: activeTab == 1,
-              onSelected: () => state.setSpendingTabIndex(1),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          BadyetDateFormatting.formatWindow(bundle.context.window),
-          key: const Key('spending_window_label'),
-          style: textTheme.labelMedium?.copyWith(
-            color: tokens.mutedInk,
+        Positioned(
+          left: 16,
+          right: 16,
+          bottom: 14,
+          child: Align(
+            alignment: Alignment.bottomLeft,
+            child: activeTab == 0
+                ? PaperInkButton(
+                    key: const Key('spending_log_spending_btn'),
+                    label: 'Log Spending',
+                    variant: PaperButtonVariant.primary,
+                    onPressed: state.isReadOnlyRecovery ||
+                            bundle.snapshot.accounts.isEmpty
+                        ? null
+                        : () => showRecordExpenseDialog(context, state),
+                  )
+                : Wrap(
+                    key: const Key('commitments_bottom_actions'),
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: <Widget>[
+                      PaperInkButton(
+                        key: const Key('commitments_pay_bill_btn'),
+                        label: 'Pay Bill',
+                        variant: PaperButtonVariant.primary,
+                        onPressed: state.isReadOnlyRecovery
+                            ? null
+                            : () => _showSelectAndPayBillDialog(context),
+                      ),
+                      PaperInkButton(
+                        key: const Key('commitments_add_bill_btn'),
+                        label: 'Add Bill',
+                        variant: PaperButtonVariant.secondary,
+                        onPressed: state.isReadOnlyRecovery
+                            ? null
+                            : () => _showAddBillDialog(context),
+                      ),
+                      PaperInkButton(
+                        key: const Key('commitments_add_debt_btn'),
+                        label: 'Add Debt',
+                        variant: PaperButtonVariant.secondary,
+                        onPressed: state.isReadOnlyRecovery
+                            ? null
+                            : () => _showAddDebtDialog(context),
+                      ),
+                    ],
+                  ),
           ),
         ),
-        const SizedBox(height: 16),
-        if (activeTab == 0)
-          ..._buildDailyExpensesTab(context, bundle)
-        else
-          ..._buildCommitmentsTab(context, bundle),
+      ],
+    );
+  }
+}
+
+/// Minimal Spending tab bar showing only a smooth bottom accent underline on
+/// the active tab (no button boxes or background fills).
+class _MinimalUnderlineTabBar extends StatelessWidget {
+  const _MinimalUnderlineTabBar({
+    required this.activeIndex,
+    required this.accentColor,
+    required this.onSelectTab,
+    super.key,
+  });
+
+  final int activeIndex;
+  final Color accentColor;
+  final ValueChanged<int> onSelectTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = BadyetPaperTokens.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    Widget buildTab({
+      required Key tabKey,
+      required String label,
+      required bool selected,
+      required VoidCallback onTap,
+    }) {
+      return Expanded(
+        child: Semantics(
+          button: true,
+          selected: selected,
+          label: label,
+          child: InkWell(
+            key: tabKey,
+            onTap: onTap,
+            splashColor: tokens.highlightWash,
+            highlightColor: Colors.transparent,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 38),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                child: Center(
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    softWrap: true,
+                    style: textTheme.labelLarge?.copyWith(
+                      color: selected ? tokens.primaryInk : tokens.mutedInk,
+                      fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      children: <Widget>[
+        Row(
+          children: <Widget>[
+            buildTab(
+              tabKey: const Key('spending_tab_daily_expenses'),
+              label: 'Daily Expenses',
+              selected: activeIndex == 0,
+              onTap: () => onSelectTab(0),
+            ),
+            buildTab(
+              tabKey: const Key('spending_tab_commitments'),
+              label: 'Commitments',
+              selected: activeIndex == 1,
+              onTap: () => onSelectTab(1),
+            ),
+          ],
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: AnimatedAlign(
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOutCubic,
+              alignment: activeIndex == 0
+                  ? Alignment.bottomLeft
+                  : Alignment.bottomRight,
+              child: FractionallySizedBox(
+                widthFactor: 0.5,
+                child: Container(
+                  key: const Key('spending_tab_underline'),
+                  height: 2,
+                  color: accentColor,
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

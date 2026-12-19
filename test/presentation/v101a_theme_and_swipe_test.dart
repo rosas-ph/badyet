@@ -62,7 +62,7 @@ void main() {
           BadyetPaperStyle.illustrationWhite: (
             paper: 0xFFFBFBFA,
             secondarySurface: 0xFFF3F3F0,
-            functionalAccent: 0xFF1E7E4E,
+            functionalAccent: 0xFF12294D,
             onFunctionalAccent: 0xFFFFFFFF,
             ink: 0xFF1A1A1A,
             brightness: Brightness.light,
@@ -71,7 +71,7 @@ void main() {
           BadyetPaperStyle.illustrationDark: (
             paper: 0xFF161618,
             secondarySurface: 0xFF202327,
-            functionalAccent: 0xFF4CC38A,
+            functionalAccent: 0xFFA6AEB6,
             onFunctionalAccent: 0xFF16181A,
             ink: 0xFFF5F6F8,
             brightness: Brightness.dark,
@@ -80,8 +80,8 @@ void main() {
           BadyetPaperStyle.yellowPad: (
             paper: 0xFFFFF5B8,
             secondarySurface: 0xFFF7EC94,
-            functionalAccent: 0xFF1F6E43,
-            onFunctionalAccent: 0xFFFFFFFF,
+            functionalAccent: 0xFFC86464,
+            onFunctionalAccent: 0xFF16181A,
             ink: 0xFF122876,
             brightness: Brightness.light,
             hasMargin: true,
@@ -314,7 +314,7 @@ void main() {
         expect(currentNavIndex(), 2);
         expect(find.byKey(const Key('nav_top_accent_journal')), findsOneWidget);
         expect(
-          find.byKey(const Key('journal_add_expense_btn')),
+          find.byKey(const Key('journal_speed_dial_fab')),
           findsOneWidget,
         );
 

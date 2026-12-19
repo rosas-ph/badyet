@@ -192,8 +192,8 @@ void main() {
         env.state.navigateToSpendingCommitments();
         await tester.pumpAndSettle();
 
-        // Human formatted dates & no (R) shorthand.
-        expect(find.text('Dec 1 – 31'), findsOneWidget);
+        // Commitments omits date range text, (R) shorthand, and raw ISO dates.
+        expect(find.text('Dec 1 – 31'), findsNothing);
         expect(find.textContaining('2026-12-19'), findsNothing);
         expect(find.textContaining('(R)'), findsNothing);
         expect(find.text('Set aside for bills'), findsOneWidget);
@@ -418,7 +418,7 @@ void main() {
     );
 
     testWidgets(
-      'headers, section accent bars, compact solid buttons, date placement, and reduced font weights match design spec',
+      'bottom-left actions, accent bars, underline tabs, speed-dial FAB, and You refinements match design spec',
       (WidgetTester tester) async {
         final env = await createState(
           initialPaperStyle: BadyetPaperStyle.illustrationDark,
@@ -428,18 +428,15 @@ void main() {
           env.state.dispose();
         });
 
-        // Set a preferred display name and configure a rhythm so Payday Cycle appears.
         env.state.setDisplayName('Maria');
         await env.state.submitCommand(
-          ConfigureFinancialRhythmCommand(
-            commandId: 'polish-rhythm-1',
-            name: 'Cycle days 15 & 30',
-            schedule: RecurrenceSchedule(
-              frequency: RecurrenceFrequency.twiceMonthly,
-              anchorDate: LocalDate(2026, 12, 15),
-              nominalDay1: 15,
-              nominalDay2: 30,
-            ),
+          OpenAccountCommand(
+            commandId: 'polish-open-cash',
+            accountId: 'cash',
+            name: 'Cash Wallet',
+            accountType: AccountType.cash,
+            openingBalance: Money.parsePhp('2500.00'),
+            effectiveLocalDate: LocalDate(2026, 12, 1),
             timezone: 'Asia/Manila',
           ),
         );
@@ -447,52 +444,32 @@ void main() {
         await tester.pumpWidget(BadyetApp(injectedState: env.state));
         await tester.pumpAndSettle();
 
-        // Home header strictly stays 'Bádyet' (no greeting even with display name set).
+        // --- A. Bádyet (Home) ---
         expect(find.text('Bádyet'), findsOneWidget);
         expect(find.textContaining('Hello'), findsNothing);
+        // Period filter buttons removed from Home.
+        expect(find.text('This Month'), findsNothing);
+        expect(find.text('Payday Cycle'), findsNothing);
 
-        // Period buttons are compact & content-hugging; date range sits BELOW them.
-        final thisMonthRect =
-            tester.getRect(find.byKey(const Key('home_window_this_month')));
-        final paydayRect =
-            tester.getRect(find.byKey(const Key('home_window_payday_cycle')));
+        // Date range sits horizontally aligned to the right of 'Safe to Spend'.
+        final stsLabelRect =
+            tester.getRect(find.byKey(const Key('home_sts_label')));
         final homeDateRect =
             tester.getRect(find.byKey(const Key('home_window_label')));
-        expect(thisMonthRect.top, closeTo(paydayRect.top, 0.5));
-        expect(thisMonthRect.height, lessThanOrEqualTo(40.0));
-        expect(thisMonthRect.width, lessThan(200.0));
-        expect(homeDateRect.top, greaterThan(thisMonthRect.bottom - 1));
-
-        // Selected chip uses solid opaque Functional Accent (#4CC38A) with dark text (#16181A).
-        final selectedChipContainer = tester.widget<AnimatedContainer>(
-          find.descendant(
-            of: find.byKey(const Key('home_window_this_month')),
-            matching: find.byType(AnimatedContainer),
-          ),
-        );
-        final selectedChipBox =
-            selectedChipContainer.decoration! as BoxDecoration;
+        expect(homeDateRect.left, greaterThan(stsLabelRect.left));
         expect(
-          selectedChipBox.color,
-          BadyetPaperTokens.illustrationDark.functionalAccent,
+          (homeDateRect.center.dy - stsLabelRect.center.dy).abs(),
+          lessThanOrEqualTo(6.0),
         );
-        expect(selectedChipBox.color!.a, 1.0);
 
-        final unselectedChipContainer = tester.widget<AnimatedContainer>(
-          find.descendant(
-            of: find.byKey(const Key('home_window_payday_cycle')),
-            matching: find.byType(AnimatedContainer),
-          ),
-        );
-        final unselectedChipBox =
-            unselectedChipContainer.decoration! as BoxDecoration;
-        expect(
-          unselectedChipBox.color,
-          BadyetPaperTokens.illustrationDark.secondarySurface,
-        );
-        expect(unselectedChipBox.color!.a, 1.0);
+        // Breakdown rows align flush left directly with the ₱ focal amount.
+        final stsValueRect =
+            tester.getRect(find.byKey(const Key('home_sts_value')));
+        final liquidityLabelRect =
+            tester.getRect(find.text('Available cash'));
+        expect(liquidityLabelRect.left, closeTo(stsValueRect.left, 0.5));
 
-        // Focal STS value uses w600 (reduced from w700) with tabular figures.
+        // Focal STS value uses w600 with tabular figures.
         final stsText =
             tester.widget<Text>(find.byKey(const Key('home_sts_value')));
         expect(stsText.style?.fontWeight, FontWeight.w600);
@@ -501,7 +478,7 @@ void main() {
           contains(const FontFeature.tabularFigures()),
         );
 
-        // Section header vertical bar uses Functional Accent (not primaryInk).
+        // Section header vertical bar uses updated Functional Accent (#A6AEB6).
         final accountsHeader = find.ancestor(
           of: find.text('Accounts'),
           matching: find.byType(PaperSectionHeader),
@@ -514,43 +491,201 @@ void main() {
               )
               .first,
         );
-        final barDecor = sectionBar.decoration! as BoxDecoration;
         expect(
-          barDecor.color,
+          (sectionBar.decoration! as BoxDecoration).color,
           BadyetPaperTokens.illustrationDark.functionalAccent,
         );
 
-        // Spending: tab buttons are compact & date range sits BELOW them.
+        // Bottom-left text-only 'Balance check' sits cleanly above bottom nav.
+        final navRect =
+            tester.getRect(find.byKey(const Key('badyet_navigation_bar')));
+        final balanceCheckFinder =
+            find.byKey(const Key('home_balance_check_btn'));
+        expect(balanceCheckFinder, findsOneWidget);
+        expect(
+          find.descendant(of: balanceCheckFinder, matching: find.byType(Icon)),
+          findsNothing,
+        );
+        final balanceCheckRect = tester.getRect(balanceCheckFinder);
+        expect(balanceCheckRect.left, closeTo(16.0, 1.0));
+        expect(navRect.top - balanceCheckRect.bottom, inInclusiveRange(10, 20));
+
+        // Tapping Balance check opens dialog with account selector defaulting to first account.
+        await tester.tap(balanceCheckFinder);
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const Key('home_balance_check_dialog')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('reconcile_account_dropdown')),
+          findsOneWidget,
+        );
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+
+        // --- B. Spending ---
         await tester.tap(find.byKey(const Key('nav_dest_spending')));
         await tester.pumpAndSettle();
 
-        final dailyTabRect =
-            tester.getRect(find.byKey(const Key('spending_tab_daily_expenses')));
-        final commitmentsTabRect =
-            tester.getRect(find.byKey(const Key('spending_tab_commitments')));
+        // Minimal underline-only tab bar (no PaperFilterChip boxes).
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('spending_tab_switcher')),
+            matching: find.byType(PaperFilterChip),
+          ),
+          findsNothing,
+        );
+        final underline = tester.widget<Container>(
+          find.byKey(const Key('spending_tab_underline')),
+        );
+        expect(
+          underline.color,
+          BadyetPaperTokens.illustrationDark.functionalAccent,
+        );
+
+        // Daily Expenses: date range right-aligned on 'Actual Expenditure', bottom-left text-only 'Log Spending'.
+        final actualExpRect = tester.getRect(
+          find.byKey(const Key('spending_actual_expenditure_label')),
+        );
         final spendingDateRect =
             tester.getRect(find.byKey(const Key('spending_window_label')));
-        expect(dailyTabRect.top, closeTo(commitmentsTabRect.top, 0.5));
-        expect(dailyTabRect.height, lessThanOrEqualTo(40.0));
-        expect(spendingDateRect.top, greaterThan(dailyTabRect.bottom - 1));
+        expect(spendingDateRect.left, greaterThan(actualExpRect.left));
+        expect(
+          (spendingDateRect.center.dy - actualExpRect.center.dy).abs(),
+          lessThanOrEqualTo(6.0),
+        );
+        final logSpendingFinder =
+            find.byKey(const Key('spending_log_spending_btn'));
+        expect(logSpendingFinder, findsOneWidget);
+        expect(find.text('Log Spending'), findsOneWidget);
+        expect(
+          find.descendant(of: logSpendingFinder, matching: find.byType(Icon)),
+          findsNothing,
+        );
+        expect(tester.getRect(logSpendingFinder).left, closeTo(16.0, 1.0));
 
-        // You: restores 'You' top page title above user identity block.
+        // Commitments: no date range text, exact bottom-left button order: Pay Bill, Add Bill, Add Debt (text-only).
+        await tester.tap(find.byKey(const Key('spending_tab_commitments')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('spending_window_label')), findsNothing);
+        expect(find.text('Dec 1 – 31'), findsNothing);
+
+        final payBillFinder = find.byKey(const Key('commitments_pay_bill_btn'));
+        final addBillFinder = find.byKey(const Key('commitments_add_bill_btn'));
+        final addDebtFinder = find.byKey(const Key('commitments_add_debt_btn'));
+        expect(payBillFinder, findsOneWidget);
+        expect(addBillFinder, findsOneWidget);
+        expect(addDebtFinder, findsOneWidget);
+        for (final f in <Finder>[payBillFinder, addBillFinder, addDebtFinder]) {
+          expect(
+            find.descendant(of: f, matching: find.byType(Icon)),
+            findsNothing,
+          );
+        }
+        final payBillRect = tester.getRect(payBillFinder);
+        final addBillRect = tester.getRect(addBillFinder);
+        final addDebtRect = tester.getRect(addDebtFinder);
+        expect(payBillRect.left, lessThan(addBillRect.left));
+        expect(addBillRect.left, lessThan(addDebtRect.left));
+
+        // --- C. Journal ---
+        await tester.tap(find.byKey(const Key('nav_dest_journal')));
+        await tester.pumpAndSettle();
+
+        // Speed-dial starts collapsed (no top action buttons).
+        expect(find.byKey(const Key('journal_speed_dial_fab')), findsOneWidget);
+        expect(find.byKey(const Key('journal_add_expense_btn')), findsNothing);
+        expect(find.byKey(const Key('journal_add_income_btn')), findsNothing);
+
+        // Tap FAB -> expands upward revealing Expense, Income, Transfer, Borrow.
+        final fabFinder = find.byKey(const Key('journal_speed_dial_fab'));
+        final fabRect = tester.getRect(fabFinder);
+        expect(fabRect.left, closeTo(16.0, 1.0));
+        expect(fabRect.width, closeTo(48.0, 1.0));
+        expect(fabRect.height, closeTo(48.0, 1.0));
+
+        await tester.tap(fabFinder);
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('journal_add_expense_btn')), findsOneWidget);
+        expect(find.byKey(const Key('journal_add_income_btn')), findsOneWidget);
+        expect(
+          find.byKey(const Key('journal_add_transfer_btn')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('journal_add_borrow_btn')), findsOneWidget);
+        expect(
+          tester.getRect(find.byKey(const Key('journal_add_borrow_btn'))).bottom,
+          lessThan(fabRect.top),
+        );
+
+        // Tap outside scrim dismisses speed-dial menu.
+        await tester.tapAt(const Offset(300, 100));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('journal_add_expense_btn')), findsNothing);
+
+        // --- D. Goals ---
+        await tester.tap(find.byKey(const Key('nav_dest_goals')));
+        await tester.pumpAndSettle();
+
+        // 'Saved in eligible accounts' aligns flush left with 'Total saved'.
+        expect(
+          tester.getRect(find.text('Saved in eligible accounts')).left,
+          closeTo(tester.getRect(find.text('Total saved')).left, 0.5),
+        );
+        // 'New Fund' sits at bottom left without leading '+' icon.
+        final newFundFinder = find.byKey(const Key('goals_new_fund_btn'));
+        expect(newFundFinder, findsOneWidget);
+        expect(
+          find.descendant(of: newFundFinder, matching: find.byType(Icon)),
+          findsNothing,
+        );
+        expect(tester.getRect(newFundFinder).left, closeTo(16.0, 1.0));
+
+        // --- E. You ---
         await tester.tap(find.byKey(const Key('nav_dest_you')));
         await tester.pumpAndSettle();
 
         final youTitleFinder = find.byKey(const Key('you_page_title'));
         expect(youTitleFinder, findsOneWidget);
         expect(tester.widget<Text>(youTitleFinder).data, 'You');
-        final youTitleY = tester.getTopLeft(youTitleFinder).dy;
-        final identityY = tester
-            .getTopLeft(find.byKey(const Key('you_identity_header')))
-            .dy;
-        final yourMoneyY = tester
-            .getTopLeft(find.byKey(const Key('you_your_money_section')))
-            .dy;
-        expect(youTitleY, lessThan(identityY));
-        expect(identityY, lessThan(yourMoneyY));
-        expect(find.text('Maria'), findsOneWidget);
+        expect(find.byKey(const Key('you_edit_name_btn')), findsNothing);
+        expect(find.text('Balance check'), findsNothing);
+
+        // Account balance sits below account name, with single right-aligned STS header.
+        final accNameRect =
+            tester.getRect(find.byKey(const Key('you_account_name_bank')));
+        final accBalRect =
+            tester.getRect(find.byKey(const Key('you_account_balance_bank')));
+        final switchRect = tester
+            .getRect(find.byKey(const Key('you_eligibility_switch_bank')));
+        final stsHeaderRect =
+            tester.getRect(find.byKey(const Key('you_sts_column_header')));
+        expect(accBalRect.top, greaterThan(accNameRect.top));
+        expect(find.text('Include in Safe-to-Spend'), findsOneWidget);
+        expect(switchRect.right, closeTo(stsHeaderRect.right, 12.0));
+
+        // Paper Theme rows have no outer border.
+        final youScroll = find.descendant(
+          of: find.byKey(const Key('you_screen_list')),
+          matching: find.byType(Scrollable),
+        );
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('paper_swatch_illustration_dark')),
+          200,
+          scrollable: youScroll,
+        );
+        await tester.pumpAndSettle();
+        final themeRowContainer = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byKey(const Key('paper_swatch_illustration_dark')),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        expect(
+          (themeRowContainer.decoration! as BoxDecoration).border,
+          isNull,
+        );
       },
     );
   });

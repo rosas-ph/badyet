@@ -236,8 +236,10 @@ void main() {
       await tester.pumpWidget(BadyetApp(injectedState: env.state));
       await tester.pumpAndSettle();
 
-      // Navigate to Journal and open Expense dialog.
+      // Navigate to Journal, expand speed-dial FAB, and open Expense dialog.
       await tester.tap(find.byKey(const Key('nav_dest_journal')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journal_speed_dial_fab')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('journal_add_expense_btn')));
       await tester.pumpAndSettle();
@@ -310,6 +312,8 @@ void main() {
       // Attempt ₱2,000 expense in Journal -> must be rejected cleanly with error banner.
       await tester.tap(find.byKey(const Key('nav_dest_journal')));
       await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journal_speed_dial_fab')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('journal_add_expense_btn')));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -344,6 +348,8 @@ void main() {
 
       // Retry ₱2,000 expense in Journal -> succeeds cleanly!
       await tester.tap(find.byKey(const Key('nav_dest_journal')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('journal_speed_dial_fab')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('journal_add_expense_btn')));
       await tester.pumpAndSettle();

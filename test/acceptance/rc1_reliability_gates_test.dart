@@ -477,24 +477,26 @@ void main() {
       await tester.pumpWidget(BadyetApp(injectedState: state));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('nav_dest_journal')));
+      await tester.tap(find.byKey(const Key('nav_dest_spending')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('spending_tab_commitments')));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byKey(const Key('journal_pay_bill_btn')));
+      await tester.tap(find.byKey(const Key('commitments_pay_bill_btn')));
       await tester.pumpAndSettle();
 
       // Pre-filled with remaining unpaid '1400.00'.
       final amountField = tester.widget<TextFormField>(
-        find.byKey(const Key('pay_obligation_amount_field')),
+        find.byKey(const Key('commitment_pay_amount_field')),
       );
       expect(amountField.controller!.text, '1400.00');
 
       // Enter 1500.00 (> 1400.00 unpaid) -> blocked by form validator with zero DB mutation.
       await tester.enterText(
-        find.byKey(const Key('pay_obligation_amount_field')),
+        find.byKey(const Key('commitment_pay_amount_field')),
         '1500.00',
       );
-      await tester.tap(find.byKey(const Key('pay_obligation_submit_button')));
+      await tester.tap(find.byKey(const Key('commitment_pay_submit_button')));
       await tester.pumpAndSettle();
 
       expect(
@@ -502,7 +504,7 @@ void main() {
         findsOneWidget,
       );
       expect(
-        find.byKey(const Key('pay_obligation_amount_field')),
+        find.byKey(const Key('commitment_pay_amount_field')),
         findsOneWidget,
       );
       expect(state.bundle!.committedRevision, revBeforeDialog);
@@ -511,14 +513,14 @@ void main() {
 
       // Correct to 1400.00 and submit -> settles occurrence cleanly.
       await tester.enterText(
-        find.byKey(const Key('pay_obligation_amount_field')),
+        find.byKey(const Key('commitment_pay_amount_field')),
         '1400.00',
       );
-      await tester.tap(find.byKey(const Key('pay_obligation_submit_button')));
+      await tester.tap(find.byKey(const Key('commitment_pay_submit_button')));
       await tester.pumpAndSettle();
 
       expect(
-        find.byKey(const Key('pay_obligation_amount_field')),
+        find.byKey(const Key('commitment_pay_amount_field')),
         findsNothing,
       );
       expect(

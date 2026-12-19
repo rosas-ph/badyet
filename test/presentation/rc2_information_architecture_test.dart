@@ -274,9 +274,31 @@ void main() {
         isFalse,
       );
 
-      // Balance check under Your Money reconciles account cleanly.
-      await tester.tap(find.byKey(const Key('you_balance_check_bank')));
+      // Balance check is removed from You and lives on Bádyet (Home) bottom-left.
+      expect(find.text('Balance check'), findsNothing);
+
+      // Scroll to Personal -> verify Journaling since March 2027.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('you_journaling_since')),
+        -200,
+        scrollable: find.descendant(
+          of: find.byKey(const Key('you_screen_list')),
+          matching: find.byType(Scrollable),
+        ),
+      );
       await tester.pumpAndSettle();
+
+      expect(find.text('Journaling since March 2027'), findsOneWidget);
+
+      // Balance check on Bádyet (Home) reconciles account cleanly via account selector.
+      await tester.tap(find.byKey(const Key('nav_dest_home')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('home_balance_check_btn')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const Key('reconcile_account_dropdown')),
+        findsOneWidget,
+      );
       await tester.enterText(
         find.byKey(const Key('reconcile_observed_field')),
         '4800.00',
@@ -286,19 +308,6 @@ void main() {
 
       expect(env.state.bundle!.replay.balanceOf('bank').centavos, 480000);
       expect(env.state.bundle!.spending.totalExpenditure.centavos, 0);
-
-      // Scroll to Personal -> verify Journaling since March 2027.
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('you_journaling_since')),
-        200,
-        scrollable: find.descendant(
-          of: find.byKey(const Key('you_screen_list')),
-          matching: find.byType(Scrollable),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Journaling since March 2027'), findsOneWidget);
     });
   });
 

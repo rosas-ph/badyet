@@ -64,7 +64,7 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     brightness: Brightness.light,
     paperColor: Color(0xFFFBFBFA),
     secondarySurface: Color(0xFFF3F3F0),
-    functionalAccent: Color(0xFF1E7E4E),
+    functionalAccent: Color(0xFF12294D),
     primaryInk: Color(0xFF1A1A1A),
     secondaryInk: Color(0xFF2D3238),
     mutedInk: Color(0xFF6B7280),
@@ -80,7 +80,7 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     brightness: Brightness.dark,
     paperColor: Color(0xFF161618),
     secondarySurface: Color(0xFF202327),
-    functionalAccent: Color(0xFF4CC38A),
+    functionalAccent: Color(0xFFA6AEB6),
     primaryInk: Color(0xFFF5F6F8),
     secondaryInk: Color(0xFFBCC1C8),
     mutedInk: Color(0xFF8A9099),
@@ -96,7 +96,7 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     brightness: Brightness.light,
     paperColor: Color(0xFFFFF5B8),
     secondarySurface: Color(0xFFF7EC94),
-    functionalAccent: Color(0xFF1F6E43),
+    functionalAccent: Color(0xFFC86464),
     primaryInk: Color(0xFF122876),
     secondaryInk: Color(0xFF1B365D),
     mutedInk: Color(0xFF56657D),
@@ -196,11 +196,19 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
 
   /// High-contrast foreground color rendered on solid [functionalAccent] fills.
   ///
-  /// Uses dark ink (`#16181A`) on `Illustration Dark`'s bright mint accent and
-  /// pure white (`#FFFFFF`) on all dark light-theme functional accents (≥ 5:1).
-  Color get onFunctionalAccent => brightness == Brightness.dark
-      ? const Color(0xFF16181A)
-      : const Color(0xFFFFFFFF);
+  /// Selects whichever of `#16181A` or `#FFFFFF` yields the higher WCAG 2.1
+  /// contrast ratio against [functionalAccent] (guaranteed ≥ 4.5:1 across all
+  /// 7 themes, including `Illustration Dark` `#A6AEB6` and `Yellow Pad` `#C86464`).
+  Color get onFunctionalAccent {
+    const darkInk = Color(0xFF16181A);
+    const white = Color(0xFFFFFFFF);
+    final accentLum = functionalAccent.computeLuminance();
+    final darkContrast =
+        (accentLum + 0.05) / (darkInk.computeLuminance() + 0.05);
+    final whiteContrast =
+        (white.computeLuminance() + 0.05) / (accentLum + 0.05);
+    return darkContrast > whiteContrast ? darkInk : white;
+  }
 
   /// 100% opaque solid fill for primary / active actions and selected chips.
   Color get primaryButtonFill => functionalAccent;
