@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/badyet_paper_theme.dart';
 
-/// Adaptive Bádyet SVG logo mark tinted dynamically with `tokens.primaryInk`.
+/// Adaptive Bádyet in-app SVG logo lockup tinted dynamically with `tokens.primaryInk`.
 class BadyetAdaptiveLogo extends StatelessWidget {
   const BadyetAdaptiveLogo({
     required this.size,
@@ -16,7 +16,7 @@ class BadyetAdaptiveLogo extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = BadyetPaperTokens.of(context);
     return SvgPicture.asset(
-      'assets/icons/badyet_nav_logo.svg',
+      'assets/icons/badyet_in_app_logo.svg',
       width: size,
       height: size,
       colorFilter: ColorFilter.mode(tokens.primaryInk, BlendMode.srcIn),
@@ -24,8 +24,8 @@ class BadyetAdaptiveLogo extends StatelessWidget {
   }
 }
 
-/// Restrained Pen & Paper section header with a subtle `2dp × 12dp` vertical ink
-/// tick to the left of the bold title and an optional trailing widget.
+/// Restrained Pen & Paper section header with a subtle `2dp × 12dp` vertical
+/// accent bar to the left of the title and an optional trailing widget.
 class PaperSectionHeader extends StatelessWidget {
   const PaperSectionHeader({
     required this.title,
@@ -51,7 +51,7 @@ class PaperSectionHeader extends StatelessWidget {
           width: 2,
           height: 12,
           decoration: BoxDecoration(
-            color: tickColor ?? titleColor ?? tokens.primaryInk,
+            color: tickColor ?? titleColor ?? tokens.functionalAccent,
             borderRadius: BorderRadius.circular(1),
           ),
         ),
@@ -61,7 +61,7 @@ class PaperSectionHeader extends StatelessWidget {
             title,
             style: textTheme.titleMedium?.copyWith(
               color: titleColor ?? tokens.primaryInk,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
@@ -73,21 +73,21 @@ class PaperSectionHeader extends StatelessWidget {
 
 /// Visual hierarchy variants for [PaperInkButton].
 enum PaperButtonVariant {
-  /// Translucent wash fill (`12–16%`) + `tokens.primaryInk` text + `1dp` ink border.
+  /// Solid `tokens.functionalAccent` fill + high-contrast `tokens.onFunctionalAccent` text.
   primary,
 
-  /// Solid `tokens.primaryInk` fill + `tokens.paperColor` text (Onboarding CTA).
+  /// Solid `tokens.functionalAccent` fill + `tokens.onFunctionalAccent` text (Onboarding CTA).
   solidCta,
 
-  /// Transparent fill + subtle `1dp` `tokens.subtleBorderColor` + `tokens.secondaryInk` text.
+  /// Solid `tokens.secondarySurface` fill + `1dp` `tokens.rulingColor` border + `tokens.primaryInk` text.
   secondary,
 
-  /// Plain inline `tokens.secondaryInk` text with `44dp` touch target (no box).
+  /// Compact solid `tokens.secondarySurface` fill + `1dp` `tokens.rulingColor` border + `tokens.secondaryInk` text.
   tertiary,
 }
 
-/// Standardized Pen & Paper button with tactile `0.97` press scale (`90ms`) and
-/// soft `tokens.highlightWash` ink splash.
+/// Standardized compact, opaque Pen & Paper button with tactile `0.97` press
+/// scale (`90ms`) and theme-driven Functional Accent / Secondary Surface fills.
 class PaperInkButton extends StatefulWidget {
   const PaperInkButton({
     required this.label,
@@ -124,50 +124,34 @@ class _PaperInkButtonState extends State<PaperInkButton> {
 
     final Color bgColor;
     final Color fgColor;
-    final Border? border;
+    final Border border;
     final EdgeInsetsGeometry padding;
+    final bool isAccentVariant = widget.variant == PaperButtonVariant.primary ||
+        widget.variant == PaperButtonVariant.solidCta;
 
     switch (widget.variant) {
       case PaperButtonVariant.primary:
-        bgColor = enabled
-            ? tokens.primaryButtonFill
-            : tokens.primaryButtonFill.withValues(alpha: 0.06);
-        fgColor = enabled
-            ? tokens.primaryInk
-            : tokens.mutedInk.withValues(alpha: 0.7);
-        border = Border.all(
-          color: enabled
-              ? tokens.primaryButtonBorder
-              : tokens.subtleBorderColor,
-          width: 1,
-        );
-        padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 10);
+        bgColor =
+            enabled ? tokens.functionalAccent : tokens.disabledAccentFill;
+        fgColor = enabled ? tokens.onFunctionalAccent : tokens.mutedInk;
+        border = Border.all(color: bgColor, width: 1);
+        padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 6);
       case PaperButtonVariant.solidCta:
-        bgColor = enabled
-            ? tokens.primaryInk
-            : tokens.mutedInk.withValues(alpha: 0.35);
-        fgColor = tokens.paperColor;
-        border = null;
-        padding = const EdgeInsets.symmetric(horizontal: 18, vertical: 12);
+        bgColor =
+            enabled ? tokens.functionalAccent : tokens.disabledAccentFill;
+        fgColor = enabled ? tokens.onFunctionalAccent : tokens.mutedInk;
+        border = Border.all(color: bgColor, width: 1);
+        padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 8);
       case PaperButtonVariant.secondary:
-        bgColor = Colors.transparent;
-        fgColor = enabled
-            ? tokens.secondaryInk
-            : tokens.mutedInk.withValues(alpha: 0.65);
-        border = Border.all(
-          color: enabled
-              ? tokens.subtleBorderColor
-              : tokens.subtleBorderColor.withValues(alpha: 0.45),
-          width: 1,
-        );
-        padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 10);
+        bgColor = tokens.secondarySurface;
+        fgColor = enabled ? tokens.primaryInk : tokens.mutedInk;
+        border = Border.all(color: tokens.rulingColor, width: 1);
+        padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 6);
       case PaperButtonVariant.tertiary:
-        bgColor = Colors.transparent;
-        fgColor = enabled
-            ? tokens.secondaryInk
-            : tokens.mutedInk.withValues(alpha: 0.65);
-        border = null;
-        padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 10);
+        bgColor = tokens.secondarySurface;
+        fgColor = enabled ? tokens.secondaryInk : tokens.mutedInk;
+        border = Border.all(color: tokens.rulingColor, width: 1);
+        padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 6);
     }
 
     final content = Row(
@@ -175,7 +159,7 @@ class _PaperInkButtonState extends State<PaperInkButton> {
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         if (widget.icon != null) ...<Widget>[
-          Icon(widget.icon, size: 18, color: fgColor),
+          Icon(widget.icon, size: 16, color: fgColor),
           const SizedBox(width: 6),
         ],
         Flexible(
@@ -185,10 +169,7 @@ class _PaperInkButtonState extends State<PaperInkButton> {
             textAlign: TextAlign.center,
             style: textTheme.labelLarge?.copyWith(
               color: fgColor,
-              fontWeight: widget.variant == PaperButtonVariant.primary ||
-                      widget.variant == PaperButtonVariant.solidCta
-                  ? FontWeight.w600
-                  : FontWeight.w500,
+              fontWeight: isAccentVariant ? FontWeight.w500 : FontWeight.w400,
             ),
           ),
         ),
@@ -211,12 +192,12 @@ class _PaperInkButtonState extends State<PaperInkButton> {
             onTapUp: enabled ? (_) => _setPressed(false) : null,
             onTapCancel: enabled ? () => _setPressed(false) : null,
             borderRadius: BorderRadius.circular(8),
-            splashColor: widget.variant == PaperButtonVariant.solidCta
-                ? tokens.paperColor.withValues(alpha: 0.16)
+            splashColor: isAccentVariant
+                ? tokens.onFunctionalAccent.withValues(alpha: 0.16)
                 : tokens.highlightWash,
             highlightColor: Colors.transparent,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+              constraints: const BoxConstraints(minHeight: 36, minWidth: 36),
               child: Ink(
                 padding: padding,
                 decoration: BoxDecoration(
@@ -238,8 +219,9 @@ class _PaperInkButtonState extends State<PaperInkButton> {
   }
 }
 
-/// Transparent Pen & Paper filter chip with a crisp `2dp` bottom ink underline
-/// when active, subtle `0.97` press feedback, and `44dp` tap target.
+/// Compact, content-hugging solid Pen & Paper selector chip using
+/// `tokens.functionalAccent` when selected and `tokens.secondarySurface` with
+/// a `1dp` `tokens.rulingColor` border when unselected.
 class PaperFilterChip extends StatefulWidget {
   const PaperFilterChip({
     required this.label,
@@ -270,6 +252,15 @@ class _PaperFilterChipState extends State<PaperFilterChip> {
     final textTheme = Theme.of(context).textTheme;
     final enabled = widget.onSelected != null;
 
+    final Color bgColor = widget.selected
+        ? (enabled ? tokens.functionalAccent : tokens.disabledAccentFill)
+        : tokens.secondarySurface;
+    final Color fgColor = widget.selected
+        ? (enabled ? tokens.onFunctionalAccent : tokens.mutedInk)
+        : (enabled ? tokens.secondaryInk : tokens.mutedInk);
+    final Color borderColor =
+        widget.selected ? bgColor : tokens.rulingColor;
+
     return Semantics(
       button: true,
       selected: widget.selected,
@@ -286,40 +277,35 @@ class _PaperFilterChipState extends State<PaperFilterChip> {
             onTapDown: enabled ? (_) => _setPressed(true) : null,
             onTapUp: enabled ? (_) => _setPressed(false) : null,
             onTapCancel: enabled ? () => _setPressed(false) : null,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-            splashColor: tokens.highlightWash,
+            borderRadius: BorderRadius.circular(8),
+            splashColor: widget.selected
+                ? tokens.onFunctionalAccent.withValues(alpha: 0.16)
+                : tokens.highlightWash,
             highlightColor: Colors.transparent,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
+              constraints: const BoxConstraints(minHeight: 34),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
+                duration: const Duration(milliseconds: 160),
                 curve: Curves.easeOutCubic,
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
-                  color: widget.selected
-                      ? tokens.primaryButtonFill
-                      : Colors.transparent,
-                  borderRadius:
-                      const BorderRadius.vertical(top: Radius.circular(6)),
-                  border: Border(
-                    bottom: BorderSide(
-                      color: widget.selected
-                          ? tokens.primaryInk
-                          : Colors.transparent,
-                      width: 2,
-                    ),
-                  ),
+                  color: bgColor,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: borderColor, width: 1),
                 ),
-                alignment: Alignment.center,
-                child: Text(
-                  widget.label,
-                  style: textTheme.labelLarge?.copyWith(
-                    color: widget.selected
-                        ? tokens.primaryInk
-                        : tokens.mutedInk,
-                    fontWeight:
-                        widget.selected ? FontWeight.w600 : FontWeight.w400,
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Text(
+                    widget.label,
+                    softWrap: true,
+                    textAlign: TextAlign.center,
+                    style: textTheme.labelLarge?.copyWith(
+                      color: fgColor,
+                      fontWeight:
+                          widget.selected ? FontWeight.w500 : FontWeight.w400,
+                    ),
                   ),
                 ),
               ),
@@ -348,10 +334,9 @@ class PaperSlimSwitch extends StatelessWidget {
     final enabled = onChanged != null;
 
     final trackColor = value
-        ? (enabled ? tokens.primaryInk : tokens.mutedInk.withValues(alpha: 0.45))
-        : (enabled
-            ? tokens.rulingColor.withValues(alpha: 0.75)
-            : tokens.rulingColor.withValues(alpha: 0.35));
+        ? (enabled ? tokens.functionalAccent : tokens.disabledAccentFill)
+        : tokens.secondarySurface;
+    final thumbColor = value ? tokens.onFunctionalAccent : tokens.mutedInk;
 
     return Semantics(
       toggled: value,
@@ -374,6 +359,9 @@ class PaperSlimSwitch extends StatelessWidget {
               decoration: BoxDecoration(
                 color: trackColor,
                 borderRadius: BorderRadius.circular(11),
+                border: value
+                    ? null
+                    : Border.all(color: tokens.rulingColor, width: 1),
               ),
               child: AnimatedAlign(
                 duration: const Duration(milliseconds: 180),
@@ -383,7 +371,7 @@ class PaperSlimSwitch extends StatelessWidget {
                   width: 16,
                   height: 16,
                   decoration: BoxDecoration(
-                    color: tokens.paperColor,
+                    color: thumbColor,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -396,7 +384,7 @@ class PaperSlimSwitch extends StatelessWidget {
   }
 }
 
-/// Minimal `2dp` horizontal ink progress rule for targeted savings funds.
+/// Minimal `2dp` horizontal accent progress rule for targeted savings funds.
 class PaperProgressRule extends StatelessWidget {
   const PaperProgressRule({
     required this.progress,
@@ -414,13 +402,13 @@ class PaperProgressRule extends StatelessWidget {
       child: Container(
         height: 2,
         width: double.infinity,
-        color: tokens.rulingColor.withValues(alpha: 0.45),
+        color: tokens.secondarySurface,
         alignment: Alignment.centerLeft,
         child: FractionallySizedBox(
           widthFactor: clamped,
           child: Container(
             height: 2,
-            color: tokens.primaryInk,
+            color: tokens.functionalAccent,
           ),
         ),
       ),

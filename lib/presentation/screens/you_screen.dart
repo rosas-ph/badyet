@@ -329,7 +329,7 @@ class YouScreen extends StatelessWidget {
                             key: const Key('dialog_error_message'),
                             style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                                   color: Theme.of(ctx).colorScheme.error,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                 ),
                           ),
                         ),
@@ -614,7 +614,7 @@ class YouScreen extends StatelessWidget {
                   'A calm, private money journal.',
                   style: textTheme.bodyMedium?.copyWith(
                     color: tokens.primaryInk,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w400,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -819,11 +819,17 @@ class YouScreen extends StatelessWidget {
       key: const Key('you_screen_list'),
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: <Widget>[
+        Text(
+          'You',
+          key: const Key('you_page_title'),
+          style: textTheme.headlineSmall,
+        ),
         CommittedRevisionTag(
           key: const Key('you_revision_tag'),
           committedRevision: bundle.committedRevision,
         ),
-        // 1. Identity Header (CR-2)
+        const SizedBox(height: 14),
+        // 1. Identity block below page header
         PaperCard(
           key: const Key('you_identity_header'),
           padding: const EdgeInsets.only(bottom: 4),
@@ -837,7 +843,7 @@ class YouScreen extends StatelessWidget {
                     child: Text(
                       displayNameText,
                       key: const Key('you_display_name'),
-                      style: textTheme.headlineSmall?.copyWith(
+                      style: textTheme.titleLarge?.copyWith(
                         color: tokens.primaryInk,
                       ),
                     ),
@@ -861,7 +867,7 @@ class YouScreen extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
         // 2. Your Money (Accounts, Income Sources, Budget Cycle) (CR-2, CR-3)
         PaperCard(
           key: const Key('you_your_money_section'),
@@ -936,7 +942,7 @@ class YouScreen extends StatelessWidget {
                 'Income Sources',
                 style: textTheme.titleSmall?.copyWith(
                   color: tokens.primaryInk,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(height: 6),
@@ -977,7 +983,7 @@ class YouScreen extends StatelessWidget {
                     'Budget Cycle',
                     style: textTheme.titleSmall?.copyWith(
                       color: tokens.primaryInk,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -1193,16 +1199,15 @@ class _PaperThemeRow extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           decoration: BoxDecoration(
-            color:
-                isSelected ? activeTokens.primaryButtonFill : Colors.transparent,
+            color: activeTokens.secondarySurface,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected
-                  ? activeTokens.subtleBorderColor
-                  : activeTokens.subtleBorderColor.withValues(alpha: 0.5),
-              width: 1,
+                  ? activeTokens.functionalAccent
+                  : activeTokens.rulingColor,
+              width: isSelected ? 1.5 : 1,
             ),
           ),
           child: Row(
@@ -1220,7 +1225,7 @@ class _PaperThemeRow extends StatelessWidget {
                     color: isSelected
                         ? activeTokens.primaryInk
                         : activeTokens.secondaryInk,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
                   ),
                 ),
               ),
@@ -1229,7 +1234,7 @@ class _PaperThemeRow extends StatelessWidget {
                 Icon(
                   Icons.check,
                   size: 18,
-                  color: activeTokens.primaryInk,
+                  color: activeTokens.functionalAccent,
                 ),
               ],
             ],
@@ -1273,17 +1278,15 @@ class _StickyNotesThemeGroup extends StatelessWidget {
       key: const Key('paper_group_sticky_notes'),
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: _isAnyStickyActive
-            ? activeTokens.primaryButtonFill
-            : Colors.transparent,
+        color: activeTokens.secondarySurface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
           color: _isAnyStickyActive
-              ? activeTokens.subtleBorderColor
-              : activeTokens.subtleBorderColor.withValues(alpha: 0.5),
-          width: 1,
+              ? activeTokens.functionalAccent
+              : activeTokens.rulingColor,
+          width: _isAnyStickyActive ? 1.5 : 1,
         ),
       ),
       child: Column(
@@ -1305,7 +1308,7 @@ class _StickyNotesThemeGroup extends StatelessWidget {
                         ? activeTokens.primaryInk
                         : activeTokens.secondaryInk,
                     fontWeight:
-                        _isAnyStickyActive ? FontWeight.w600 : FontWeight.w400,
+                        _isAnyStickyActive ? FontWeight.w500 : FontWeight.w400,
                   ),
                 ),
               ),
@@ -1314,7 +1317,7 @@ class _StickyNotesThemeGroup extends StatelessWidget {
                 Icon(
                   Icons.check,
                   size: 18,
-                  color: activeTokens.primaryInk,
+                  color: activeTokens.functionalAccent,
                 ),
               ],
             ],
@@ -1369,19 +1372,17 @@ class _StickyModeChip extends StatelessWidget {
         splashColor: activeTokens.highlightWash,
         highlightColor: Colors.transparent,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(
             color: isSelected
-                ? activeTokens.paperColor.withValues(alpha: 0.7)
-                : Colors.transparent,
+                ? activeTokens.functionalAccent
+                : activeTokens.paperColor,
             borderRadius: BorderRadius.circular(8),
-            border: Border(
-              bottom: BorderSide(
-                color: isSelected
-                    ? activeTokens.primaryInk
-                    : activeTokens.subtleBorderColor,
-                width: isSelected ? 2 : 1,
-              ),
+            border: Border.all(
+              color: isSelected
+                  ? activeTokens.functionalAccent
+                  : activeTokens.rulingColor,
+              width: 1,
             ),
           ),
           child: Row(
@@ -1398,9 +1399,9 @@ class _StickyModeChip extends StatelessWidget {
                   softWrap: true,
                   style: textTheme.bodySmall?.copyWith(
                     color: isSelected
-                        ? activeTokens.primaryInk
+                        ? activeTokens.onFunctionalAccent
                         : activeTokens.secondaryInk,
-                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight: isSelected ? FontWeight.w500 : FontWeight.w400,
                   ),
                 ),
               ),

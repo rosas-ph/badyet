@@ -42,7 +42,7 @@ class SpendingScreen extends StatelessWidget {
         key: const Key('dialog_error_message'),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.error,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
       ),
     );
@@ -141,7 +141,11 @@ class SpendingScreen extends StatelessWidget {
                                   runSpacing: 8,
                                   children: <Widget>[
                                     for (final c in essential)
-                                      Chip(label: Text(c.name)),
+                                      Chip(
+                                        materialTapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        label: Text(c.name),
+                                      ),
                                   ],
                                 ),
                                 const SizedBox(height: 12),
@@ -157,7 +161,11 @@ class SpendingScreen extends StatelessWidget {
                                   runSpacing: 8,
                                   children: <Widget>[
                                     for (final c in nonEssential)
-                                      Chip(label: Text(c.name)),
+                                      Chip(
+                                        materialTapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                        label: Text(c.name),
+                                      ),
                                   ],
                                 ),
                               ],
@@ -1258,7 +1266,7 @@ class SpendingScreen extends StatelessWidget {
                 bundle.spending.totalExpenditure.formatPhp(),
                 key: const Key('spending_total_value'),
                 style: textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -1585,26 +1593,10 @@ class SpendingScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: <Widget>[
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text('Spending', style: textTheme.headlineSmall),
-                  const SizedBox(height: 4),
-                  CommittedRevisionTag(
-                    key: const Key('spending_revision_tag'),
-                    committedRevision: bundle.committedRevision,
-                  ),
-                  Text(
-                    BadyetDateFormatting.formatWindow(bundle.context.window),
-                    style: textTheme.labelMedium?.copyWith(
-                      color: tokens.mutedInk,
-                    ),
-                  ),
-                ],
-              ),
+              child: Text('Spending', style: textTheme.headlineSmall),
             ),
             PaperHeaderIconButton(
               key: const Key('spending_categories_btn'),
@@ -1614,131 +1606,44 @@ class SpendingScreen extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
-        SizedBox(
+        CommittedRevisionTag(
+          key: const Key('spending_revision_tag'),
+          committedRevision: bundle.committedRevision,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
           key: const Key('spending_tab_switcher'),
-          child: Stack(
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _InlineTabButton(
-                      key: const Key('spending_tab_daily_expenses'),
-                      label: 'Daily Expenses',
-                      selected: activeTab == 0,
-                      onTap: () => state.setSpendingTabIndex(0),
-                    ),
-                  ),
-                  Expanded(
-                    child: _InlineTabButton(
-                      key: const Key('spending_tab_commitments'),
-                      label: 'Commitments',
-                      selected: activeTab == 1,
-                      onTap: () => state.setSpendingTabIndex(1),
-                    ),
-                  ),
-                ],
-              ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: AnimatedAlign(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    alignment: activeTab == 0
-                        ? Alignment.bottomLeft
-                        : Alignment.bottomRight,
-                    child: FractionallySizedBox(
-                      widthFactor: 0.5,
-                      child: Container(
-                        height: 2,
-                        color: tokens.primaryInk,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            PaperFilterChip(
+              key: const Key('spending_tab_daily_expenses'),
+              label: 'Daily Expenses',
+              selected: activeTab == 0,
+              onSelected: () => state.setSpendingTabIndex(0),
+            ),
+            PaperFilterChip(
+              key: const Key('spending_tab_commitments'),
+              label: 'Commitments',
+              selected: activeTab == 1,
+              onSelected: () => state.setSpendingTabIndex(1),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          BadyetDateFormatting.formatWindow(bundle.context.window),
+          key: const Key('spending_window_label'),
+          style: textTheme.labelMedium?.copyWith(
+            color: tokens.mutedInk,
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         if (activeTab == 0)
           ..._buildDailyExpensesTab(context, bundle)
         else
           ..._buildCommitmentsTab(context, bundle),
       ],
-    );
-  }
-}
-
-class _InlineTabButton extends StatefulWidget {
-  const _InlineTabButton({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    super.key,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_InlineTabButton> createState() => _InlineTabButtonState();
-}
-
-class _InlineTabButtonState extends State<_InlineTabButton> {
-  bool _pressed = false;
-
-  void _setPressed(bool value) {
-    if (_pressed == value) return;
-    setState(() => _pressed = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = BadyetPaperTokens.of(context);
-    final textTheme = Theme.of(context).textTheme;
-
-    return Semantics(
-      button: true,
-      selected: widget.selected,
-      label: widget.label,
-      child: AnimatedScale(
-        scale: _pressed ? 0.97 : 1.0,
-        duration: const Duration(milliseconds: 90),
-        curve: Curves.easeOut,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            onTap: widget.onTap,
-            onTapDown: (_) => _setPressed(true),
-            onTapUp: (_) => _setPressed(false),
-            onTapCancel: () => _setPressed(false),
-            splashColor: tokens.highlightWash,
-            highlightColor: Colors.transparent,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 44),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                color: Colors.transparent,
-                alignment: Alignment.center,
-                child: Text(
-                  widget.label,
-                  textAlign: TextAlign.center,
-                  softWrap: true,
-                  style: textTheme.labelLarge?.copyWith(
-                    color:
-                        widget.selected ? tokens.primaryInk : tokens.mutedInk,
-                    fontWeight:
-                        widget.selected ? FontWeight.w600 : FontWeight.w400,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

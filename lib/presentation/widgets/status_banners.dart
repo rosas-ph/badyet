@@ -27,7 +27,7 @@ class RecoveryBanner extends StatelessWidget {
               'Read-Only Recovery Mode',
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
                     color: colorScheme.onTertiaryContainer,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                   ),
             ),
             const SizedBox(height: 4),
@@ -144,7 +144,7 @@ class KeyValueRow extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final valueStyle = (bold ? textTheme.titleSmall : textTheme.bodyMedium)
         ?.copyWith(
-      fontWeight: bold ? FontWeight.w700 : FontWeight.w600,
+      fontWeight: bold ? FontWeight.w600 : FontWeight.w500,
       color: valueColor,
       fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
     );
@@ -161,7 +161,7 @@ class KeyValueRow extends StatelessWidget {
                 leadingMarker!,
                 style: textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               const SizedBox(width: 6),
@@ -176,7 +176,7 @@ class KeyValueRow extends StatelessWidget {
                     softWrap: true,
                     style: bold
                         ? textTheme.bodyMedium
-                            ?.copyWith(fontWeight: FontWeight.w600)
+                            ?.copyWith(fontWeight: FontWeight.w500)
                         : textTheme.bodyMedium,
                   ),
                   if (subtitle != null && subtitle!.isNotEmpty)

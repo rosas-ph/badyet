@@ -12,7 +12,7 @@ class BadyetTheme {
 
   static ThemeData fromTokens(BadyetPaperTokens tokens) {
     final baseScheme = ColorScheme.fromSeed(
-      seedColor: tokens.primaryInk,
+      seedColor: tokens.functionalAccent,
       brightness: tokens.brightness,
       surface: tokens.paperColor,
       onSurface: tokens.primaryInk,
@@ -20,23 +20,23 @@ class BadyetTheme {
     );
 
     final colorScheme = baseScheme.copyWith(
-      primary: tokens.primaryInk,
-      onPrimary: tokens.paperColor,
+      primary: tokens.functionalAccent,
+      onPrimary: tokens.onFunctionalAccent,
       secondary: tokens.secondaryInk,
       onSecondary: tokens.paperColor,
-      secondaryContainer: tokens.primaryButtonFill,
+      secondaryContainer: tokens.secondarySurface,
       onSecondaryContainer: tokens.primaryInk,
       surface: tokens.paperColor,
       onSurface: tokens.primaryInk,
       onSurfaceVariant: tokens.mutedInk,
-      outline: tokens.subtleBorderColor,
+      outline: tokens.rulingColor,
       outlineVariant: tokens.subtleBorderColor,
       error: tokens.committedColor,
       surfaceContainerLowest: tokens.paperColor,
-      surfaceContainerLow: tokens.paperColor,
-      surfaceContainer: tokens.paperColor,
-      surfaceContainerHigh: tokens.paperColor,
-      surfaceContainerHighest: tokens.paperColor,
+      surfaceContainerLow: tokens.secondarySurface,
+      surfaceContainer: tokens.secondarySurface,
+      surfaceContainerHigh: tokens.secondarySurface,
+      surfaceContainerHighest: tokens.secondarySurface,
     );
 
     final baseTextTheme = tokens.brightness == Brightness.dark
@@ -48,30 +48,107 @@ class BadyetTheme {
     TextStyle? withInk(
       TextStyle? style,
       Color color, {
+      FontWeight? fontWeight,
       bool tabular = false,
     }) {
       return style?.copyWith(
         color: color,
+        fontWeight: fontWeight ?? style.fontWeight,
         fontFeatures: tabular ? tabularFeatures : style.fontFeatures,
       );
     }
 
     final textTheme = baseTextTheme.copyWith(
-      displayLarge: withInk(baseTextTheme.displayLarge, tokens.primaryInk, tabular: true),
-      displayMedium: withInk(baseTextTheme.displayMedium, tokens.primaryInk, tabular: true),
-      displaySmall: withInk(baseTextTheme.displaySmall, tokens.primaryInk, tabular: true),
-      headlineLarge: withInk(baseTextTheme.headlineLarge, tokens.primaryInk, tabular: true),
-      headlineMedium: withInk(baseTextTheme.headlineMedium, tokens.primaryInk, tabular: true),
-      headlineSmall: withInk(baseTextTheme.headlineSmall, tokens.primaryInk, tabular: true),
-      titleLarge: withInk(baseTextTheme.titleLarge, tokens.primaryInk, tabular: true),
-      titleMedium: withInk(baseTextTheme.titleMedium, tokens.primaryInk, tabular: true),
-      titleSmall: withInk(baseTextTheme.titleSmall, tokens.secondaryInk, tabular: true),
-      bodyLarge: withInk(baseTextTheme.bodyLarge, tokens.primaryInk, tabular: true),
-      bodyMedium: withInk(baseTextTheme.bodyMedium, tokens.secondaryInk, tabular: true),
-      bodySmall: withInk(baseTextTheme.bodySmall, tokens.mutedInk, tabular: true),
-      labelLarge: withInk(baseTextTheme.labelLarge, tokens.primaryInk, tabular: true),
-      labelMedium: withInk(baseTextTheme.labelMedium, tokens.secondaryInk, tabular: true),
-      labelSmall: withInk(baseTextTheme.labelSmall, tokens.mutedInk, tabular: true),
+      displayLarge: withInk(
+        baseTextTheme.displayLarge,
+        tokens.primaryInk,
+        fontWeight: FontWeight.w600,
+        tabular: true,
+      ),
+      displayMedium: withInk(
+        baseTextTheme.displayMedium,
+        tokens.primaryInk,
+        fontWeight: FontWeight.w600,
+        tabular: true,
+      ),
+      displaySmall: withInk(
+        baseTextTheme.displaySmall,
+        tokens.primaryInk,
+        fontWeight: FontWeight.w600,
+        tabular: true,
+      ),
+      headlineLarge: withInk(
+        baseTextTheme.headlineLarge,
+        tokens.primaryInk,
+        fontWeight: FontWeight.w500,
+        tabular: true,
+      ),
+      headlineMedium: withInk(
+        baseTextTheme.headlineMedium,
+        tokens.primaryInk,
+        fontWeight: FontWeight.w600,
+        tabular: true,
+      ),
+      headlineSmall: withInk(
+        baseTextTheme.headlineSmall,
+        tokens.primaryInk,
+        fontWeight: FontWeight.w500,
+        tabular: true,
+      ),
+      titleLarge: withInk(
+        baseTextTheme.titleLarge,
+        tokens.primaryInk,
+        fontWeight: FontWeight.w500,
+        tabular: true,
+      ),
+      titleMedium: withInk(
+        baseTextTheme.titleMedium,
+        tokens.primaryInk,
+        fontWeight: FontWeight.w500,
+        tabular: true,
+      ),
+      titleSmall: withInk(
+        baseTextTheme.titleSmall,
+        tokens.secondaryInk,
+        fontWeight: FontWeight.w500,
+        tabular: true,
+      ),
+      bodyLarge: withInk(
+        baseTextTheme.bodyLarge,
+        tokens.primaryInk,
+        fontWeight: FontWeight.w400,
+        tabular: true,
+      ),
+      bodyMedium: withInk(
+        baseTextTheme.bodyMedium,
+        tokens.secondaryInk,
+        fontWeight: FontWeight.w400,
+        tabular: true,
+      ),
+      bodySmall: withInk(
+        baseTextTheme.bodySmall,
+        tokens.mutedInk,
+        fontWeight: FontWeight.w400,
+        tabular: true,
+      ),
+      labelLarge: withInk(
+        baseTextTheme.labelLarge,
+        tokens.primaryInk,
+        fontWeight: FontWeight.w400,
+        tabular: true,
+      ),
+      labelMedium: withInk(
+        baseTextTheme.labelMedium,
+        tokens.secondaryInk,
+        fontWeight: FontWeight.w400,
+        tabular: true,
+      ),
+      labelSmall: withInk(
+        baseTextTheme.labelSmall,
+        tokens.mutedInk,
+        fontWeight: FontWeight.w400,
+        tabular: true,
+      ),
     );
 
     return ThemeData(
@@ -89,6 +166,10 @@ class BadyetTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         foregroundColor: tokens.primaryInk,
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          color: tokens.primaryInk,
+          fontWeight: FontWeight.w500,
+        ),
         systemOverlayStyle: tokens.systemUiOverlayStyle,
       ),
       cardTheme: const CardThemeData(
@@ -101,7 +182,10 @@ class BadyetTheme {
         backgroundColor: tokens.paperColor,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        titleTextStyle: textTheme.titleLarge?.copyWith(color: tokens.primaryInk),
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          color: tokens.primaryInk,
+          fontWeight: FontWeight.w500,
+        ),
         contentTextStyle:
             textTheme.bodyMedium?.copyWith(color: tokens.secondaryInk),
         shape: RoundedRectangleBorder(
@@ -131,11 +215,18 @@ class BadyetTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: tokens.primaryInk,
-          foregroundColor: tokens.paperColor,
+          backgroundColor: tokens.functionalAccent,
+          foregroundColor: tokens.onFunctionalAccent,
+          disabledBackgroundColor: tokens.disabledAccentFill,
+          disabledForegroundColor: tokens.mutedInk,
           elevation: 0,
-          minimumSize: const Size(44, 44),
-          overlayColor: tokens.paperColor.withValues(alpha: 0.14),
+          minimumSize: const Size(0, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w500,
+          ),
+          overlayColor: tokens.onFunctionalAccent.withValues(alpha: 0.14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
           ),
@@ -143,12 +234,19 @@ class BadyetTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          foregroundColor: tokens.secondaryInk,
+          backgroundColor: tokens.secondarySurface,
+          foregroundColor: tokens.primaryInk,
+          disabledBackgroundColor: tokens.secondarySurface,
+          disabledForegroundColor: tokens.mutedInk,
           elevation: 0,
-          minimumSize: const Size(44, 44),
+          minimumSize: const Size(0, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w400,
+          ),
           overlayColor: tokens.highlightWash,
-          side: BorderSide(color: tokens.subtleBorderColor, width: 1),
+          side: BorderSide(color: tokens.rulingColor, width: 1),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
           ),
@@ -156,10 +254,18 @@ class BadyetTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
+          backgroundColor: tokens.secondarySurface,
           foregroundColor: tokens.secondaryInk,
-          minimumSize: const Size(44, 44),
+          disabledBackgroundColor: tokens.secondarySurface,
+          disabledForegroundColor: tokens.mutedInk,
+          minimumSize: const Size(0, 36),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          textStyle: textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w400,
+          ),
           overlayColor: tokens.highlightWash,
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          side: BorderSide(color: tokens.rulingColor, width: 1),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
           ),
@@ -184,7 +290,7 @@ class BadyetTheme {
           borderSide: BorderSide(color: tokens.subtleBorderColor),
         ),
         focusedBorder: UnderlineInputBorder(
-          borderSide: BorderSide(color: tokens.primaryInk, width: 1.5),
+          borderSide: BorderSide(color: tokens.functionalAccent, width: 1.5),
         ),
         errorBorder: UnderlineInputBorder(
           borderSide: BorderSide(color: tokens.committedColor),
@@ -194,11 +300,23 @@ class BadyetTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: Colors.transparent,
-        selectedColor: tokens.primaryButtonFill,
-        side: BorderSide(color: tokens.subtleBorderColor),
-        labelStyle: TextStyle(color: tokens.primaryInk),
-        secondaryLabelStyle: TextStyle(color: tokens.primaryInk),
+        backgroundColor: tokens.secondarySurface,
+        selectedColor: tokens.functionalAccent,
+        disabledColor: tokens.secondarySurface,
+        side: BorderSide(color: tokens.rulingColor, width: 1),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+        labelStyle: TextStyle(
+          color: tokens.primaryInk,
+          fontWeight: FontWeight.w400,
+        ),
+        secondaryLabelStyle: TextStyle(
+          color: tokens.onFunctionalAccent,
+          fontWeight: FontWeight.w500,
+        ),
       ),
       extensions: <ThemeExtension<dynamic>>[tokens],
     );

@@ -157,10 +157,12 @@ class _FirstEarningsSetupScreenState extends State<FirstEarningsSetupScreen> {
                       Text('Account type', style: textTheme.labelLarge),
                       const SizedBox(height: 6),
                       Wrap(
+                        key: const Key('setup_account_type_selector'),
                         spacing: 8,
                         runSpacing: 6,
                         children: <Widget>[
                           PaperFilterChip(
+                            key: const Key('setup_account_type_cash'),
                             label: 'Cash',
                             selected: _accountType == AccountType.cash,
                             onSelected: disabled
@@ -168,6 +170,7 @@ class _FirstEarningsSetupScreenState extends State<FirstEarningsSetupScreen> {
                                 : () => setState(() => _accountType = AccountType.cash),
                           ),
                           PaperFilterChip(
+                            key: const Key('setup_account_type_bank'),
                             label: 'Bank',
                             selected: _accountType == AccountType.bank,
                             onSelected: disabled
@@ -175,6 +178,7 @@ class _FirstEarningsSetupScreenState extends State<FirstEarningsSetupScreen> {
                                 : () => setState(() => _accountType = AccountType.bank),
                           ),
                           PaperFilterChip(
+                            key: const Key('setup_account_type_ewallet'),
                             label: 'E-Wallet',
                             selected: _accountType == AccountType.eWallet,
                             onSelected: disabled

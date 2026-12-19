@@ -64,13 +64,29 @@ void main() {
         expect(find.byType(PaperCanvas), findsWidgets);
         expect(find.byKey(const Key('onboarding_adaptive_logo')), findsOneWidget);
         expect(find.text('Start Your Bádyet'), findsOneWidget);
-        expect(
+        final onboardingSvg = tester.widget<SvgPicture>(
           find.descendant(
             of: find.byKey(const Key('onboarding_adaptive_logo')),
             matching: find.byType(SvgPicture),
           ),
-          findsOneWidget,
         );
+        expect(
+          (onboardingSvg.bytesLoader as SvgAssetLoader).assetName,
+          'assets/icons/badyet_in_app_logo.svg',
+        );
+
+        // Account type selector (Cash, Bank, E-Wallet) sits horizontally on one row, compact & opaque.
+        final cashRect =
+            tester.getRect(find.byKey(const Key('setup_account_type_cash')));
+        final bankRect =
+            tester.getRect(find.byKey(const Key('setup_account_type_bank')));
+        final ewalletRect =
+            tester.getRect(find.byKey(const Key('setup_account_type_ewallet')));
+        expect(cashRect.top, closeTo(bankRect.top, 0.5));
+        expect(bankRect.top, closeTo(ewalletRect.top, 0.5));
+        expect(cashRect.left, lessThan(bankRect.left));
+        expect(bankRect.left, lessThan(ewalletRect.left));
+        expect(cashRect.height, lessThanOrEqualTo(40.0));
       },
     );
 
@@ -91,6 +107,11 @@ void main() {
         // Home header has no logo; the only SvgPicture on Home is the bottom nav Home icon.
         expect(find.text('Bádyet'), findsOneWidget);
         expect(find.byType(SvgPicture), findsOneWidget);
+        final navSvg = tester.widget<SvgPicture>(find.byType(SvgPicture));
+        expect(
+          (navSvg.bytesLoader as SvgAssetLoader).assetName,
+          'assets/icons/badyet_nav_logo.svg',
+        );
         expect(
           find.descendant(
             of: find.byKey(const Key('home_screen_list')),
@@ -118,6 +139,16 @@ void main() {
 
         expect(find.byKey(const Key('about_badyet_dialog')), findsOneWidget);
         expect(find.byKey(const Key('about_adaptive_logo')), findsOneWidget);
+        final aboutSvg = tester.widget<SvgPicture>(
+          find.descendant(
+            of: find.byKey(const Key('about_adaptive_logo')),
+            matching: find.byType(SvgPicture),
+          ),
+        );
+        expect(
+          (aboutSvg.bytesLoader as SvgAssetLoader).assetName,
+          'assets/icons/badyet_in_app_logo.svg',
+        );
 
         final dialog = tester.widget<AlertDialog>(
           find.byKey(const Key('about_badyet_dialog')),
@@ -383,6 +414,143 @@ void main() {
           reason: 'Unexpected Pen & Paper layout overflow at 320x640 @ 1.5x: '
               '${overflowErrors.map((e) => e.exceptionAsString()).join('; ')}',
         );
+      },
+    );
+
+    testWidgets(
+      'headers, section accent bars, compact solid buttons, date placement, and reduced font weights match design spec',
+      (WidgetTester tester) async {
+        final env = await createState(
+          initialPaperStyle: BadyetPaperStyle.illustrationDark,
+        );
+        addTearDown(() async {
+          await env.state.disposeDatabase();
+          env.state.dispose();
+        });
+
+        // Set a preferred display name and configure a rhythm so Payday Cycle appears.
+        env.state.setDisplayName('Maria');
+        await env.state.submitCommand(
+          ConfigureFinancialRhythmCommand(
+            commandId: 'polish-rhythm-1',
+            name: 'Cycle days 15 & 30',
+            schedule: RecurrenceSchedule(
+              frequency: RecurrenceFrequency.twiceMonthly,
+              anchorDate: LocalDate(2026, 12, 15),
+              nominalDay1: 15,
+              nominalDay2: 30,
+            ),
+            timezone: 'Asia/Manila',
+          ),
+        );
+
+        await tester.pumpWidget(BadyetApp(injectedState: env.state));
+        await tester.pumpAndSettle();
+
+        // Home header strictly stays 'Bádyet' (no greeting even with display name set).
+        expect(find.text('Bádyet'), findsOneWidget);
+        expect(find.textContaining('Hello'), findsNothing);
+
+        // Period buttons are compact & content-hugging; date range sits BELOW them.
+        final thisMonthRect =
+            tester.getRect(find.byKey(const Key('home_window_this_month')));
+        final paydayRect =
+            tester.getRect(find.byKey(const Key('home_window_payday_cycle')));
+        final homeDateRect =
+            tester.getRect(find.byKey(const Key('home_window_label')));
+        expect(thisMonthRect.top, closeTo(paydayRect.top, 0.5));
+        expect(thisMonthRect.height, lessThanOrEqualTo(40.0));
+        expect(thisMonthRect.width, lessThan(200.0));
+        expect(homeDateRect.top, greaterThan(thisMonthRect.bottom - 1));
+
+        // Selected chip uses solid opaque Functional Accent (#4CC38A) with dark text (#16181A).
+        final selectedChipContainer = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byKey(const Key('home_window_this_month')),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        final selectedChipBox =
+            selectedChipContainer.decoration! as BoxDecoration;
+        expect(
+          selectedChipBox.color,
+          BadyetPaperTokens.illustrationDark.functionalAccent,
+        );
+        expect(selectedChipBox.color!.a, 1.0);
+
+        final unselectedChipContainer = tester.widget<AnimatedContainer>(
+          find.descendant(
+            of: find.byKey(const Key('home_window_payday_cycle')),
+            matching: find.byType(AnimatedContainer),
+          ),
+        );
+        final unselectedChipBox =
+            unselectedChipContainer.decoration! as BoxDecoration;
+        expect(
+          unselectedChipBox.color,
+          BadyetPaperTokens.illustrationDark.secondarySurface,
+        );
+        expect(unselectedChipBox.color!.a, 1.0);
+
+        // Focal STS value uses w600 (reduced from w700) with tabular figures.
+        final stsText =
+            tester.widget<Text>(find.byKey(const Key('home_sts_value')));
+        expect(stsText.style?.fontWeight, FontWeight.w600);
+        expect(
+          stsText.style?.fontFeatures,
+          contains(const FontFeature.tabularFigures()),
+        );
+
+        // Section header vertical bar uses Functional Accent (not primaryInk).
+        final accountsHeader = find.ancestor(
+          of: find.text('Accounts'),
+          matching: find.byType(PaperSectionHeader),
+        );
+        final sectionBar = tester.widget<Container>(
+          find
+              .descendant(
+                of: accountsHeader,
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        final barDecor = sectionBar.decoration! as BoxDecoration;
+        expect(
+          barDecor.color,
+          BadyetPaperTokens.illustrationDark.functionalAccent,
+        );
+
+        // Spending: tab buttons are compact & date range sits BELOW them.
+        await tester.tap(find.byKey(const Key('nav_dest_spending')));
+        await tester.pumpAndSettle();
+
+        final dailyTabRect =
+            tester.getRect(find.byKey(const Key('spending_tab_daily_expenses')));
+        final commitmentsTabRect =
+            tester.getRect(find.byKey(const Key('spending_tab_commitments')));
+        final spendingDateRect =
+            tester.getRect(find.byKey(const Key('spending_window_label')));
+        expect(dailyTabRect.top, closeTo(commitmentsTabRect.top, 0.5));
+        expect(dailyTabRect.height, lessThanOrEqualTo(40.0));
+        expect(spendingDateRect.top, greaterThan(dailyTabRect.bottom - 1));
+
+        // You: restores 'You' top page title above user identity block.
+        await tester.tap(find.byKey(const Key('nav_dest_you')));
+        await tester.pumpAndSettle();
+
+        final youTitleFinder = find.byKey(const Key('you_page_title'));
+        expect(youTitleFinder, findsOneWidget);
+        expect(tester.widget<Text>(youTitleFinder).data, 'You');
+        final youTitleY = tester.getTopLeft(youTitleFinder).dy;
+        final identityY = tester
+            .getTopLeft(find.byKey(const Key('you_identity_header')))
+            .dy;
+        final yourMoneyY = tester
+            .getTopLeft(find.byKey(const Key('you_your_money_section')))
+            .dy;
+        expect(youTitleY, lessThan(identityY));
+        expect(identityY, lessThan(yourMoneyY));
+        expect(find.text('Maria'), findsOneWidget);
       },
     );
   });

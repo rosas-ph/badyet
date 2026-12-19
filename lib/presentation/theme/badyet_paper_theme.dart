@@ -33,6 +33,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     required this.style,
     required this.brightness,
     required this.paperColor,
+    required this.secondarySurface,
+    required this.functionalAccent,
     required this.primaryInk,
     required this.secondaryInk,
     required this.mutedInk,
@@ -46,6 +48,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
   final BadyetPaperStyle style;
   final Brightness brightness;
   final Color paperColor;
+  final Color secondarySurface;
+  final Color functionalAccent;
   final Color primaryInk;
   final Color secondaryInk;
   final Color mutedInk;
@@ -59,6 +63,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     style: BadyetPaperStyle.illustrationWhite,
     brightness: Brightness.light,
     paperColor: Color(0xFFFBFBFA),
+    secondarySurface: Color(0xFFF3F3F0),
+    functionalAccent: Color(0xFF1E7E4E),
     primaryInk: Color(0xFF1A1A1A),
     secondaryInk: Color(0xFF2D3238),
     mutedInk: Color(0xFF6B7280),
@@ -73,6 +79,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     style: BadyetPaperStyle.illustrationDark,
     brightness: Brightness.dark,
     paperColor: Color(0xFF161618),
+    secondarySurface: Color(0xFF202327),
+    functionalAccent: Color(0xFF4CC38A),
     primaryInk: Color(0xFFF5F6F8),
     secondaryInk: Color(0xFFBCC1C8),
     mutedInk: Color(0xFF8A9099),
@@ -87,6 +95,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     style: BadyetPaperStyle.yellowPad,
     brightness: Brightness.light,
     paperColor: Color(0xFFFFF5B8),
+    secondarySurface: Color(0xFFF7EC94),
+    functionalAccent: Color(0xFF1F6E43),
     primaryInk: Color(0xFF122876),
     secondaryInk: Color(0xFF1B365D),
     mutedInk: Color(0xFF56657D),
@@ -101,6 +111,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     style: BadyetPaperStyle.graphPaper,
     brightness: Brightness.light,
     paperColor: Color(0xFFF0F8F5),
+    secondarySurface: Color(0xFFE8F2F2),
+    functionalAccent: Color(0xFF007A78),
     primaryInk: Color(0xFF1A2530),
     secondaryInk: Color(0xFF003366),
     mutedInk: Color(0xFF52667A),
@@ -115,6 +127,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     style: BadyetPaperStyle.stickyPink,
     brightness: Brightness.light,
     paperColor: Color(0xFFFFD6E0),
+    secondarySurface: Color(0xFFF7CFD9),
+    functionalAccent: Color(0xFF9E1B52),
     primaryInk: Color(0xFF2E1528),
     secondaryInk: Color(0xFF4C1D3A),
     mutedInk: Color(0xFF7D4B69),
@@ -129,6 +143,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     style: BadyetPaperStyle.stickyMint,
     brightness: Brightness.light,
     paperColor: Color(0xFFD2F2E2),
+    secondarySurface: Color(0xFFCBE8DA),
+    functionalAccent: Color(0xFF0B6E4F),
     primaryInk: Color(0xFF0C3A2F),
     secondaryInk: Color(0xFF143D30),
     mutedInk: Color(0xFF436B5E),
@@ -143,6 +159,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     style: BadyetPaperStyle.stickyLavender,
     brightness: Brightness.light,
     paperColor: Color(0xFFE6DDF2),
+    secondarySurface: Color(0xFFDDD2F2),
+    functionalAccent: Color(0xFF5B32A3),
     primaryInk: Color(0xFF251648),
     secondaryInk: Color(0xFF321A5C),
     mutedInk: Color(0xFF624E87),
@@ -176,15 +194,25 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     return Theme.of(context).extension<BadyetPaperTokens>() ?? illustrationWhite;
   }
 
-  /// Translucent wash fill for primary ink actions (12–16% opacity so paper shows through).
-  Color get primaryButtonFill =>
-      highlightWash.withValues(alpha: brightness == Brightness.dark ? 0.16 : 0.14);
+  /// High-contrast foreground color rendered on solid [functionalAccent] fills.
+  ///
+  /// Uses dark ink (`#16181A`) on `Illustration Dark`'s bright mint accent and
+  /// pure white (`#FFFFFF`) on all dark light-theme functional accents (≥ 5:1).
+  Color get onFunctionalAccent => brightness == Brightness.dark
+      ? const Color(0xFF16181A)
+      : const Color(0xFFFFFFFF);
+
+  /// 100% opaque solid fill for primary / active actions and selected chips.
+  Color get primaryButtonFill => functionalAccent;
 
   /// Crisp 1dp border for primary ink actions.
-  Color get primaryButtonBorder =>
-      primaryInk.withValues(alpha: brightness == Brightness.dark ? 0.72 : 0.65);
+  Color get primaryButtonBorder => functionalAccent;
 
-  /// Subtle hairline border for secondary buttons, dialogs, and sheets.
+  /// 100% opaque disabled fill blended between [functionalAccent] and [secondarySurface].
+  Color get disabledAccentFill =>
+      Color.lerp(functionalAccent, secondarySurface, 0.55) ?? secondarySurface;
+
+  /// Subtle hairline border for dialogs, sheets, and dividers.
   Color get subtleBorderColor =>
       rulingColor.withValues(alpha: brightness == Brightness.dark ? 0.90 : 0.60);
 
@@ -206,6 +234,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
     BadyetPaperStyle? style,
     Brightness? brightness,
     Color? paperColor,
+    Color? secondarySurface,
+    Color? functionalAccent,
     Color? primaryInk,
     Color? secondaryInk,
     Color? mutedInk,
@@ -219,6 +249,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
       style: style ?? this.style,
       brightness: brightness ?? this.brightness,
       paperColor: paperColor ?? this.paperColor,
+      secondarySurface: secondarySurface ?? this.secondarySurface,
+      functionalAccent: functionalAccent ?? this.functionalAccent,
       primaryInk: primaryInk ?? this.primaryInk,
       secondaryInk: secondaryInk ?? this.secondaryInk,
       mutedInk: mutedInk ?? this.mutedInk,
@@ -240,6 +272,12 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
       style: t < 0.5 ? style : other.style,
       brightness: t < 0.5 ? brightness : other.brightness,
       paperColor: Color.lerp(paperColor, other.paperColor, t) ?? paperColor,
+      secondarySurface:
+          Color.lerp(secondarySurface, other.secondarySurface, t) ??
+              secondarySurface,
+      functionalAccent:
+          Color.lerp(functionalAccent, other.functionalAccent, t) ??
+              functionalAccent,
       primaryInk: Color.lerp(primaryInk, other.primaryInk, t) ?? primaryInk,
       secondaryInk:
           Color.lerp(secondaryInk, other.secondaryInk, t) ?? secondaryInk,
@@ -263,6 +301,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
             other.style == style &&
             other.brightness == brightness &&
             other.paperColor == paperColor &&
+            other.secondarySurface == secondarySurface &&
+            other.functionalAccent == functionalAccent &&
             other.primaryInk == primaryInk &&
             other.secondaryInk == secondaryInk &&
             other.mutedInk == mutedInk &&
@@ -278,6 +318,8 @@ class BadyetPaperTokens extends ThemeExtension<BadyetPaperTokens> {
         style,
         brightness,
         paperColor,
+        secondarySurface,
+        functionalAccent,
         primaryInk,
         secondaryInk,
         mutedInk,

@@ -592,7 +592,7 @@ class JournalScreen extends StatelessWidget {
                             key: const Key('dialog_error_message'),
                             style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                                   color: Theme.of(ctx).colorScheme.error,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                 ),
                           ),
                         ),
@@ -1013,7 +1013,7 @@ class JournalScreen extends StatelessWidget {
                                   Text(
                                     '${_eventTypeLabel(item.eventType)} • $badge',
                                     style: textTheme.titleSmall?.copyWith(
-                                      fontWeight: FontWeight.w600,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                   Text(
@@ -1374,7 +1374,7 @@ class JournalScreen extends StatelessWidget {
                 ),
                 style: textTheme.titleSmall?.copyWith(
                   color: tokens.mutedInk,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -1425,7 +1425,7 @@ class JournalScreen extends StatelessWidget {
                                         : '$displayTitle • $categoryName',
                                     style: textTheme.titleSmall?.copyWith(
                                       color: tokens.primaryInk,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w500,
                                       decoration: item.isRemoved
                                           ? TextDecoration.lineThrough
                                           : null,
@@ -1439,17 +1439,17 @@ class JournalScreen extends StatelessWidget {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: tokens.primaryButtonFill,
+                                        color: tokens.secondarySurface,
                                         borderRadius: BorderRadius.circular(6),
                                         border: Border.all(
-                                          color: tokens.subtleBorderColor,
+                                          color: tokens.rulingColor,
                                         ),
                                       ),
                                       child: Text(
                                         'Edited',
                                         style: textTheme.labelSmall?.copyWith(
                                           color: tokens.primaryInk,
-                                          fontWeight: FontWeight.w600,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
                                     )
@@ -1463,9 +1463,10 @@ class JournalScreen extends StatelessWidget {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
+                                        color: tokens.secondarySurface,
                                         borderRadius: BorderRadius.circular(6),
                                         border: Border.all(
-                                          color: tokens.subtleBorderColor,
+                                          color: tokens.rulingColor,
                                         ),
                                       ),
                                       child: Text(

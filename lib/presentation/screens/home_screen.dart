@@ -65,29 +65,21 @@ class HomeScreen extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
       children: <Widget>[
         Text(
-          state.displayName.isEmpty
-              ? 'Bádyet'
-              : 'Hello, ${state.displayName}',
+          'Bádyet',
           style: textTheme.headlineSmall,
         ),
-        const SizedBox(height: 4),
         CommittedRevisionTag(
           key: const Key('home_revision_tag'),
           committedRevision: bundle.committedRevision,
         ),
-        Text(
-          BadyetDateFormatting.formatWindow(bundle.context.window),
-          key: const Key('home_window_label'),
-          style: textTheme.labelMedium?.copyWith(
-            color: tokens.mutedInk,
-          ),
-        ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         Wrap(
+          key: const Key('home_window_switcher'),
           spacing: 8,
           runSpacing: 8,
           children: <Widget>[
             PaperFilterChip(
+              key: const Key('home_window_this_month'),
               label: 'This Month',
               selected: state.windowMode == PlanningWindowMode.currentMonth,
               onSelected: () =>
@@ -95,6 +87,7 @@ class HomeScreen extends StatelessWidget {
             ),
             if (hasActiveRhythm)
               PaperFilterChip(
+                key: const Key('home_window_payday_cycle'),
                 label: 'Payday Cycle',
                 selected: state.windowMode == PlanningWindowMode.paydayToPayday,
                 onSelected: () =>
@@ -102,7 +95,15 @@ class HomeScreen extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 8),
+        Text(
+          BadyetDateFormatting.formatWindow(bundle.context.window),
+          key: const Key('home_window_label'),
+          style: textTheme.labelMedium?.copyWith(
+            color: tokens.mutedInk,
+          ),
+        ),
+        const SizedBox(height: 16),
         PaperCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -120,7 +121,7 @@ class HomeScreen extends StatelessWidget {
                   sts.safeToSpend.formatPhp(),
                   key: const Key('home_sts_value'),
                   style: textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
                     color: sts.safeToSpend.isNegative
                         ? colorScheme.error
                         : tokens.primaryInk,

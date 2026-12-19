@@ -56,7 +56,7 @@ class GoalsScreen extends StatelessWidget {
         key: const Key('dialog_error_message'),
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: colorScheme.error,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
       ),
     );

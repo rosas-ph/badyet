@@ -50,50 +50,87 @@ void main() {
       'all 7 BadyetPaperStyle presets resolve valid tokens and render in PaperCanvas',
       (WidgetTester tester) async {
         final expectedHexByStyle = <BadyetPaperStyle,
-            ({int paper, int ink, Brightness brightness, bool hasMargin})>{
+            ({
+          int paper,
+          int secondarySurface,
+          int functionalAccent,
+          int onFunctionalAccent,
+          int ink,
+          Brightness brightness,
+          bool hasMargin,
+        })>{
           BadyetPaperStyle.illustrationWhite: (
             paper: 0xFFFBFBFA,
+            secondarySurface: 0xFFF3F3F0,
+            functionalAccent: 0xFF1E7E4E,
+            onFunctionalAccent: 0xFFFFFFFF,
             ink: 0xFF1A1A1A,
             brightness: Brightness.light,
             hasMargin: false,
           ),
           BadyetPaperStyle.illustrationDark: (
             paper: 0xFF161618,
+            secondarySurface: 0xFF202327,
+            functionalAccent: 0xFF4CC38A,
+            onFunctionalAccent: 0xFF16181A,
             ink: 0xFFF5F6F8,
             brightness: Brightness.dark,
             hasMargin: false,
           ),
           BadyetPaperStyle.yellowPad: (
             paper: 0xFFFFF5B8,
+            secondarySurface: 0xFFF7EC94,
+            functionalAccent: 0xFF1F6E43,
+            onFunctionalAccent: 0xFFFFFFFF,
             ink: 0xFF122876,
             brightness: Brightness.light,
             hasMargin: true,
           ),
           BadyetPaperStyle.graphPaper: (
             paper: 0xFFF0F8F5,
+            secondarySurface: 0xFFE8F2F2,
+            functionalAccent: 0xFF007A78,
+            onFunctionalAccent: 0xFFFFFFFF,
             ink: 0xFF1A2530,
             brightness: Brightness.light,
             hasMargin: false,
           ),
           BadyetPaperStyle.stickyPink: (
             paper: 0xFFFFD6E0,
+            secondarySurface: 0xFFF7CFD9,
+            functionalAccent: 0xFF9E1B52,
+            onFunctionalAccent: 0xFFFFFFFF,
             ink: 0xFF2E1528,
             brightness: Brightness.light,
             hasMargin: true,
           ),
           BadyetPaperStyle.stickyMint: (
             paper: 0xFFD2F2E2,
+            secondarySurface: 0xFFCBE8DA,
+            functionalAccent: 0xFF0B6E4F,
+            onFunctionalAccent: 0xFFFFFFFF,
             ink: 0xFF0C3A2F,
             brightness: Brightness.light,
             hasMargin: true,
           ),
           BadyetPaperStyle.stickyLavender: (
             paper: 0xFFE6DDF2,
+            secondarySurface: 0xFFDDD2F2,
+            functionalAccent: 0xFF5B32A3,
+            onFunctionalAccent: 0xFFFFFFFF,
             ink: 0xFF251648,
             brightness: Brightness.light,
             hasMargin: true,
           ),
         };
+
+        double contrastRatio(Color fg, Color bg) {
+          final l1 = fg.computeLuminance();
+          final l2 = bg.computeLuminance();
+          final lighter = l1 > l2 ? l1 : l2;
+          final darker = l1 > l2 ? l2 : l1;
+          return (lighter + 0.05) / (darker + 0.05);
+        }
 
         expect(BadyetPaperStyle.values.length, 7);
 
@@ -103,9 +140,28 @@ void main() {
 
           expect(tokens.style, style);
           expect(tokens.paperColor, Color(expected.paper));
+          expect(tokens.secondarySurface, Color(expected.secondarySurface));
+          expect(tokens.functionalAccent, Color(expected.functionalAccent));
+          expect(tokens.onFunctionalAccent, Color(expected.onFunctionalAccent));
           expect(tokens.primaryInk, Color(expected.ink));
           expect(tokens.brightness, expected.brightness);
           expect(tokens.marginColor != null, expected.hasMargin);
+
+          // Solid 100% opaque button fills & WCAG AA (≥ 4.5:1) contrast on all 7 themes.
+          expect(tokens.functionalAccent.a, 1.0);
+          expect(tokens.secondarySurface.a, 1.0);
+          expect(
+            contrastRatio(tokens.onFunctionalAccent, tokens.functionalAccent),
+            greaterThanOrEqualTo(4.5),
+            reason:
+                '${style.displayName} Functional Accent contrast must be >= 4.5:1',
+          );
+          expect(
+            contrastRatio(tokens.secondaryInk, tokens.secondarySurface),
+            greaterThanOrEqualTo(4.5),
+            reason:
+                '${style.displayName} Secondary Surface contrast must be >= 4.5:1',
+          );
 
           final overlay = tokens.systemUiOverlayStyle;
           expect(overlay.statusBarColor, Colors.transparent);
